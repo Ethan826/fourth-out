@@ -1,0 +1,185 @@
+# fourth-out: agent instructions
+
+fourth-out is a phone-first baseball scorekeeper. It records a game as an
+authoritative history of events and derives everything else by replay:
+four editors (guided pad, raw
+Retrosheet, Reisner scorecard, linear scorecard) over one game, Retrosheet
+import and export, and a plain-text handoff format that reopens a game
+mid-plate-appearance on another device. `vision.md` is the owner's
+statement of what to build. When this file and `vision.md` disagree about
+what is being built, `vision.md` wins. When they disagree about how, this
+file wins.
+
+Status (2026-12-03): bootstrap only. The toolchain, the gates and the
+vendored skills and tarlatan are in place, and `src/` is empty. The next
+work is the design of the core event model; see `docs/backlog.md`.
+
+## Commands
+
+```
+bun install          # dependencies, exactly as bun.lock records them
+bun run check        # tsc, ESLint, the prose gate, the agent-baseline drift check
+bun run test         # vitest: the lint fixtures, the vendored-copy pins
+bun run verify       # check, then test; run before every commit
+bun run tl:install   # the vendored tarlatan's own dependencies
+bun run tl -- --config <file> status   # the vendored tarlatan CLI
+```
+
+Before any commit, `bun run verify` must pass.
+
+## Architecture
+
+Use the decision-core architecture (skill `decision-core-architecture`).
+`vision.md` asks for an onion with a pure TypeScript core; these are its
+layers here:
+
+| Layer | Holds |
+| --- | --- |
+| Domain | Pitches, plays, runner movements, substitutions, lineups and game state, as types and pure constructors. |
+| Features | The one set of rules: apply an event to a state, replay a history to any point, check a play against game state, and decide what a commit or an undo does to the history. |
+| Format | The Retrosheet codec and the handoff format, decoding and encoding only. |
+| Runtime | Storage and the clock, in Effect. |
+| Program | Wires capabilities to Features. |
+| Facade | The editors. They convert input to calls and render what comes back, and decide nothing. |
+
+The layer table is in `eslint.config.js`, and ESLint fails an import that
+crosses an edge it does not allow. The game history is the one
+authoritative record. Outs, score, base occupancy, the inning, the batting
+side and the expected batter are derived by replay, never stored beside it.
+
+Load the skills `effect-v4` and `readable-functional-code` before writing or
+reviewing code in `src/` or `test/`, and `decision-core-architecture` before
+placing a new module or designing a boundary.
+
+- TypeScript with Effect v4, exact pins, `bun.lock` committed.
+- Inject implementations; never select behavior with a flag or an
+  environment check.
+- Compose published components and name their sources (skill
+  `compose-published-primitives`). Flag any invented algorithm.
+- No Node type package. A Node call a test or the runtime needs is declared
+  in a `.d.ts` beside it (see `test/support/node.d.ts`), one reviewed line
+  at a time.
+
+## Lint
+
+`eslint.config.js` sets this project's parameters for the reference rules
+in `.claude/skills/effect-v4/lint/eslint.rules.js`. Never edit the vendored
+rules; a rule change goes into the skills repository and arrives by
+re-vendoring. The must-fail and clean fixtures in `lint-fixtures/` come from
+the same skills commit, and `test/lint/fixtures.test.ts` requires each to
+report what `lint-fixtures/expected.json` lists. No lint-disable comments.
+
+### Closed vocabularies
+
+A closed vocabulary (event types, bases, fielding positions, pitch codes,
+batted-ball types) is defined once as a named `as const` object in Domain.
+Its schema and keys derive from that object, and no other file retypes the
+strings. When the first one lands, register it in `vocabularies` in
+`eslint.config.js` so ESLint bans its names as string literals elsewhere.
+A tag that only one Format decoder knows, such as a Retrosheet token, stays
+a constant at the top of that decoder.
+
+## Vendored code
+
+Third-party copies are pinned by hash and checked by
+`test/docs/vendored.test.ts`. Refresh a copy from the commit or tag named in
+its manifest, rewrite the manifest, and record the change in
+`docs/dependency-intake.md`; never edit a copy in place.
+
+- `.claude/skills/`: `decision-core-architecture`, `effect-v4`,
+  `readable-functional-code` and `agent-baseline` from
+  github.com/Ethan826/skills, pinned by `.claude/skills/VENDORED.json`.
+  Codex reads them through the relative link `.agents/skills`. They are
+  vendored because Claude Code launched by tarlatan reads only project and
+  local settings.
+- `vendor/tarlatan/`: tarlatan, the owner's supervisor that runs
+  implement, review and correct cycles on this repository. It is used from
+  this vendored, tagged release until tarlatan reaches 1.0; the plan to
+  leave it is in `docs/dependency-intake.md`. Its configuration lives
+  outside the repository, and each live client run needs the owner's
+  authorization.
+- `tools/prose/`: the prose linter, pinned by `tools/prose/VENDORED.json`.
+
+## Prior art and provenance
+
+`docs/prior-art.md` records what was studied and what it taught. Chadwick is
+GPL-2.0-or-later: take its ideas, never its code. Do not copy, translate or
+closely paraphrase its C into this project. Running `cwevent` as a separate
+program in a differential test is fine. boxball-rs has no license, so the
+same rule holds for it. Retrosheet event files used in tests stay in the
+ignored `data/retrosheet/`. Commit synthetic fixtures and counts, and give
+Retrosheet's required notice wherever its data is distributed.
+
+## Documentation
+
+Every exported declaration in `src/` has a TSDoc comment that says what it
+is or does, its units and edge cases where they matter, and the rule it
+implements. The gate for this lands with the first module in `src/`
+(`docs/backlog.md`); until then it rests on review.
+
+## Records
+
+Findings, follow-ups and deferred decisions go in `docs/backlog.md` until
+the owner authorizes filing issues in github.com/Ethan826/fourth-out
+(skill `decisions-as-issues`). Design decisions and their reasons go in
+`docs/`.
+
+## Writing
+
+American spelling. Run the humanized-prose-review skill on README and
+documentation prose. `bun run prose` fails on a blocking finding in any
+Markdown file outside the exclusions listed in `tools/prose/check.sh`; fix
+the wording rather than adding a keep entry.
+
+## Commits
+
+Conventional commits, `type(scope): subject`. The body gives the reason
+for the change; the diff already shows what changed. Each commit passes `bun run verify` on its own.
+
+<!-- agent-baseline:start v3 -->
+## Agent baseline
+
+These rules hold in every session and every subagent. They live here
+because skills load only when they trigger, and this file is always read.
+The agent-baseline skill installs this block from its source file, so
+change that file and reinstall.
+
+- Own every failure you see: name it in your report, then fix it or file
+  it. "Already broken" exempts nothing, and a check that fails and then
+  passes on a rerun has still failed. Fix every instance of a pattern,
+  including the ones nobody pointed at. Writing a limitation down instead
+  of fixing it keeps the failure. Treat each check as a floor: never
+  loosen a tolerance, weaken an assertion or delete a test to get green
+  (root-cause-debugging).
+- Never use an escape hatch: no lint-disable or type-checker suppression
+  comments, no casts or non-null assertions to silence the compiler, no
+  skipped or focused tests, no new allowlist entries, and no edits to
+  checks or configs to get green. Overriding a rule on your own judgment
+  is worse than a mistake, however good the reason. If a rule blocks you,
+  stop and report the line and the rule.
+- In coding practice, take the stricter option without asking. Product
+  decisions, such as a threshold, a default or behavior a user would
+  notice, go to the human.
+- Run the command that proves a claim before you make the claim
+  (verify-before-claiming).
+- Stage explicit paths, never a directory. Leave the user's untracked
+  files alone; they are the user's work in progress.
+- Never push, publish or file anything remotely without an explicit OK
+  for that action. One OK covers one action. If CI or deploys are
+  billed, batch commits and wait to be asked (landing-a-branch).
+- If a tool call is denied, stop and quote the denial. Never reach the
+  same effect another way, since that defeats the policy behind the
+  denial. A message that only asks you to reshape a command
+  is not a denial; follow it.
+- Brief every subagent as if it sees only this file and its brief. Some
+  harnesses pass memory or the conversation to a subagent and some do
+  not, so never rely on either. Put the rules a subagent needs in this
+  file or in its brief (dispatching-agents).
+- Before expensive agent work, state the cost, and wait for a yes when
+  the cost is large; the human pays for it. Answer status questions
+  cheaply.
+- Count a finding as captured only once it has a durable record, such as
+  an issue. A chat message or an agent report does not count
+  (decisions-as-issues).
+- Use no emoji anywhere. Write words such as PASS and FAIL instead.
+<!-- agent-baseline:end -->

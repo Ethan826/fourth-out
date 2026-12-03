@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+dist/
+.build/
+coverage/
+site/
+
+# Local state and secrets
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+
+# Editor and OS noise
+.DS_Store
+.vscode/
+.idea/
+
+# Claude Code: per-user settings and agent worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
+# Retrosheet files and Chadwick output used locally for differential tests;
+# commit synthetic fixtures and counts, never the downloaded corpus.
+data/retrosheet/
+data/cwevent/

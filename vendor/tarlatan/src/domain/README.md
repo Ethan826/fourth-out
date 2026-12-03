@@ -1,0 +1,282 @@
+# Domain
+
+Plain data and validators for what the other layers pass around. These include identifiers, clients, roles, steps and outcomes. Usage observations, windows and the pacing policy are here too, as are monotonic stamps, grants and holds. So are the project log's events, the assisted session and its states, snapshot checks, client processes, the two permission profiles and a reviewer's findings. Back to [how it works](../../docs/how-it-works.md).
+
+May import: nothing.
+
+Domain sits at the center of the layer table in `eslint.rules.js`, so every other layer can depend on it and it depends on none of them. Outside `effect`, it imports nothing, which keeps it free of process, file and clock code and easy to test.
+
+Conventions: each closed vocabulary (clients, roles, windows, observation sources, commit refusals) is a named `as const` object, and its schema derives from that object. Schemas and their types share a name. Wall-clock times are epoch milliseconds, used for display and for `now >= resetsAt` only. Freshness and ordering use [`clock.ts`](clock.ts) (`MonoStamp`: monotonic microseconds with a boot id) and the ledger's `LedgerSeq`. [`holds.ts`](holds.ts) declares the six holds of the design's table, and [`grant.ts`](grant.ts) the points a counting grant adds to a window.
+
+The diagrams show type names and the main relations. They do not show every field or its constraints; read the source for those.
+
+## Identifiers, vocabularies and steps
+
+```mermaid
+classDiagram
+    class TrancheId {
+        <<branded string>>
+        slug, 1 to 64 characters
+    }
+    class OpId {
+        <<branded string>>
+        slug, 1 to 64 characters
+    }
+    class WaiverId {
+        <<branded string>>
+        slug, 1 to 64 characters
+    }
+    class Revision {
+        <<branded string>>
+        40 or 64 hex digits
+    }
+    class Clients {
+        <<constants>>
+        Claude = claude
+        Codex = codex
+    }
+    class Client {
+        <<schema, literals>>
+    }
+    class Roles {
+        <<constants>>
+        Implementer = implementer
+        Reviewer = reviewer
+        Corrector = corrector
+    }
+    class Role {
+        <<schema, literals>>
+    }
+    class RoleClients {
+        <<schema, record>>
+        one Client per Role
+    }
+    class defaultRoleClients {
+        <<value>>
+    }
+    class Step {
+        <<schema, struct>>
+        role
+        round
+    }
+    class Windows {
+        <<constants>>
+        FiveHour = fiveHour
+        Weekly = weekly
+    }
+    class Window {
+        <<schema, literals>>
+    }
+
+    Client ..> Clients : values
+    Role ..> Roles : values
+    Window ..> Windows : values
+    RoleClients --> Role : keys
+    RoleClients --> Client : values
+    defaultRoleClients ..> RoleClients : instance of
+    Step --> Role
+```
+
+## Outcomes
+
+A step ends in a `StepOutcome`. A commit ends in a `CommitOutcome`. A tranche ends in a `TrancheEnd`. Each member is a tagged class, and each union is a schema.
+
+```mermaid
+classDiagram
+    class StepOutcome {
+        <<union>>
+    }
+    class Success
+    class ChangesRequested
+    class RateLimited {
+        windows
+    }
+    class AuthFailed
+    class PermissionDenied
+    class MaxTurns
+    class Crashed {
+        signal
+    }
+    class Unclassified
+
+    StepOutcome <|-- Success
+    StepOutcome <|-- ChangesRequested
+    StepOutcome <|-- RateLimited
+    StepOutcome <|-- AuthFailed
+    StepOutcome <|-- PermissionDenied
+    StepOutcome <|-- MaxTurns
+    StepOutcome <|-- Crashed
+    StepOutcome <|-- Unclassified
+
+    class CommitOutcome {
+        <<union>>
+    }
+    class Committed {
+        revision
+        changedPaths
+    }
+    class NothingToCommit
+    class CommitRefused {
+        reason
+    }
+    class CommitFailed {
+        error
+    }
+    class CommitRefusals {
+        <<constants>>
+        ProtectedPath = protectedPath
+        HeadMoved = headMoved
+    }
+    class CommitRefusal {
+        <<schema, literals>>
+    }
+
+    CommitOutcome <|-- Committed
+    CommitOutcome <|-- NothingToCommit
+    CommitOutcome <|-- CommitRefused
+    CommitOutcome <|-- CommitFailed
+    CommitRefusal ..> CommitRefusals : values
+    CommitRefused --> CommitRefusal
+    Committed --> Revision
+    RateLimited --> Window
+
+    class TrancheEnd {
+        <<union>>
+    }
+    class Passed
+    class Abandoned
+    class NotConverged
+
+    TrancheEnd <|-- Passed
+    TrancheEnd <|-- Abandoned
+    TrancheEnd <|-- NotConverged
+```
+
+## Observations and policy
+
+An `Observation` is one usage reading. A `Policy` says which windows are checked for each provider and how much to hold back. `defaultPolicy` lists the Claude windows and none for Codex, pending live test L2.
+
+```mermaid
+classDiagram
+    class ObservationSources {
+        <<constants>>
+        ClaudeRateLimitEvent
+        ClaudeStatusline
+        ClaudeUsagePrompt
+        CodexAppServer
+    }
+    class ObservationSource {
+        <<schema, literals>>
+    }
+    class Observation {
+        <<schema, struct>>
+        provider
+        window
+        usedPercent
+        resetsAt, optional
+        observedAt
+        source
+    }
+    class WindowPolicy {
+        <<schema, struct>>
+        window
+        reservePercent
+    }
+    class ProviderPolicy {
+        <<schema, struct>>
+        windows, each listed once
+    }
+    class Policy {
+        <<schema, struct>>
+        providers
+        freshnessMillis
+        initialEstimate
+    }
+    class defaultPolicy {
+        <<value>>
+    }
+
+    ObservationSource ..> ObservationSources : values
+    Observation --> Client : provider
+    Observation --> Window
+    Observation --> ObservationSource
+    WindowPolicy --> Window
+    ProviderPolicy "1" o-- "*" WindowPolicy
+    Policy "1" o-- "*" ProviderPolicy : one per Client
+    defaultPolicy ..> Policy : instance of
+```
+
+## Project log events
+
+[`events.ts`](events.ts) holds `ProjectEvent`, the union of every event a project's append-only log can hold, along with `LogPosition`, the log's errors and the `ProjectLog` capability. The members live in four modules, and `events.ts` re-exports all of them so importers see one module:
+
+- [`step-events.ts`](step-events.ts): a step's `Intended`, `Launched`, `Finished` and `CommitRecorded`. `Launched` records the leader's process group and, in `leaderStartedAt`, the leader's start time as `ps` printed it right after spawn, or nothing when that read failed.
+- [`owner-events.ts`](owner-events.ts): the owner's rulings. `Approved` and `PreApproved` let tranches start. `Waived` arms a waiver, and `WaiverExpired` ends an unused one. `Released`, `Adopted`, `Reconciled` and `ProtectedReleased` record the rest.
+- [`worktree-events.ts`](worktree-events.ts): the review queue (`ReviewQueued`, `Unwound`) and `TrancheEnded`. `LedgerBound` binds the ledger. `WorktreeIntended`, `WorktreeCreated` and `Rebased` follow the supervisor worktree; the owner's requests end in `RequestCompleted`. `HoldCreated` includes the hold it creates.
+- [`session-events.ts`](session-events.ts): the assisted session's events, described next.
+
+## Assisted session
+
+[`session.ts`](session.ts) holds the session's identifiers (`SessionId`, `HandoffId`), the `Sha256` digest, the supervisor worktree's `RecordedGitIdentity` (three absolute paths; decoding refuses a relative one), and the owner's commands, one tagged class each, in the union `SessionCommand`. Its two closed vocabularies are `CloseKinds`, the ways a session closes (`finished`, `abandoned`, `interrupted` and, in v0.2.0, `unconverged`, for a review still asking for changes at the correction limit), and `Attestations`. `RoundCount`, a safe integer of at least 1, and `GrantNote`, text that is not blank, are the parts of a grant of rounds (`GrantRounds`, behind `rounds grant`). `Retry` is the command behind `retry --note <reason> --attest` (dogfood-8b); it has no fields, since the rules read the attestation from the checks. The one attestation, `quiescence-and-inspection`, is what the owner's `--attest` asserts: no process of an earlier attempt still runs, and the protected inputs were inspected since that attempt.
+
+[`session-events.ts`](session-events.ts) puts a session in the log. `SessionOpened` and `SessionClosed` bracket it. Each attempt's `BriefRecorded`, appended in batch I right after its `Intended`, names the file holding the exact brief the client was launched with and that file's SHA-256. Its `ReportRecorded` lists the attempt's raw output file and handoff file with the SHA-256 of each, and is appended in one batch with the attempt's `Finished`. A review whose outcome is usable (`Success` or `ChangesRequested`) adds `FindingsRecorded` to that batch, after `ReportRecorded`: the session, the review's opId and its decoded findings in the reviewer's order, an empty list for `Success`. A crashed or unclassified review records none. `SnapshotTaken`, `HandoffApproved`, `HandoffRejected` and `ReviewChecked` record the handoffs between attempts. `StepEndedByOwner` is the owner's attestation that an attempt with no `Finished` has ended; settlement then charges its grant, and no outcome is written for it. `RulingAdded` records an owner ruling: its id, its non-empty text as given and the earlier ruling it supersedes, if any (v0.2.0, dogfood-6b). `FindingOverruled` records that the owner overruled one finding of a review, named by the review's opId and the finding's id together, with the owner's non-empty note and the id of the ruling appended beside it; `overrule` appends the two in one batch. `RoundsGranted` records that the owner granted the session `count` more corrections, with a note that is not blank (v0.2.0, dogfood-7); its schema refuses a count below 1 or past the safe integers. `SnapshotKept` records a tree kept by ref (v0.2.0, dogfood-8): the session, the point it was kept at, the tree, the ref and the SHA-256 of `.git/info/exclude` when the tree was taken (of the empty input when the file is absent). `session open` appends it between `SessionOpened` and `Approved`. Batch I appends it after `BriefRecorded`. Batch F appends it last, and only when the end snapshot and its ref succeeded. `SnapshotTaken` keeps its meaning, a review's tree.
+
+Retry and back-up each have a request and three results (v0.2.0, dogfood-8b). `RetryRequested` names the ended attempt, the tree it started from with that tree's `info/exclude` digest, and the owner's note, which is never blank. `StepRetried` says the restore reached that tree; `RetryIncomplete` lists the paths that still differ and what each failed git step printed; `RetryUnverified` gives the reason nothing could verify the result. `BackUpRequested` names its target, the tree, the digest, `keepCount` and the note. Its results are `BackedUp`, `BackUpIncomplete` and `BackUpUnverified`, each with the target. A target is `BackUpToOpen` or `BackUpToAttempt` with an opId, tagged classes in the union `BackUpTarget`, so no string names one. Every one of the eight raises a log at format 1 to 2.
+
+A review records what Codex loaded through its rollout (dogfood-9). A thread id is a `ThreadId` ([`ids.ts`](ids.ts)): a whole lower-case UUID, five hexadecimal groups of 8, 4, 4, 4 and 12 digits joined by hyphens. No path separator gets through, and no fragment of a real id, such as its last group, can select that thread's rollout. `ReviewRolloutRecorded` names the review, the thread id its stream started, the rollout's path under the reviewer's `CODEX_HOME/sessions`, the copy tarlatan published in the state directory and that copy's SHA-256. `ReviewRolloutMissing` names the review and gives the reason in free text: no thread, more than one, no matching file, more than one, or a read or publish that failed. Batch F holds one of the two after `FindingsRecorded` and before `SnapshotKept`. Both raise a log at format 1 to 2.
+
+The back-up targets are defined in `session.ts`, beside the `BackUp` command, whose fields are a target and `keepCount` (dogfood-8c). The event modules re-export them. So the command and the events share them without an import cycle.
+
+[`kept-snapshots.ts`](kept-snapshots.ts) holds what snapshots kept by ref need. `KeptPoint` is `KeptAtOpen`, `KeptAtStart` or `KeptAtEnd`, the last two with the attempt's opId. `KeptRefSegments` holds the ref's last segment for each point, which the writer and status's reading of a ref name share. `keptRefName` builds `refs/tarlatan/<sessionId>/open`, `.../<opId>/start` or `.../<opId>/end`, and gives none when an id fails `isRefSafeId`, which requires it to match `^[A-Za-z0-9][A-Za-z0-9_-]*$`. That rule is stricter than `git check-ref-format`, and generated ids always pass it. `KeptRef`, a name read back from git or the log, needs only the `refs/tarlatan/` prefix and no newline, so a name git accepts with U+2028 or U+2029 in it is kept (review 3 F4 re-review). `NamedRef` is one ref as `for-each-ref` names it, its name and the object id it holds, whose object may be missing (dogfood-8a3 ruling 1). `ListedRef` is one ref with an object that exists and, when that object is a commit, the commit's tree, so a ref that points at a tree or a blob is still listed. `UnresolvedRef` is a ref that resolves to no object: a loose ref git does not list, such as a dangling symbolic ref (review 2 F2), or a ref git names whose object is missing (review F5B, dogfood-8a3). The latter keeps the id git listed, which the close deletes it with as the old value; the former has none (dogfood-8a4 F1). `KeptRefEntry` is either. `KeptRefListing` holds the entries a listing found and, when it may miss a ref, the reason; `filesRefStorage` is the one ref storage, git's default, where the listing is complete (review 3 F3). `reftableRefStorage` names the other, and `KnownRefStorage` is either, the only answers to `--show-ref-format` the listing accepts (review F3C). `KeptRefReading` and `SessionKeptRefs` are what status shows; an absent tree or point prints as an absent key (review 2 F6). `LooseRefsUnreadable` is a loose ref directory that could not be read. The failures are `KeptRefNameRefused` (a refusal), `KeptRefFailed` and `ExcludeUnreadable` (failures), and `KeptRefsRemain`, the refs a finished close could not delete.
+
+[`restore.ts`](restore.ts) holds the restore's verdicts (dogfood-8): `Restored`, `RestoreRefused` with the paths to move and why (nothing touched), `RestoreIncomplete` with the differing paths and the failed steps' messages, and `RestoreUnverified` with why the fresh snapshot could not be taken, or why the paths of a fresh tree that differs could not be read. None is an error.
+
+[`rulings.ts`](rulings.ts) holds `Ruling`, one ruling as the briefs list it: its id, its text, the ruling it supersedes and the ruling that superseded it, each optional. `OverruledFinding` holds an overruled finding's review, its finding id and its ruling. `GrantedRounds` holds one grant of correction rounds as the fold keeps it: its count and its note. `RulingId`, in [`ids.ts`](ids.ts), is `R` and a positive decimal integer. Rulings are numbered `R1`, `R2`, ... in session order, and every `RulingAdded` counts.
+
+[`session-state.ts`](session-state.ts) declares the states that Features folds from the log. Each open state holds the session's facts (`OpenSession`): how it was opened, its attempts in log order, its recorded reports, the number of corrections launched, the tree the latest review was given, its rulings in order with their supersede marks, each usable review's recorded findings, the overruled findings and its grants of rounds (`roundsGranted`, in log order). Features computes the correction limit from the grants, so the state holds only the grants. These are plain arrays and structs, since `status` prints the state encoded. The fold also returns the waiver armed for each provider (`ArmedWaivers`). The diagram shows the events that move the state on the usual path; `SessionClosed` moves any open state to `SessionEnded`, and the close rules in Features decide which close each state allows.
+
+```mermaid
+stateDiagram-v2
+    [*] --> NoSession
+    NoSession --> OpenNoAttempt : SessionOpened
+    SessionEnded --> OpenNoAttempt : SessionOpened
+    OpenNoAttempt --> AttemptIncomplete : Intended
+    AttemptIncomplete --> AwaitingHandoff : Finished
+    AttemptIncomplete --> Interrupted : StepEndedByOwner for every incomplete attempt
+    AwaitingHandoff --> AttemptIncomplete : next Intended
+    AwaitingHandoff --> Rejected : HandoffRejected
+```
+
+`AwaitingHandoff` holds the role and outcome of the attempt at the session's position (the last finished one, unless a retry or a back-up moved it) and whether the outcome is usable; an unusable one leaves only `ruling add`, `rounds grant`, `back-up` to an earlier target and `close --abandoned`. `ruling add`, `rounds grant` and `back-up` are allowed in every `AwaitingHandoff` state and after `HandoffRejected`, since they launch nothing and need only an open session with no incomplete attempt. A completed back-up clears the rejection (dogfood-8c).
+
+Since dogfood-8b `OpenSession.corrections` is the count of corrections the session's line counts, and `reviewedTree` follows the line too (Features' `session-line.ts`). `heldRestore` is the retry or back-up the session is held by: a `HeldRestore` with its `RestoreRequest` and its last `HeldResult`, if any. A hold never changes the state's tag, so a held retry stays `Interrupted`. `StepRetried` returns the state to the one before the withdrawn attempt's `Intended`, and `BackedUp` to `AwaitingHandoff` for the target, or `OpenNoAttempt` for the open, with any rejection cleared. Since dogfood-8c `OpenSession.backUpTargets` holds the line's back-up targets, so the rules and status read them from the state. `LineReport` is the line as status shows it: the position, each attempt as a `LineEntry` with its parent and its `LineStanding` (`OnCurrentLine`, `Superseded`, `Withdrawn` or `Unfinished`), and the corrections counted beside the limit. `RateLimitedAttempt` (dogfood-13, in [`rate-limited-attempt.ts`](rate-limited-attempt.ts)) is the attempt Features selects after Claude's usage limit cut it off: its operation, role and rejected windows, and the typed `BackUpTarget` that goes on. `RateLimitedReport` is the same attempt as status shows it, with that target spelled as the `back-up` command.
+
+## Snapshots and client runs
+
+[`snapshot.ts`](snapshot.ts) holds the snapshot's raw-check types. `ObservedEntry` is what Runtime found at one tree entry's path, read with `lstat` and never through a link at the path itself: a regular file with its executable bit and blob id, a symbolic link with the blob id of its link text, another kind, nothing, or an unreadable path. `SnapshotMismatch` is one entry the bytes on disk do not support, and `SnapshotVerdict` is either `SnapshotConsistent` or `SnapshotInconsistent` with every mismatch in tree order. `ReviewCurrency` says whether a review still applies: `ReviewCurrent` only when the fresh snapshot is the reviewed tree. Blob ids are `BlobHex`, SHA-1 only, and a repository in another object format fails with `SnapshotObjectFormatRefused`. The preflight's types come next (review finding B08). `WalkedChild` is one directory entry with its kind. `PreflightFinding` is a `GitlinkInBase`, a `NestedRepository`, a `SpecialFile` or a `WalkUnreadable`, and `SnapshotPreflightRefused` lists every finding when the preflight refuses before staging. `WalkStep` is the walk's next step for one entry: `WalkInto` a directory or `WalkFound` a finding, each with whether git must first say the path is not ignored. The observations assume the assisted rung's quiescence (review limit L02): the directories above a path are trusted to stay put.
+
+[`process.ts`](process.ts) describes a client's process as tarlatan records and observes it. `ProcessLeader` is the leader's pid, its process group and its start time, which `Launched` records. A start time is kept as the text `ps -o lstart` prints, so an equal pid with equal text identifies a process to the second. `ProcessEvidence` is what a later listing shows about that leader and its group. It is advisory only. Tarlatan never signals, and an empty listing is not evidence of cleanup. A line of a client's stdout is a `StdoutLine`: its text when its bytes are UTF-8, or an `UndecodableLine`, which classification counts as malformed (review finding R04). The module also holds the typed failures of starting a client and of reading the listing.
+
+[`profiles.ts`](profiles.ts) builds the two fixed permission profiles as argv. `claudeEditingArgv` is Claude's `-p` with stream-json output, `--permission-mode dontAsk` and the settings file tarlatan writes, for the implementer and the corrector. Under the owner's ruling of 2026-11-20 (L03) it also passes `--setting-sources project,local`, which keeps out the user's settings and hooks. It passes `--strict-mcp-config` with no `--mcp-config` as well. No MCP server starts then: none from a project `.mcp.json`, none at user scope and no claude.ai connector. Neither profile has a bypass flag or resumes a session.
+
+`codexReviewArgv` is the reviewer's profile (dogfood-9 owner ruling 2): `codex exec --sandbox read-only -c approval_policy="never" -m gpt-6.2-sol -c model_reasoning_effort="medium" -c cli_auth_credentials_store="file" --ignore-user-config --ignore-rules -c skills.bundled.enabled=false --disable plugins --disable apps --disable hooks --json --output-last-message <file> -- <brief>`. Each `-c` value is one argument with its TOML quotes, and no element holds shell quotes. The model and effort come from `verifiedReviewProfile`, which also holds the Codex version the profile was verified on, `codex-cli 0.170.0`. A configured Codex pin other than that version refuses `review` with `CodexPinUnverified`, which names both; `implement` and `correct` never read it. The `--` keeps a brief that starts with `-` the prompt. Login storage in a file lets tarlatan see whether the reviewer's own login exists. With the home tarlatan provisions, no user configuration, no MCP server and no user skill loads. The coordinator's probe of 2026-11-29 (`research/live/codex-discovery-2026-11-29.md`) confirmed that Codex 0.170.0 accepts this argv. Host-managed configuration and Codex's agent tools stay outside what it controls.
+
+[`findings.ts`](findings.ts) holds a reviewer's `Findings`: each has an id, a severity in the reviewer's own words, an optional file and a summary. An empty list asks for no changes. `NoFindingsBlock` and `MalformedFindings` are the decoder's failures; a review run that ends cleanly with either is `Unclassified`.
+
+[`attributes.ts`](attributes.ts) holds the attribute check's readings and refusals, and `AttributeAllowance`: exact lines a target may keep in its root `.gitattributes` (owner decision M09, option a). `noAttributeAllowance` permits no line. A configuration may name only `ApprovedAttributeAllowance`: no line, or Waxwing's `*.wxw linguist-language=Rust` (`waxwingRootLine`) once (batch review B06). Any other line, or that line twice, fails to decode, so configuration cannot enable a conversion, a filter, a diff or merge driver or a macro. The general `AttributeAllowance` stays for the check's own tests and factories.
+
+Read next: [Format](../format/README.md) and [Features](../features/README.md), which import these types.
+
+## Production boundaries
+
+[`git-home.ts`](git-home.ts) holds what Runtime reads at git's private `HOME` (batch review B02). The path is empty (`HomeAbsent`), holds an entry (`HomeFound`), or could not be read (`HomeUnreadable`). A found entry records whether it is a link or a directory, its permission bits, its owner and how many names it holds. The refusal, `GitHomeRefused`, lists each reason the home cannot be used.
+
+[`codex-home.ts`](codex-home.ts) holds the reviewer's own Codex home (dogfood-9). Under `<stateDir>/codex-home` sit `home/`, the reviewer's `HOME`, and `codex/`, its `CODEX_HOME`. The login is `codex/auth.json`. `codexHomeForbidden` lists the entries that may not exist: `codex/AGENTS.md`, `codex/AGENTS.override.md`, `codex/config.toml`, `codex/skills`, `home/.agents` and `home/.codex`. `codexConfigForbidden` and `codexUserForbidden` hold the names under each directory. `CodexHomeReading` holds the three directories and the login, each a `CodexEntryReading`, with every forbidden entry found and, apart from them, every one whose presence could not be ruled out, as a `CodexEntryUninspected` with the failure's message (for example a `codex/` that may not be searched). A path is absent, found (`CodexEntryFound`: link, directory or regular file, the mode with its special bits, the hard-link count, the owner), unreadable, or `CodexEntryUnchecked` when a directory above it is not a real one, since `lstat` would follow that link. `CodexHomeRefused` lists each reason the home cannot be used. `CodexLoginMissing` holds the login's path and the exact command the owner runs once to make it.
+
+[`store-directory.ts`](store-directory.ts) holds what Runtime reads at the state directory's or the ledger directory's path (dogfood-1 finding). Nothing is there (`StoreDirectoryAbsent`, which records whether the parent is a directory), an entry is there (`StoreDirectoryFound`, which records whether it is a link and whether it is a directory), or the path could not be read (`StoreDirectoryUnreadable`). Program reads the resolved path, so a symbolic link to a directory is followed (owner ruling, dogfood-2). A creation fails with `StoreDirectoryUnreadable` when `mkdir` fails and with `StoreDirectoryModeUnset` when `mkdir` succeeds and `chmod` fails. Features answers `CreateStoreDirectory` or `UseStoreDirectory`, or refuses. `StoreDirectoryParentMissing` is the refusal of a missing directory whose parent is missing too, and it records both paths. `StoreDirectoryRefused` records a resolved path that is not a directory, could not be read or created, or kept a mode other than 0700 after tarlatan created it.
+
+[`store-version.ts`](store-version.ts) holds the format version of the two SQLite stores, the shared ledger and each project's log (dogfood-5). Runtime keeps it in SQLite's `PRAGMA user_version` header field. Each store has its own known version (v0.2.0): `knownLedgerVersion` is 1 and `knownLogVersion` is 2. `decideStoreVersion(version, known)` turns a version read into one of five values against the store's known version: `StoreUnstamped` for 0 (a store v0.1.0 wrote, already in format 1), `StoreOlderReadable` from 1 up to `known - 1` (a log at 1, which this release reads as it is), `StoreCurrent` for `known`, `StoreNewer` above it and `StoreVersionInvalid` below 0. `StoreOlderReadable`, `StoreNewer` and `StoreVersionInvalid` record the version `found`. A writer stamps an unstamped or new store `firstStoreVersion`, 1, never the known version. The log is raised from 1 to 2 only by the first append holding an event v0.1.1 does not decode; `raisesLogFormat` says which events those are (today `FindingsRecorded`, `RulingAdded`, `FindingOverruled`, `RoundsGranted`, `SnapshotKept`, the eight events of retry and back-up, the two rollout events of a review, and a `SessionClosed` whose close kind is `unconverged`, a kind v0.1.1 does not decode; other closes keep the format), as a match over every event tag, so a new event does not compile until it is classified. The ledger is never raised. No outcome lowers a version. A newer store is refused with `StoreVersionNewer`, which records the store's `path`, the version `found` and the store's own `known` version. A negative one is refused with the store's own error and the reason `invalidVersionReason` gives, since no tarlatan release writes a negative version.
+
+[`layout.ts`](layout.ts) holds `CanonicalLayout`, the four paths the layout rules compare once every link is resolved, and `LayoutRefused`, which lists each broken rule (batch review B05).
+
+[`target.ts`](target.ts) holds `TargetBinding`, the target a state directory is bound to: the project id, the owner's checkout, the supervisor worktree's path and branch name, the ledger file and the attribute allowance (batch review B04). `TargetMismatch` lists each field a configuration changes, and `TargetBindingUnreadable` reports a binding file that cannot be read.
