@@ -50,6 +50,13 @@ the probe script run the release worktree
 `~/Desktop/tarlatan-release/v0.2.3`, and the wrapper refuses unless it is
 at the pinned commit with no changes (`docs/dependency-intake.md`).
 
+Before the first supervised session: the supervisor worktree
+`~/Desktop/fourth-out-wt/work` is still at `b3982ad` on `tarlatan/work`,
+which predates the README art, the move, and the removal of
+`vendor/tarlatan/`. Ask the tarlatan coordinator how a session should
+start from the current `main` (a fresh `worktree create` refuses the
+existing branch), and get the owner's OK before changing it.
+
 ### Web shell
 
 The phone-sized app needs a UI framework and bundler, each reviewed in
