@@ -21,11 +21,19 @@ bun install          # dependencies, exactly as bun.lock records them
 bun run check        # tsc, ESLint, the prose gate, the agent-baseline drift check
 bun run test         # vitest: the lint fixtures, the vendored-copy pins
 bun run verify       # check, then test; run before every commit
+bun run engine       # what CI runs: the core layers' types, lint and tests
 bun run tl:install   # the vendored tarlatan's own dependencies
 bun run tl -- --config <file> status   # the vendored tarlatan CLI
 ```
 
 Before any commit, `bun run verify` must pass.
+
+CI (`.github/workflows/engine.yml`) exercises the rules engine only: the
+core layers (Domain, Features, Format), their tests and the lint fixtures,
+through `bun run engine` and `tsconfig.engine.json`. Facade and app-shell
+tests and the repository-wide gates stay out of CI and run locally in
+`bun run verify` (owner, 2026-12-03). A test for a core module goes under `test/domain`,
+`test/features` or `test/format` so CI runs it.
 
 ## Architecture
 
@@ -99,6 +107,23 @@ its manifest, rewrite the manifest, and record the change in
   outside the repository, and each live client run needs the owner's
   authorization.
 - `tools/prose/`: the prose linter, pinned by `tools/prose/VENDORED.json`.
+
+## Working under tarlatan
+
+These hold for every agent tarlatan launches here, and for anyone else:
+
+- Never edit `vendor/tarlatan/`. It is the tool that supervises this work,
+  and the editing profile does not protect it. The owner's wrapper refuses
+  to run a copy whose files differ from `vendor/tarlatan/VENDORED.json`.
+- If Bash is denied a read or an edit inside the worktree, use the Read,
+  Edit and Write tools instead. If the denial is of the effect itself (a
+  path outside the worktree, a protected path, a git commit), quote the
+  denial and stop (owner ruling, Pinnule item 15).
+- The supervised step has no tool for deleting files. List any deletion in
+  the handoff report for the supervisor to make.
+- The commands a handoff must pass are `bun run check` and `bun run test`,
+  exactly as written. Wrap anything that needs globs, redirects or file
+  arguments in a package script.
 
 ## Prior art and provenance
 

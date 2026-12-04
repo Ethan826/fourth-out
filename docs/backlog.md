@@ -20,24 +20,12 @@ must-fail cases and a scan minimum when the first module lands in `src/`.
 It is not in place now because a scan over an empty `src/` could only pass
 on empty input.
 
-### Prose gate scope for vision.md
+### tarlatan onboarding
 
-The gate skips `vision.md` as the owner's document. It has 5 blocking
-findings today: two participial clauses, two lists of three, and one
-figurative verb. Owner decision: revise the wording and bring it under the
-gate, or keep the exclusion.
-
-### CI
-
-The public remote exists, with nothing pushed yet. Run `bun run verify`
-in CI so the gates do not depend on a local run, once the owner approves
-the workflow and its cost.
-
-### tarlatan configuration
-
-A configuration for this project (target checkout, supervisor worktree,
-state directory, check commands) lives outside the repository, as
-Waxwing's does. Needs the owner's choices and authorization.
+Configured on 2026-12-03 (`~/.config/tarlatan/fourth-out.json`, the
+`tl-fourth-out` wrapper, `check-fourth-out.sh`). Still to do: the sandbox
+probe (one Claude launch, needs the owner's approval of the command line)
+and the Codex reviewer's login, which the owner runs once.
 
 ### Web shell
 

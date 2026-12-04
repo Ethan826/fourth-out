@@ -9,9 +9,9 @@ The project draws on Project Scoresheet’s chronological notation, Retrosheet�
 | Mode | What it should feel like |
 | --- | --- |
 | **Guided scoring** | A K-ForCE-style scoring pad built for live play. Tap a pitch, choose what happened on contact, and confirm where the runners went. Use baseball terms throughout. Make a routine play quick and let the scorer record every throw in a rundown. |
-| **Raw Retrosheet** | A keyboard-first editor for real event lines. Prefill the inning, batting side, and batter from game state, with every field directly editable. Check the line as it is typed and show what committing it would do. Support pasting complete records. |
+| **Raw Retrosheet** | A keyboard-first editor for real event lines. Prefill the inning, the team at bat, and the batter from game state, with every field directly editable. Check the line as it is typed and show what committing it would do. Support pasting complete records. |
 | **Reisner-style scorecard** | A batting-order grid whose diamonds show the runners at the start of each trip to the plate. The cell shows the batter’s result underneath and marks runner action during the at-bat. Render it early and try it at a game before deciding how much direct editing it needs. |
-| **Linear scorecard** | An editable, chronological scorecard with half-inning breaks. Pitching changes, steals, and other runner-only plays appear where they occurred. Try this as a phone-friendly way to score and review the game. |
+| **Linear scorecard** | An editable, chronological scorecard with half-inning breaks. Pitching changes appear where they occurred, as do steals and other plays that involve only runners. Try this as a phone-friendly way to score and review the game. |
 
 A compact three-line editor is also worth trying in a scorecard cell. Putting pitches, the batter’s result, and runner advances on separate lines makes the shorthand easy to type and scan. The original Project Scoresheet form uses its first line for action before the batter’s result. A pitch-first editor needs a way to tie a steal, wild pitch, or pickoff to a specific pitch or to the gap between pitches.
 
@@ -31,13 +31,13 @@ Check the record’s syntax and, when the pitch sequence is complete, whether it
 
 Use onion architecture. A pure TypeScript core models pitches, plays, runner movements, substitutions, and game state. One set of rules applies those events and can replay the game to any point. An application layer handles commits, undo, corrections, and replay. Editors call the same application operations and render their own views. The Retrosheet codec and file storage sit at the edge.
 
-Keep the game history authoritative. Derive outs, score, and base occupancy by replay. Derive the inning, batting side, and expected batter from the game context and lineup. A full pitch sequence determines the count. If the scorer saw a 3–1 count but missed the pitches, keep the observed count. The raw editor and export can repeat context for readability. In the underlying model, give each fact one authoritative home so a correction propagates through every view.
+Keep the game history authoritative. Derive the score and outs by replay, along with which bases are occupied. Derive the inning, the team at bat, and the expected batter from the game context and lineup. A full pitch sequence determines the count. If the scorer saw a 3–1 count but missed the pitches, keep the observed count. The raw editor and export can repeat context for readability. In the underlying model, give each fact one authoritative home so a correction propagates through every view.
 
 The history needs to capture runner events between pitches, changes in the middle of an at-bat, and incomplete or uncertain observations. If an earlier correction makes a later play inconsistent, flag the affected play at its place in the scorecard.
 
 ## Portable text
 
-Support Retrosheet import and export for a documented subset early. Use Chadwick’s `cwevent` to check exported plays against the app’s interpretation. Preserve a versioned, documented plain-text record for live handoffs. It should carry enough context to reopen a game offline, including a plate appearance paused at two balls and one strike. Retrosheet attaches pitch sequences to play records, so the handoff format needs room for a live pitch sequence that has yet to produce a play.
+Support Retrosheet import and export for a documented subset early. Use Chadwick’s `cwevent` to check exported plays against the app’s interpretation. Preserve a versioned, documented plain-text record for live handoffs. It should hold enough context to reopen a game offline, including a plate appearance paused at two balls and one strike. Retrosheet attaches pitch sequences to play records, so the handoff format needs room for a live pitch sequence that has yet to produce a play.
 
 ## First prototype
 

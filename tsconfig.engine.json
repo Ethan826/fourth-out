@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/domain",
+    "src/features",
+    "src/format",
+    "test/domain",
+    "test/features",
+    "test/format",
+    "test/lint",
+    "test/support"
+  ]
+}

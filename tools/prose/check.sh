@@ -2,9 +2,8 @@
 # Prose gate: runs tell_lint.py over every Markdown file the repository
 # tracks or has not yet ignored, and fails on any blocking finding.
 #
-# Not checked: vision.md (the owner's own statement of intent), the
-# fixtures under lint-fixtures/prose/, and vendored copies (.claude/skills/,
-# vendor/), which their own repositories gate. With arguments, it checks
+# Not checked: the fixtures under lint-fixtures/prose/, and vendored copies
+# (.claude/skills/, vendor/), which their own repositories gate. With arguments, it checks
 # exactly those files instead.
 #
 # Before the real run it proves the linter still bites: the must-fail
@@ -27,7 +26,7 @@ if [ "$#" -gt 0 ]; then
   files=$(printf '%s\n' "$@")
 else
   files=$(git ls-files --cached --others --exclude-standard -- '*.md' \
-    ':!vision.md' ':!lint-fixtures/prose/**' ':!node_modules/**' \
+    ':!lint-fixtures/prose/**' ':!node_modules/**' \
     ':!.claude/skills/**' ':!vendor/**' | sort -u)
 fi
 
