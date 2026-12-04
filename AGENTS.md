@@ -10,9 +10,11 @@ statement of what to build. When this file and `vision.md` disagree about
 what is being built, `vision.md` wins. When they disagree about how, this
 file wins.
 
-Status (2026-12-03): bootstrap only. The toolchain, the gates and the
-vendored skills and tarlatan are in place, and `src/` is empty. The next
-work is the design of the core event model; see `docs/backlog.md`.
+Status (2026-12-03): bootstrap done; `src/` is empty. The owner is moving
+this checkout from `~/Desktop/baseball` to `~/Desktop/fourth-out`. Before
+anything else, finish the steps under "tarlatan onboarding" in
+`docs/backlog.md`. The next work after that is the design of the core
+event model.
 
 ## Commands
 
