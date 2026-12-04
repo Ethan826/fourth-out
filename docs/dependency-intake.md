@@ -79,27 +79,28 @@ which is also tarlatan's toolchain.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored folder, listed in its manifest.
 
-## tarlatan v0.2.3 (vendored)
+## tarlatan v0.2.3 (external release)
 
-- Why: the owner runs supervised agent cycles through tarlatan, and asked for a vendored copy until tarlatan reaches 1.0
-  (2026-12-03). Below 1.0 its stored formats may change in a minor release, so a pinned copy keeps this project on one known version.
-- What: `src/`, `package.json`, `bun.lock`, `LICENSE`, `README.md`,
-  `CHANGELOG.md` and `tsconfig.json` from tag `v0.2.3`, commit
-  `d2dd363cb5dd4ab3875c7277c26a9a03b72d5945`, unmodified, in
-  `vendor/tarlatan/`.
-- Footprint: its one runtime dependency, `effect` 4.1.4, installs into
-  `vendor/tarlatan/node_modules` from its own lockfile
-  (`bun run tl:install`), apart from this project's tree.
-- Fit: run as a separate program (`bun run tl`). Nothing in `src/` or
-  `test/` imports it, and the lint, type and prose gates skip it.
-- Pinning: `vendor/tarlatan/VENDORED.json`, checked by
-  `test/docs/vendored.test.ts`. An agent working in a supervised worktree
-  could edit the copy; the pin makes that fail the check.
-- Leaving it: when tarlatan tags 1.0, replace the vendored copy with that
-  release (or the install method tarlatan documents then), delete
-  `vendor/tarlatan/` with its manifest, drop its test entry, and record
-  the change here. Upgrades before then: copy the new tag the same way and read its
-  `CHANGELOG.md` for state-format changes first.
+- Why: the owner runs supervised agent cycles through tarlatan. Below 1.0
+  its stored formats may change in a minor release, so this project stays
+  on one known tag.
+- What: tag `v0.2.3`, commit `d2dd363cb5dd4ab3875c7277c26a9a03b72d5945`,
+  run from the owner's release worktree
+  `~/Desktop/tarlatan-release/v0.2.3`, the copy the owner's other projects
+  run.
+- Footprint: none in this repository. Nothing in `src/` or `test/`
+  imports it, and its one runtime dependency, `effect` 4.1.4, installs in
+  the release worktree from tarlatan's own lockfile.
+- Pinning: the owner's wrapper `tl-fourth-out` refuses to run unless the
+  release worktree is at that commit with no changes, tracked or
+  untracked.
+- History: from 2026-12-03 the copy was vendored in `vendor/tarlatan/`
+  under a hash manifest. The owner moved it out the same day, so that a
+  branch switch, a merge or a landed edit in this checkout cannot change
+  or stop the tool that supervises it.
+- Upgrades: point the wrapper at the new tag's release worktree after
+  reading its `CHANGELOG.md` for state-format changes, and record the
+  change here.
 - License: MIT.
 
 ## Considered and declined

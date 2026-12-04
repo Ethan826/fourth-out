@@ -45,9 +45,10 @@ ran nothing, because the agent wrapped the command in a timing shell and
 the profile denied it (item 5 in the feedback file). The pre-rebind backup
 is deleted. Onboarding is complete.
 
-Open decision: the wrapper runs the vendored copy behind its hash check;
-the coordinator suggested running `~/Desktop/tarlatan-release/v0.2.3`
-(same commit) instead.
+The owner then moved tarlatan out of `vendor/tarlatan/`: the wrapper and
+the probe script run the release worktree
+`~/Desktop/tarlatan-release/v0.2.3`, and the wrapper refuses unless it is
+at the pinned commit with no changes (`docs/dependency-intake.md`).
 
 ### Web shell
 

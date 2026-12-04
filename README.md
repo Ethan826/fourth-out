@@ -19,4 +19,4 @@ bun run verify
 
 ## License
 
-MIT. See `LICENSE`. Vendored copies under `.claude/skills/`, `tools/prose/` and `vendor/tarlatan/` are MIT too, each with its license beside it.
+MIT. See `LICENSE`. Vendored copies under `.claude/skills/` and `tools/prose/` are MIT too, each with its license beside it.

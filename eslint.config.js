@@ -18,5 +18,5 @@ export default buildConfig({
   },
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
-  ignores: ["lint-fixtures/**", ".claude/skills/**", "vendor/**", "tools/**"],
+  ignores: ["lint-fixtures/**", ".claude/skills/**", "tools/**"],
 })

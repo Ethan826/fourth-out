@@ -3,7 +3,7 @@
 # tracks or has not yet ignored, and fails on any blocking finding.
 #
 # Not checked: the fixtures under lint-fixtures/prose/, and vendored copies
-# (.claude/skills/, vendor/), which their own repositories gate. With arguments, it checks
+# (.claude/skills/), which their own repository gates. With arguments, it checks
 # exactly those files instead.
 #
 # Before the real run it proves the linter still bites: the must-fail
@@ -27,7 +27,7 @@ if [ "$#" -gt 0 ]; then
 else
   files=$(git ls-files --cached --others --exclude-standard -- '*.md' \
     ':!lint-fixtures/prose/**' ':!node_modules/**' \
-    ':!.claude/skills/**' ':!vendor/**' | sort -u)
+    ':!.claude/skills/**' | sort -u)
 fi
 
 if [ -z "$files" ]; then

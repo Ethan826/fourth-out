@@ -6,16 +6,14 @@
 // - .claude/skills: house skills from github.com/Ethan826/skills. Claude
 //   Code launched by tarlatan reads only project and local settings, so the
 //   skills reach a supervised agent only as copies in the repository.
-// - vendor/tarlatan: a tagged tarlatan release, used until tarlatan 1.0.
 // - tools/prose: the prose linter from the same skills repository. This
 //   directory also holds the project's own gate script, so only the listed
 //   files are held to their digests; an added file is not caught there.
 //
-// Fact: every file in each directory but the manifest (and, for tarlatan,
-// its installed node_modules) is listed with its digest, and every listed
-// file exists with that digest. Counterexamples it must fail: an edited
-// copy, a file added beside them, a listed file removed. Blind spot: it
-// cannot tell whether a manifest matches its source commit; refreshing a
+// Fact: every file in each directory but the manifest is listed with its
+// digest, and every listed file exists with that digest. Counterexamples it
+// must fail: an edited copy, a file added beside them, a listed file
+// removed. Blind spot: it cannot tell whether a manifest matches its source commit; refreshing a
 // copy rewrites the manifest from `git archive` of the commit it names.
 //
 // Codex reads `.agents/skills`, not `.claude/skills`, so `.agents/skills`
@@ -26,7 +24,6 @@ import { createHash } from "node:crypto"
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs"
 import skillsManifest from "../../.claude/skills/VENDORED.json"
 import proseManifest from "../../tools/prose/VENDORED.json"
-import tarlatanManifest from "../../vendor/tarlatan/VENDORED.json"
 
 // vitest runs from the repository root; no @types/node is installed.
 declare const process: { cwd: () => string }
@@ -36,9 +33,6 @@ const root = process.cwd()
 
 /** The manifest's file name inside each vendored directory. */
 const manifestName = "VENDORED.json"
-
-/** Entries inside a vendored directory that are installed, not vendored. */
-const installed: ReadonlyArray<string> = ["node_modules"]
 
 /** The SHA-256 of a file's bytes, in hex. */
 const digestOf = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex")
@@ -56,12 +50,9 @@ const filesUnder = (base: string, relative: string): ReadonlyArray<string> =>
     return isDirectory(`${base}/${path}`) ? filesUnder(base, path) : [path]
   })
 
-/** Every vendored file under `base`: all but the manifest and installed entries. */
+/** Every vendored file under `base`: all but the manifest. */
 const presentFiles = (base: string): ReadonlyArray<string> =>
-  Arr.filter(
-    filesUnder(base, ""),
-    (path) => path !== manifestName && !Arr.some(installed, (dir) => Str.startsWith(`${dir}/`)(path)),
-  )
+  Arr.filter(filesUnder(base, ""), (path) => path !== manifestName)
 
 /** One vendored directory and its manifest's file table. */
 interface Vendored {
@@ -73,16 +64,12 @@ interface Vendored {
 /** The vendored directories this test pins. */
 const vendored: ReadonlyArray<Vendored> = [
   { name: "skills", base: `${root}/.claude/skills`, files: skillsManifest.files },
-  { name: "tarlatan", base: `${root}/vendor/tarlatan`, files: tarlatanManifest.files },
 ]
 
 describe("vendored manifests", () => {
   it("name their sources and full commit ids", () => {
     expect(skillsManifest.source).toBe("https://github.com/Ethan826/skills")
     expect(skillsManifest.commit).toMatch(/^[0-9a-f]{40}$/)
-    expect(tarlatanManifest.source).toBe("https://github.com/Ethan826/tarlatan")
-    expect(tarlatanManifest.commit).toMatch(/^[0-9a-f]{40}$/)
-    expect(tarlatanManifest.tag).toMatch(/^v0\.\d+\.\d+$/)
   })
 
   it.each(vendored)("$name lists exactly the files present, and never an empty list", ({ base, files }) => {

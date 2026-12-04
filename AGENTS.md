@@ -10,11 +10,8 @@ statement of what to build. When this file and `vision.md` disagree about
 what is being built, `vision.md` wins. When they disagree about how, this
 file wins.
 
-Status (2026-12-03): bootstrap done; `src/` is empty. The owner is moving
-this checkout from `~/Desktop/baseball` to `~/Desktop/fourth-out`. Before
-anything else, finish the steps under "tarlatan onboarding" in
-`docs/backlog.md`. The next work after that is the design of the core
-event model.
+Status (2026-12-03): bootstrap and tarlatan onboarding done; `src/` is
+empty. The next work is the design of the core event model.
 
 ## Commands
 
@@ -24,8 +21,6 @@ bun run check        # tsc, ESLint, the prose gate, the agent-baseline drift che
 bun run test         # vitest: the lint fixtures, the vendored-copy pins
 bun run verify       # check, then test; run before every commit
 bun run engine       # what CI runs: the core layers' types, lint and tests
-bun run tl:install   # the vendored tarlatan's own dependencies
-bun run tl -- --config <file> status   # the vendored tarlatan CLI
 ```
 
 Before any commit, `bun run verify` must pass.
@@ -102,21 +97,17 @@ its manifest, rewrite the manifest, and record the change in
   Codex reads them through the relative link `.agents/skills`. They are
   vendored because Claude Code launched by tarlatan reads only project and
   local settings.
-- `vendor/tarlatan/`: tarlatan, the owner's supervisor that runs
-  implement, review and correct cycles on this repository. It is used from
-  this vendored, tagged release until tarlatan reaches 1.0; the plan to
-  leave it is in `docs/dependency-intake.md`. Its configuration lives
-  outside the repository, and each live client run needs the owner's
-  authorization.
 - `tools/prose/`: the prose linter, pinned by `tools/prose/VENDORED.json`.
 
 ## Working under tarlatan
 
+tarlatan is the owner's supervisor that runs implement, review and
+correct cycles on this repository. It runs from a tagged release outside
+the repository (`docs/dependency-intake.md`), its configuration lives
+outside it too, and each live client run needs the owner's authorization.
+
 These hold for every agent tarlatan launches here, and for anyone else:
 
-- Never edit `vendor/tarlatan/`. It is the tool that supervises this work,
-  and the editing profile does not protect it. The owner's wrapper refuses
-  to run a copy whose files differ from `vendor/tarlatan/VENDORED.json`.
 - If Bash is denied a read or an edit inside the worktree, use the Read,
   Edit and Write tools instead. If the denial is of the effect itself (a
   path outside the worktree, a protected path, a git commit), quote the

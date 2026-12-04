@@ -11,9 +11,7 @@
     "baseline": "sh .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",
     "test": "bun --bun vitest run --dir test",
     "engine": "tsc --noEmit -p tsconfig.engine.json && eslint --no-error-on-unmatched-pattern src/domain src/features src/format test/domain test/features test/format test/lint && bun --bun vitest run test/domain test/features test/format test/lint",
-    "verify": "bun run check && bun run test",
-    "tl:install": "bun install --cwd vendor/tarlatan --frozen-lockfile --production",
-    "tl": "bun vendor/tarlatan/src/facade/main.ts"
+    "verify": "bun run check && bun run test"
   },
   "dependencies": {
     "effect": "4.1.4"
