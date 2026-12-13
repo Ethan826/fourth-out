@@ -63,6 +63,53 @@ fourth-out as its first user. Its `docs/handoff.md` says how it starts.
 fourth-out takes it through `docs/dependency-intake.md` when the Format
 tranche comes.
 
+### Baseline check under `sh`
+
+Reported by the heald session through the Skills session (2026-12-13):
+`package.json` runs the bash script `baseline.sh` with `sh`, which works
+on macOS and fails on Ubuntu, where `sh` is dash. Owner, 2026-12-13: the
+coordinator changes the script to run under `bash` directly, after
+session T01 closes, then runs `bun run verify` and the sandbox probe
+(the editing profile must allow it), and commits with the owner's OK.
+CI stays as ruled on 2026-12-03: no baseline step for now.
+
+### Diagram generator workaround
+
+The decision-core-architecture skill's `diagram/onion.ts` fails the
+effect-v4 lint rules and calls Node globals without declaring them, so
+fourth-out does not copy it: `bun run diagram:render` runs the vendored
+file on `docs/diagrams/onion-spec.json` through `bun -e`, and
+`test/docs/onion.test.ts` checks the result. The Skills session
+confirmed the defect (2026-12-13) and proposed a fix in its harmonizing
+release, pending the owner's OK. When that release is vendored here,
+import `renderOnion` and `layerTable` directly and drop the `bun -e`
+script.
+
+### Corpus suite against Chadwick
+
+The owner asked on 2026-12-13 for a test suite over the full set of
+Retrosheet event files, run against Chadwick for parse-ability and for
+stats output. Proposed shape, for the tranche that builds it:
+
+1. Parse-ability: every play line in the corpus decodes, or fails with
+   a named quirk; the run lists the distinct failures for a person to
+   judge (boxball-rs's crosscheck, `docs/prior-art.md`).
+2. Game state: replay each game and compare, event by event, with
+   `cwevent`'s fields (outs, runners, score, batter, count), under
+   written rules for which differences to ignore (Chadwick item 8).
+3. Stats: once scoring credit lands, compare game and player totals
+   with `cwbox` or `cwgame`.
+
+Constraints: the corpus stays in the ignored `data/retrosheet/` and
+Chadwick's output in `data/cwevent/` (AGENTS.md); Chadwick runs only
+as a separate program (GPL); the suite runs locally as a package
+script, outside CI, since the data is not committed; Retrosheet's
+notice goes with any distributed result. Chadwick 0.11.0 is available
+through Homebrew and not installed; installing it, and fetching the
+corpus, each need the owner's OK and an intake record. Pitch sequences
+exist only from about 1988, so the count checks cover that era; to
+verify against Retrosheet before relying on it.
+
 ### Concurrent scoring (later)
 
 Two devices scoring at once, with their ledgers merged, waits until
