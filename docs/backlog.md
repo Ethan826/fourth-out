@@ -4,6 +4,45 @@ The ordered work queue and the follow-ups nobody has filed yet. The
 repository is github.com/Ethan826/fourth-out (public). Move an item to an
 issue there once the owner authorizes filing.
 
+## Delegation
+
+All work on this repository runs as tarlatan sessions, with the session
+agent as coordinator (owner, 2026-12-13: "I do want tarlatan for
+everything.").
+
+Standing grants (owner, 2026-12-13, "Standard loop"): without asking,
+`session open` once the owner approves a task, a waived `implement`, the
+check, and waived review and correct rounds until a review has no
+findings; `rounds grant 1` for minor findings only, at most twice per
+session. Ask first: any product decision, `session close --finished`,
+each commit and push, any release switch, any edit to tarlatan's
+configuration, and any live run outside the loop such as a probe.
+
+Rulings of 2026-12-13: fast-forward `tarlatan/work` to `main`; move the
+wrapper from v0.2.3 to v0.3.9, probe included; design the event model
+by Q&A with the owner in the coordinator's session, then a tarlatan
+session writes the design document for Codex review and owner approval.
+
+Event-model decisions so far (owner, 2026-12-13): the game record is a
+ledger, append-only, with corrections as new entries (skill
+`append-only-data-model`); one device scores at a time and passes a baton
+at handoff, with merging of concurrent ledgers left for later; and the
+build goes inside out, the core layers (Domain, Features, Format) before
+the outer layers (Runtime, Program, the editors). The first core derives game state
+only (count, outs, score, bases, inning, side at bat, expected batter,
+and the state checks), while each entry records the facts later scoring
+credit needs: fielding credits, and the pitcher and catcher in the game
+when each runner reached.
+
+### Concurrent scoring (later)
+
+Two devices scoring at once, with their ledgers merged, waits until
+after the baton. The owner expects a published algebra to fit
+(2026-12-13). Candidates to survey then, under skill
+`compose-published-primitives`: CRDTs over sequences (Shapiro et al.,
+2011; RGA, Roh et al., 2011; Fugue, Weidner and Kleppmann, 2023) and
+operational transformation (Ellis and Gibbs, 1989).
+
 ## Next
 
 1. Design the core event model: the history, the normalized play record
@@ -50,12 +89,17 @@ the probe script run the release worktree
 `~/Desktop/tarlatan-release/v0.2.3`, and the wrapper refuses unless it is
 at the pinned commit with no changes (`docs/dependency-intake.md`).
 
-Before the first supervised session: the supervisor worktree
-`~/Desktop/fourth-out-wt/work` is still at `b3982ad` on `tarlatan/work`,
-which predates the README art, the move, and the removal of
-`vendor/tarlatan/`. Ask the tarlatan coordinator how a session should
-start from the current `main` (a fresh `worktree create` refuses the
-existing branch), and get the owner's OK before changing it.
+On 2026-12-13, with the owner's OK, the coordinator fast-forwarded
+`tarlatan/work` in `~/Desktop/fourth-out-wt/work` from `b3982ad` to
+`main` at `3ed346c` (`bun.lock` unchanged, so its `node_modules` stands)
+and moved the wrapper and the probe script to v0.3.9
+(`docs/dependency-intake.md`; the old scripts are kept beside them as
+`*.v0.2.3.bak`). Under v0.3.9, `tl-fourth-out status` reports
+TargetBound, no findings, no session, both pins matching and the Codex
+pin verified. The sandbox probe under v0.3.9 passed on its first launch
+(one Claude launch, $0.13): `bun run check` and `bun run test` both
+passed inside the editing profile with no edits
+(`~/Desktop/fourth-out-checks/probe-3-v0.3.9`).
 
 ### Web shell
 

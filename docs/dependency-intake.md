@@ -79,14 +79,14 @@ which is also tarlatan's toolchain.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored folder, listed in its manifest.
 
-## tarlatan v0.2.3 (external release)
+## tarlatan v0.3.9 (external release)
 
 - Why: the owner runs supervised agent cycles through tarlatan. Below 1.0
   its stored formats may change in a minor release, so this project stays
   on one known tag.
-- What: tag `v0.2.3`, commit `d2dd363cb5dd4ab3875c7277c26a9a03b72d5945`,
+- What: tag `v0.3.9`, commit `d02ae89dbfd7607536a41f5cb03d15760ba1d0a1`,
   run from the owner's release worktree
-  `~/Desktop/tarlatan-release/v0.2.3`, the copy the owner's other projects
+  `~/Desktop/tarlatan-release/v0.3.9`, the copy the owner's other projects
   run.
 - Footprint: none in this repository. Nothing in `src/` or `test/`
   imports it, and its one runtime dependency, `effect` 4.1.4, installs in
@@ -97,7 +97,13 @@ which is also tarlatan's toolchain.
 - History: from 2026-12-03 the copy was vendored in `vendor/tarlatan/`
   under a hash manifest. The owner moved it out the same day, so that a
   branch switch, a merge or a landed edit in this checkout cannot change
-  or stop the tool that supervises it.
+  or stop the tool that supervises it. On 2026-12-13 the owner moved the
+  wrapper from v0.2.3 to v0.3.9. Release 0.3.0 migrates the project log in
+  place with no way back, so the v0.2.3 log was copied first to
+  `~/Desktop/fourth-out-state/log-backup-v0.2.3-2026-12-13`. The
+  configuration needed no change: Codex `codex-cli 0.170.0` is the verified
+  pin, and the default review schedule (Codex first and at the gate,
+  Claude between) applies.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the
   change here.
