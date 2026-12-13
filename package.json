@@ -9,6 +9,8 @@
     "lint": "eslint .",
     "prose": "sh tools/prose/check.sh",
     "baseline": "sh .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",
+    "diagram:render": "bun -e 'import { renderOnion } from \"./.claude/skills/decision-core-architecture/diagram/onion.ts\"; import spec from \"./docs/diagrams/onion-spec.json\"; process.stdout.write(renderOnion(spec))'",
+    "diagram": "bun run --silent diagram:render > docs/diagrams/onion.svg",
     "test": "bun --bun vitest run --dir test",
     "engine": "tsc --noEmit -p tsconfig.engine.json && eslint --no-error-on-unmatched-pattern src/domain src/features src/format test/domain test/features test/format test/lint && bun --bun vitest run test/domain test/features test/format test/lint",
     "verify": "bun run check && bun run test"

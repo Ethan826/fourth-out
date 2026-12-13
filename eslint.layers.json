@@ -1,0 +1,24 @@
+{
+  "domain": [],
+  "features": [
+    "domain"
+  ],
+  "format": [
+    "domain"
+  ],
+  "runtime": [
+    "domain"
+  ],
+  "program": [
+    "domain",
+    "features",
+    "format",
+    "runtime"
+  ],
+  "facade": [
+    "domain",
+    "features",
+    "format",
+    "program"
+  ]
+}

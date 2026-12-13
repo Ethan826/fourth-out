@@ -2,10 +2,13 @@
 // test uses is declared here, so a new one is a reviewed line rather than
 // the whole of Node arriving with a dependency. These declare what the
 // vendored-copy test uses: reading files and directories, reading a link
-// without following it, and SHA-256.
+// without following it, and SHA-256. The diagram's drift test also runs
+// one package script and reads its output.
 declare module "node:fs" {
   /** Reads the whole file at `path` as bytes; throws when it cannot be read. */
   export function readFileSync(path: string): Uint8Array
+  /** Reads the whole file at `path` as UTF-8 text; throws when it cannot be read. */
+  export function readFileSync(path: string, encoding: "utf8"): string
   /** The names of the entries in the directory at `path`, without `.` and `..`. */
   export function readdirSync(path: string): ReadonlyArray<string>
   /** What `lstat` reports about one entry, without following a link. */
@@ -31,4 +34,11 @@ declare module "node:crypto" {
   }
   /** Starts a digest with the named algorithm, such as `"sha256"`. */
   export function createHash(algorithm: "sha256"): Hash
+}
+declare module "node:child_process" {
+  /**
+   * Runs `file` with `args`, waits for it, and returns its standard output
+   * decoded as UTF-8; throws when it exits nonzero.
+   */
+  export function execFileSync(file: string, args: ReadonlyArray<string>, options: { readonly encoding: "utf8" }): string
 }

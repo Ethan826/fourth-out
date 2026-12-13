@@ -6,6 +6,12 @@ A phone-first baseball scorekeeper. You score on a guided pad or by typing Retro
 
 Status: bootstrap. The toolchain and checks are in place; no scoring code exists yet.
 
+## Architecture
+
+![fourth-out's layers as concentric rings: Domain (the ledger) at the center; Format (codecs) and Features (rules) sharing the next ring; then Runtime, Program and the four editors. Every import points inward, and Format imports only Domain.](docs/diagrams/onion.svg)
+
+The game is a ledger of what the scorer did; outs, score, bases and the batter due up are derived by replaying it, never stored. `AGENTS.md` describes each layer. The drawing comes from `docs/diagrams/onion-spec.json` (`bun run diagram`), and a test fails if it drifts from the spec or from the lint layer table.
+
 ## Working on it
 
 Requires bun 1.3.6 and Python 3 (for the prose gate).

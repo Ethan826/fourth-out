@@ -47,8 +47,10 @@ layers here:
 | Program | Wires capabilities to Features. |
 | Facade | The editors. They convert input to calls and render what comes back, and decide nothing. |
 
-The layer table is in `eslint.config.js`, and ESLint fails an import that
-crosses an edge it does not allow. The game history is the one
+The layer table is in `eslint.layers.json`, which `eslint.config.js` reads,
+and ESLint fails an import that crosses an edge it does not allow. The
+README's diagram draws the same table; `test/docs/onion.test.ts` fails when
+they differ. The game history is the one
 authoritative record. Outs, score, base occupancy, the inning, the batting
 side and the expected batter are derived by replay, never stored beside it.
 

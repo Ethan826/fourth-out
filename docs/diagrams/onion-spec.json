@@ -1,0 +1,74 @@
+{
+  "rings": [
+    [
+      {
+        "dir": "domain",
+        "name": "Domain",
+        "note": "the ledger",
+        "planned": true,
+        "imports": []
+      }
+    ],
+    [
+      {
+        "dir": "format",
+        "name": "Format",
+        "note": "codecs",
+        "planned": true,
+        "imports": [
+          "Domain"
+        ]
+      },
+      {
+        "dir": "features",
+        "name": "Features",
+        "note": "rules",
+        "planned": true,
+        "imports": [
+          "Domain"
+        ]
+      }
+    ],
+    [
+      {
+        "dir": "runtime",
+        "name": "Runtime",
+        "note": "storage, clock",
+        "planned": true,
+        "imports": [
+          "Domain"
+        ]
+      }
+    ],
+    [
+      {
+        "dir": "program",
+        "name": "Program",
+        "note": "wiring",
+        "planned": true,
+        "imports": [
+          "Domain",
+          "Features",
+          "Format",
+          "Runtime"
+        ]
+      }
+    ],
+    [
+      {
+        "dir": "facade",
+        "name": "Facade",
+        "note": "the four editors",
+        "planned": true,
+        "imports": [
+          "Domain",
+          "Features",
+          "Format",
+          "Program"
+        ]
+      }
+    ]
+  ],
+  "caption": "Every import points inward. The ledger in Domain is the one record of a game; Features folds it and replays it to derive outs, score, bases and the batter due up. Format turns Retrosheet lines and handoff files into Domain values and back, and imports nothing from Features: export takes a Domain projection that Features builds. The editors only convert input to calls and render what comes back.",
+  "title": "fourth-out's layers: Domain at the center, then Features and Format, Runtime, Program and the editors; imports point inward"
+}
