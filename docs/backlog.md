@@ -34,6 +34,35 @@ and the state checks), while each entry records the facts later scoring
 credit needs: fielding credits, and the pitcher and catcher in the game
 when each runner reached.
 
+### Retrosheet parsing (Format tranche)
+
+Open decision, raised by the owner on 2026-12-13. Format needs parsers
+for the pitch string and the event field, for import and for the raw
+editor. The editor checks a line as it is typed, so the parser must
+report where the input failed and what could come next; Chadwick's
+reports only pass or fail (`docs/prior-art.md`). The leading option is
+an applicative parser, whose grammar a program can inspect before any
+input arrives (Swierstra and Duponcheel, 1996; free applicatives,
+Capriotti and Kaposi, 2014). Candidates checked on npm that day, each
+needing a review in `docs/dependency-intake.md` before use:
+
+| Option | Notes |
+| --- | --- |
+| Own grammar type, interpreted twice | One interpreter parses; another lists expected tokens. Small, since the Retrosheet grammar is small. Adapted from the papers above, so it needs the owner's approval. |
+| Chevrotain 13.3.0 (Apache-2.0) | LL(k), maintained, built for error recovery in editors. |
+| Peggy 5.1.1 (MIT) | A PEG generator, maintained; boxball-rs took the PEG route. |
+| parser-ts 0.7.0 (MIT) | Haskell-style, but last released in April 2023, and it needs fp-ts beside Effect. |
+| parsimmon, arcsecond, typescript-parsec | Monadic combinators, no release since 2023 or earlier. |
+
+Chadwick and boxball-rs give ideas only; `cwevent` runs only as a
+separate program in the differential test.
+
+The owner chose the first option as a project of its own, heddle, at
+`~/Desktop/projects/heddle` (2026-12-13), general purpose, with
+fourth-out as its first user. Its `docs/handoff.md` says how it starts.
+fourth-out takes it through `docs/dependency-intake.md` when the Format
+tranche comes.
+
 ### Concurrent scoring (later)
 
 Two devices scoring at once, with their ledgers merged, waits until
