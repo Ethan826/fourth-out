@@ -79,15 +79,14 @@ which is also tarlatan's toolchain.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored folder, listed in its manifest.
 
-## tarlatan v0.3.9 (external release)
+## tarlatan v0.3.12 (external release)
 
 - Why: the owner runs supervised agent cycles through tarlatan. Below 1.0
   its stored formats may change in a minor release, so this project stays
   on one known tag.
-- What: tag `v0.3.9`, commit `d02ae89dbfd7607536a41f5cb03d15760ba1d0a1`,
+- What: tag `v0.3.12`, commit `e4ea8fd784816f891b18f38c9133cbffbf3da721`,
   run from the owner's release worktree
-  `~/Desktop/tarlatan-release/v0.3.9`, the copy the owner's other projects
-  run.
+  `~/Desktop/tarlatan-release/v0.3.12`.
 - Footprint: none in this repository. Nothing in `src/` or `test/`
   imports it, and its one runtime dependency, `effect` 4.1.4, installs in
   the release worktree from tarlatan's own lockfile.
@@ -103,7 +102,14 @@ which is also tarlatan's toolchain.
   `~/Desktop/fourth-out-state/log-backup-v0.2.3-2026-12-13`. The
   configuration needed no change: Codex `codex-cli 0.170.0` is the verified
   pin, and the default review schedule (Codex first and at the gate,
-  Claude between) applies.
+  Claude between) applies. On 2026-12-15, between sessions, the owner
+  moved the wrapper and the probe script from v0.3.9 to v0.3.12 (old
+  scripts kept as `*.v0.3.9.bak`). Releases 0.3.10 to 0.3.12 are patches
+  that leave the log, ledger, configuration, binding and state files
+  unchanged. Two of them change how the coordinator works: 0.3.11
+  accepts a findings file only in the draft's shape, with any notes in
+  one `## Owner's notes` section, and 0.3.12 adds `tl account`, run
+  before each push. The probe has not yet run on v0.3.12.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the
   change here.
