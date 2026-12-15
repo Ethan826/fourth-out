@@ -18,6 +18,16 @@ session. Ask first: any product decision, `session close --finished`,
 each commit and push, any release switch, any edit to tarlatan's
 configuration, and any live run outside the loop such as a probe.
 
+Review rounds (owner, 2026-12-13, practice relayed from tarlatan's
+coordinator and confirmed): after a session's first gate review, a
+review whose open findings are all minor gets no further round: each
+finding is overruled with a note and recorded here. A nit never earns a
+round. Any
+further round needs the owner, except one round to sweep a cause that
+has come back a third time. When a session passes about ten rulings, or
+a gate's majors are new cases of the domain, the coordinator stops and
+brings a revised task that bounds the domain.
+
 Rulings of 2026-12-13: fast-forward `tarlatan/work` to `main`; move the
 wrapper from v0.2.3 to v0.3.9, probe included; design the event model
 by Q&A with the owner in the coordinator's session, then a tarlatan
@@ -73,6 +83,13 @@ session T01 closes, then runs `bun run verify` and the sandbox probe
 (the editing profile must allow it), and commits with the owner's OK.
 CI stays as ruled on 2026-12-03: no baseline step for now.
 
+Done on 2026-12-14, after T01 closed: the script runs under `bash`, and
+`bun run verify` passes. The probe of the editing profile is still to
+run; it can share the probe for the tarlatan upgrade. Skills v2.2.0
+(tag `v2.2.0`, commit `dcef495`) adds the same advice to the
+agent-baseline skill; fourth-out vendors `e02757f`, so taking v2.2.0 is
+a re-vendoring step with its own intake record and the owner's OK.
+
 ### Diagram generator workaround
 
 The decision-core-architecture skill's `diagram/onion.ts` fails the
@@ -125,6 +142,39 @@ operational transformation (Ellis and Gibbs, 1989).
    (`docs/prior-art.md`, Chadwick items 1 to 3), pitches and between-pitch
    events, and the replay function. Start with the design-brainstorming
    skill; the owner approves the design before code.
+
+## Overruled in T01, for the implementation tranches
+
+Findings overruled in session `mxmaxmzf-ebyy93` under the review-round
+practice above, kept verbatim for the implementation tranches. For N1
+the coordinator proposes: outcomes the importer must work out to order
+a third-out play are stored as stated facts marked as coming from
+import, so a later correction that contradicts them is flagged under
+ruling 10.
+
+#### mxmf0wzm-frww07:N1 (minor)
+
+File: `docs/plans/2026-12-13-event-model-design.md`
+
+Section 8.11 contradicts itself and section 7.7. normalizePlay writes every out and crossing of a third-out play with a crossing, 'including one the line left to a default, such as the batter's out at first on a 63', yet the same section ends 'The import never writes a default (ruling R13)', and section 7.7 says 'A default is never stored.' The handoff asks the owner to confirm this reading of ruling R13, but section 16 does not record that question. Either state in 7.7 and 8.11 that the outcomes section 7.6 requires an order on become stated outcomes when imported (and say how a later upstream correction is then handled), or add the question to section 16 with options and a recommendation.
+
+#### mxmf0wzm-frww07:N2 (minor)
+
+File: `docs/plans/2026-12-13-event-model-design.md`
+
+Section 8.2 sketches start as (setup: GameSetup) => Result<GameState, IllegalLineup>, but section 8.6 now gives IllegalLineup the fields setup and version, both entry identifiers that a bare GameSetup does not hold. Either pass the setup's EntryId and version to start, or have start return a reason that replay wraps with the identifiers, and say which. The design also never says what stateAt (section 10) returns when replay is setupRefused.
+
+#### mxmf0wzm-frww07:N3 (minor)
+
+File: `docs/plans/2026-12-13-event-model-design.md`
+
+Section 9 puts some values in more than one closed vocabulary. ExportRecordKinds repeats substitution and comment from GameEventKinds, and PitchSequenceItemKinds repeats pitch and pickoffThrow from GameEventKinds. This goes against claim V1 ('No vocabulary value is written twice') and the AGENTS.md rule that a vocabulary's strings appear only in its own object. The previous step saw it and left no written record. Rename the values so they are distinct, or record the overlap and how the vocabulary lint will treat it.
+
+#### mxmf0wzm-frww07:N4 (minor)
+
+File: `docs/plans/2026-12-13-event-model-design.md`
+
+Section 8.11's DecodedRecord uses PlayerId for the radj runner, but no Domain module in section 10 defines or exports a player identifier type, and section 7.8 describes the player only as 'player identifier and name'. Name the type and the Domain module that exports it, so the radj check's stated-versus-derived comparison has a defined type.
 
 ## Follow-ups from the bootstrap (2026-12-03)
 
