@@ -13,8 +13,13 @@ Read this first in a new session, then "Delegation" and the skill
   fold), T03 (the typed events and lineup cards) and T04 (the step for
   pitches, runner plays and plate appearances). Each has a session record
   in `docs/plans/`. Nothing is pushed.
-- Next: draft the T05 task, batter plays, for the owner's approval. Read
-  "Left by T04" first.
+- Under way: T05, `docs/plans/2026-12-16-T05-batter-plays-task.md`,
+  approved by the owner on 2026-12-16 with its two rule changes (a
+  foul-fly error keeps the batter at the plate; an interference or
+  obstruction mark frees a dead-ball award). Outputs go to
+  `~/Desktop/fourth-out-checks/runs/T05/`. Read `tl-fourth-out next` for
+  the next step. When it lands, write both changes, the two new refusals
+  and the checked marks into the design.
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
 - How each task has gone: `bun run verify` and `bun run engine` after
