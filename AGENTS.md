@@ -11,10 +11,10 @@ what is being built, `vision.md` wins. When they disagree about how, this
 file wins.
 
 Status (2026-12-16): the core event model is designed and approved
-(`docs/plans/2026-12-13-event-model-design.md`), and the ledger with
-its fold (T02) and the typed events and lineup cards (T03) are built. The
-order of the rest is in `docs/plans/2026-12-15-core-build-plan.md`; T04 is
-next.
+(`docs/plans/2026-12-13-event-model-design.md`). The ledger with its fold
+(T02), the typed events and lineup cards (T03), and the step for pitches,
+runner plays and plate appearances (T04) are built. The order of the
+rest is in `docs/plans/2026-12-15-core-build-plan.md`; T05 is next.
 
 ## Commands
 

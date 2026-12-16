@@ -4,6 +4,44 @@ The ordered work queue and the follow-ups nobody has filed yet. The
 repository is github.com/Ethan826/fourth-out (public). Move an item to an
 issue there once the owner authorizes filing.
 
+## Checkpoint, 2026-12-16
+
+Read this first in a new session, then "Delegation" and the skill
+`tl-coordinator`.
+
+- Built, in tarlatan sessions that are closed: T02 (the ledger and its
+  fold), T03 (the typed events and lineup cards) and T04 (the step for
+  pitches, runner plays and plate appearances). Each has a session record
+  in `docs/plans/`. Nothing is pushed.
+- Next: draft the T05 task, batter plays, for the owner's approval. Read
+  "Left by T04" first.
+- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
+  check is `~/.config/tarlatan/check-fourth-out.sh`.
+- How each task has gone: `bun run verify` and `bun run engine` after
+  every step, recorded as a ruling; the coordinator breaks rules in a copy
+  of the tree before asking for approval; the code lands exactly as the
+  session left it, checked with `tl account --to`, and follow-ups go in a
+  second commit that is made only if the checks pass.
+- The owner wants plain, short reports in American English, with one
+  question at the end.
+- Outside the repository, in `~/Desktop/fourth-out-checks/references/`:
+  the text of the 2026 Official Baseball Rules, two Retrosheet event
+  files (2023 and the 2010s), and the script that counted them.
+
+### What the 2010s event files show
+
+Counted on 2026-12-16 over 24,297 games, as the owner asked.
+
+| | Plays | Runners who took a base beyond the award | With a reason on the line |
+| --- | --- | --- | --- |
+| Balks | 1,520 | 2 | 2: `BK.1-3(E1/TH)` and `BK.1-3(E1/TH2)` |
+| Walks | 150,736 | 66 | 61 |
+
+- Walk: five real advances have no scored reason, such as `W.2-3`. The
+  coordinator recommends that the step accept them, so that real files
+  load, and that the guided pad ask for the reason and let the scorer
+  skip it. T04 accepts them. What the guided pad asks is undecided.
+
 ## Delegation
 
 All work on this repository runs as tarlatan sessions, with the session
@@ -189,6 +227,28 @@ tranche finds such a copy in real code.
 The suite passes with three copies running at once on ten processors, and
 tests with the five-second limit time out with six.
 
+## Left by T04
+
+From session `mxqe97fd-h4jmgb`.
+
+- Known limit, accepted by the owner on 2026-12-16
+  (`mxqgqng8-1z6nbt:F1`): the step's resolution returns the play it was
+  given, so an undeclared key under `runners` stays on the returned play,
+  and the encoder refuses it. It refuses the input play too, and the
+  decoder admits neither, so only code in this repository could make one.
+- For T05 (`mxqgqng8-1z6nbt:F2`): section 13.1's test skips Bumbry's
+  strikeout at `5@A#0`. T05 runs that table from the first pitch.
+- For T05 (`mxqgqng8-1z6nbt:F3`): the generated games show that a batter
+  left at the plate stays due, and not that he opens his team's next
+  half. Assert that he does.
+- For the credit tranche (`mxqffadt-vzd5i7:F4`): a strikeout with no
+  fielders gives the putout to the catcher (section 7.7). T04 leaves it
+  out, because section 8.9 says the first core credits nothing.
+- For the Format tranche: a `RunnerPlayPart` cannot hold an error, so the
+  importer states the safe outcome for a line such as `CS2(2E6)` or
+  `PO1(E1).3-H`. `count-runner-parts.py`, beside the event files, counts
+  these lines.
+
 ## Checks for the first code tranches
 
 From the coordinator's reading of the 2026 Official Baseball Rules on
@@ -196,12 +256,8 @@ From the coordinator's reading of the 2026 Official Baseball Rules on
 
 - Rule 5.05(a)(2) lets a batter run on an uncaught third strike only when
   first base is empty or two are out. The design accepts a stated
-  `reached(first)` on any strikeout. Decide whether the step refuses it.
-- Rule 6.02(a) makes the balk's one base a minimum, with any base beyond
-  it scored as an advance on an error (owner, 2026-12-16), and rule 5.04(a)(3)
-  decides who leads off. The design has an exact award and cites
-  5.04(a)(2). T04 builds the rules as they are; correct the design when
-  it lands.
+  `reached(first)` on any strikeout, and so does T04. Decide whether the
+  step refuses it.
 - Rule 5.11(a)(10) lets the game pitcher pinch-hit or pinch-run only for
   the DH. The design's table ends the DH role when a pitcher pinch-hits
   and does not say for whom he may. Test it.

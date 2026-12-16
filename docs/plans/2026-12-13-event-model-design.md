@@ -756,7 +756,10 @@ A runner play attaches to a pitch by its `timing`:
 - `onPitch`: it happened on the pitch just before it in the effective
   sequence (a wild pitch, a passed ball, a steal on the pitch). The step
   refuses `NoPitchForRunnerPlay` if the event before it in the same
-  plate appearance is not a pitch.
+  plate appearance is not a pitch. Observed counts, comments and
+  responsibility overrides record nothing on the field, so this check
+  skips them: section 8.8 writes an observed count between a pitch and
+  its wild pitch. A `noPitch` is not a pitch here (T04).
 - `betweenPitches`: it happened between pitches (a pickoff, a balk, a
   steal of home before the next pitch).
 
@@ -1000,14 +1003,15 @@ unverified, and the `cwevent` comparison (section 11.4) checks it.
 An awarded advance is one the rules give a runner on the play, whatever
 the fielders do. The step fills it for every runner the scorer did not
 state. A play that awards nothing leaves an unstated runner where he
-was. Awards come in two kinds, and they differ in what a stated outcome
+was. Awards come in three kinds, and they differ in what a stated outcome
 may say:
 
 - A dead-ball award is exact. The ball is dead, so no runner can go
   further or be put out by a play, and each runner gets exactly the
   award. These are a home run out of the park, a ground-rule double, a
-  hit by pitch, catcher's interference, a signaled intentional walk and
-  a balk. A stated outcome on such a play must be the award itself, or
+  hit by pitch, catcher's interference and a signaled intentional walk.
+  An unforced runner's award on one of these is to stay. A stated
+  outcome on such a play must be the award itself, or
   an `out` that the rules allow while the award is run off: a runner who
   passes a preceding runner, or one called out on appeal for missing a
   base (section 7.6), both at or before his awarded base. Any other
@@ -1020,7 +1024,17 @@ may say:
   his own risk (OBR rule 5.05(b)(1) and its comment; not in ruling
   R17). A stated outcome there may be any destination at or beyond the
   award, or an `out`. A stated `reached` short of the award is
-  `OutcomeConflictsWithAward`.
+  `OutcomeConflictsWithAward`. An unforced runner has no award here, so
+  any stated outcome of his stands.
+- A balk's one base is a minimum (OBR rule 6.02(a)). A runner who ends
+  safe beyond it advanced on an error, so some stated outcome of the play
+  must charge one; otherwise the play is `OutcomeConflictsWithAward`
+  (owner, 2026-12-16). A stop short of the award is refused the same way,
+  and any `out` stands.
+
+Where a runner has no award, he may end behind the base he began on.
+In 26,727 real games (Retrosheet, the 2010s and 2023) one such runner
+was safe, `CS2(15).2-1`, and 22 were out, as in `FC5/G5.3X2(526);B-1`.
 
 An inside-the-park home run is not an award: the ball is live, and the
 scorer's outcomes are what was observed. The step fills an unstated
@@ -1033,11 +1047,12 @@ runner as `home` on it, and any stated outcome stands.
 | Ground-rule double (dead-ball award) | `reached(second)` | advance two bases from the base held when the pitch was made. A runner from first reaches third; a runner from second or third scores (OBR rules 5.05(a)(6) and 5.06(b)(4)(F); not in ruling R17) |
 | Hit by pitch, catcher's interference, signaled intentional walk (dead-ball awards) | `reached(first)` | a runner forced by the batter advances one base, and so does each runner forced in turn; an unforced runner stays (OBR rule 5.05(b)(2) and (3); not in ruling R17) |
 | Walk, pitched intentional walk (live-ball awards) | `reached(first)` | the same forced advances, as a minimum (OBR rule 5.05(b)(1); not in ruling R17) |
-| Balk (a runner play; dead-ball award) | not at bat | every runner advances one base (OBR rule 6.02(a); not in ruling R17) |
+| Balk (a runner play; the award is a minimum) | not at bat | every runner advances one base (OBR rule 6.02(a)) |
 | Single, double, triple | `reached(first)`, `reached(second)`, `reached(third)` | stays |
 | Error, fielder's choice | `reached(first)` | stays |
 | Out in the field, strikeout | `out(at: first)`; on a strikeout the putout goes to the catcher unless fielders are given | stays |
 | Stolen base `SB%`, caught stealing `CS%` (runner plays) | not at bat | the runner on the base before `%` reaches `%`, or is out at `%` |
+| Pickoff `PO%`, pickoff caught stealing `POCS%` (runner plays) | not at bat | on a pickoff the runner on `%` is out at `%`; on a pickoff caught stealing the runner on the base before `%` is out at `%` (owner, 2026-12-16) |
 | Any other runner play | not at bat | stays |
 | RBI | the step does not decide credit; the rule (OBR rule 9.04; not in ruling R17) is applied by the later credit tranche from the stated marks | |
 
@@ -1066,6 +1081,15 @@ Replays with occupied bases, each a test of claim R9 (section 14):
 | loaded | `W` | each forced runner advances one base | 1 |
 | runner on first | `S8` | refused, `RunnersOnOneBase` | |
 | runner on first | `S8.1-3` | batter first, first third | 0 |
+
+The files write a pickoff that way: in the same 26,727 games, 1,996
+pickoffs and 1,974 pickoff caught stealings state no outcome and no
+error. The parts of a play hold no errors, so a runner who was safe on
+one must have his outcome stated, and the importer states it for a line
+such as `CS2(2E6)`. The parts in `alongside` give the same defaults, and
+they meet an award as a stated outcome would. Two parts that give
+defaults to the same runner, with no outcome stated for him, are
+`ConflictingRunnerParts`.
 
 A stated outcome wins over a default that is not an award, and over a
 live-ball award when it goes at least as far. On a dead-ball award it
@@ -1519,7 +1543,8 @@ What the count and the pending result allow:
 - A walk or a pitched intentional walk (`intentionalWalk`) needs four
   balls, and a strikeout three strikes, when the count is known and the
   plate appearance has at least one pitch: `WalkWithoutFourBalls`,
-  `StrikeoutWithoutThreeStrikes`.
+  `StrikeoutWithoutThreeStrikes`. A `noPitch` is not a pitch here, and
+  an observed count alone does not turn the check on (T04).
 - A signaled intentional walk (`intentionalWalkSignaled`, section 7.5)
   is accepted without a pitch or a fourth ball, after `open`: at any
   known count with fewer than four balls and fewer than three strikes,
@@ -1553,7 +1578,7 @@ A third out made on the bases closes the half-inning with the batter
 still at the plate. His plate appearance ends with no result; its
 pitches stay in the history. He leads off his team's next half-inning
 with a new count, because the next half starts with the player after
-the last one who completed a time at bat (OBR rule 5.04(a)(2)). The
+the last one who completed a time at bat (OBR rule 5.04(a)(3)). The
 step leaves that team's `due` slot where it was (section 13.2).
 
 A pinch hitter who enters mid-count takes over the count. The state
@@ -1624,10 +1649,11 @@ refuses the setup and reports its identifiers instead.
 | --- | --- | --- |
 | `IllegalLineup` | `setup`, `version`, `team`, `reason` | setup lineup broken. `start` refuses it, and `step` never does. It has no `EventRef`. It gives `setup`, the setup entry's identifier, and `version`, the identifier of the setup version in force (the setup itself or a correction of it), both copied from the `EffectiveSetup` that `start` checks (section 8.2). Replay returns it in its setup-failure outcome (section 8.7) |
 | `AssertedBatterMismatch` | `stated`, `expected` | a batter play whose asserted `batter` is not the expected batter (sections 7.5 and 8.4); both are `PlayerId`s |
-| `RunnerNotOnBase` | `origin` | an outcome for an empty base |
+| `RunnerNotOnBase` | `origin` | an outcome for an empty base, stated or given by a part of the play, or a responsibility override on one |
+| `ConflictingRunnerParts` | `origin` | two parts of a play give defaults to one runner, and the play states no outcome for him (section 7.7) |
 | `RunnersOnOneBase` | `base`, `origins` | two runners end on one base |
 | `RunnerPassed` | `origin`, `passed` | a runner ends ahead of the runner who was ahead of him |
-| `TooManyOuts` | `outs` | the play's outs take the half past three |
+| `TooManyOuts` | `outs` | the play's outs take the half past three; `outs` is the total they would reach |
 | `OutcomeConflictsWithAward` | `origin`, `stated`, `awarded` | a stated outcome that differs from a dead-ball award other than by an allowed out, or that falls short of a live-ball award (section 7.7) |
 | `MarkInconsistentWithOuts` | `mark`, `outs` | `DP` with fewer than two outs on the play, `TP` with fewer than three (Chadwick item 6); `FO` with no out derived as a force (section 7.6) |
 | `PlayOrderMissing` | `origins` | a third-out play with a crossing, and an out or crossing without `order` (section 7.6) |
@@ -2329,6 +2355,12 @@ The ledger and fold rows describe the plan. T02 built them with type
 parameters for the setup and the event, and split `fold.ts` by
 responsibility; `src/features/fold.ts` is still the one entry point.
 
+T04 split the step by responsibility; `src/features/step.ts` is still its
+one entry point, and the order of its checks is written there. The
+types of section 8.2 are in `src/domain/resolution.ts` and
+`src/domain/state.ts`, and the defaults and awards are in
+`src/features/resolve.ts`, `runner-claims.ts` and `awards.ts`.
+
 Checked against `eslint.config.js`: `domain` imports nothing outside
 Domain; `features` and `format` import `domain` only; `runtime` imports
 `domain`; `program` imports all four; `facade` imports `domain`,
@@ -3011,7 +3043,7 @@ the place of `>` unverified).
 D4's plate appearance ends with no result. Its three pitches stay in the
 history and in D4's box with the caught stealing. Detroit's `due` slot
 stays at 4, so when Detroit bats in the second, D4 leads off with a new
-count of 0-0 (OBR rule 5.04(a)(2)). Retrosheet's next line for him
+count of 0-0 (OBR rule 5.04(a)(3)). Retrosheet's next line for him
 starts a new pitch string.
 
 The half-inning's balance (claim R8, property P10). Four batters came to
