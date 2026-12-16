@@ -1,0 +1,143 @@
+// The TSDoc gate (AGENTS.md, "Documentation"; skill readable-functional-
+// code, "Document with TSDoc"): every exported declaration in src/ has a
+// TSDoc comment, and the scan covers at least as many exports as T02 adds,
+// so an empty or shrunken scan cannot pass. Must-fail cases show that the
+// gate can fail: a missing comment, an empty comment, a line comment in
+// between, an export list naming nothing, a file that does not parse, an
+// empty scan, a scan below the minimum, and an undocumented export in a
+// .tsx file that source discovery must find.
+import { describe, expect, it } from "@effect/vitest"
+import ts from "typescript"
+import {
+  checkFile,
+  checkSources,
+  isScanned,
+  sourcesUnder,
+  type FileSystem,
+} from "../support/tsdoc-gate.ts"
+
+// vitest runs from the repository root; no @types/node is installed.
+declare const process: { cwd: () => string }
+
+/**
+ * The exported declarations src/ held when tranche T02 landed, after the
+ * correction of review mxphwa8j-7ieuoa added standing.ts, identity.ts,
+ * tree.ts and cycles.ts, and the correction of review mxpiozrv-om4n7v
+ * added structure.ts and sealed each stage of the fold, and the
+ * correction of review mxpj4fk4-mj5dpp added sealed.ts, frozen.ts and the
+ * index's read functions.
+ */
+const exportsAddedByT02 = 134
+
+/** The messages the gate reports for one in-memory file. */
+const messagesFor = (text: string): ReadonlyArray<string> =>
+  checkFile(ts.createSourceFile("case.ts", text, ts.ScriptTarget.Latest, true), "case.ts").findings.map(
+    (finding) => finding.message,
+  )
+
+/**
+ * A source tree held in memory: a documented .ts file, an undocumented
+ * .tsx file at the top and one nested, a .d.ts file, a Markdown file, and
+ * an undocumented file under node_modules.
+ */
+const tree: Readonly<Record<string, ReadonlyArray<string>>> = {
+  "/src": ["a.ts", "b.tsx", "c.d.ts", "d.md", "node_modules", "sub"],
+  "/src/sub": ["e.tsx"],
+  "/src/node_modules": ["f.ts"],
+}
+
+/** The text of each file in {@link tree}. */
+const texts: Readonly<Record<string, string>> = {
+  "/src/a.ts": "/** A. */\nexport const a = 1\n",
+  "/src/b.tsx": "export const b = 1\n",
+  "/src/c.d.ts": "export declare const c: number\n",
+  "/src/d.md": "export const d = 1\n",
+  "/src/sub/e.tsx": "export const e = 1\n",
+  "/src/node_modules/f.ts": "export const f = 1\n",
+}
+
+/** {@link tree} as a file system for source discovery. */
+const inMemory: FileSystem = {
+  namesIn: (directory) => tree[directory] ?? [],
+  isDirectory: (path) => path in tree,
+  read: (path) => texts[path] ?? "",
+}
+
+describe("source discovery", () => {
+  it("scans .ts and .tsx files, and no .d.ts or other file", () => {
+    expect(["a.ts", "b.tsx", "c.d.ts", "d.md", "e.js"].filter(isScanned)).toEqual([
+      "a.ts",
+      "b.tsx",
+    ])
+  })
+})
+
+describe("the TSDoc gate over src/", () => {
+  it("finds every export documented, and scans at least T02's exports", () => {
+    const result = checkSources(sourcesUnder(`${process.cwd()}/src`), exportsAddedByT02)
+    expect(result.findings).toEqual([])
+    expect(result.exported).toBeGreaterThanOrEqual(exportsAddedByT02)
+  })
+})
+
+describe("the gate fails", () => {
+  it("on an export with no comment", () => {
+    expect(messagesFor("export const a = 1\n")).toEqual(["a: exported without TSDoc"])
+  })
+
+  it("on an empty TSDoc comment", () => {
+    expect(messagesFor("/** */\nexport const a = 1\n")).toEqual(["a: exported without TSDoc"])
+    expect(messagesFor("/**/\nexport type A = number\n")).toEqual(["A: exported without TSDoc"])
+  })
+
+  it("on a line comment between the TSDoc and the export", () => {
+    expect(messagesFor("/** A. */\n// note\nexport const a = 1\n")).toEqual([
+      "a: exported without TSDoc",
+    ])
+  })
+
+  it("on an export list naming nothing in the file", () => {
+    expect(messagesFor("export { missing }\n")).toEqual([
+      "export { missing } names no declaration in this file",
+    ])
+  })
+
+  it("on a file that does not parse", () => {
+    expect(checkSources([{ path: "bad.ts", text: "export const = \n" }], 0).findings.map((each) => each.message)).toEqual([
+      "does not parse; the gate cannot check it",
+    ])
+  })
+
+  it("on an empty scan", () => {
+    expect(checkSources([], 1).findings.map((each) => each.message)).toEqual([
+      "no TypeScript files to check",
+    ])
+  })
+
+  it("on a nonempty scan below the minimum", () => {
+    expect(
+      checkSources([{ path: "one.ts", text: "/** A. */\nexport const a = 1\n" }], 2).findings.map(
+        (each) => each.message,
+      ),
+    ).toEqual(["scanned 1 exported declarations, fewer than the minimum 2"])
+  })
+
+  it("on an undocumented export in a .tsx file it finds", () => {
+    const sources = sourcesUnder("/src", inMemory)
+    expect(sources.map((source) => source.path)).toEqual([
+      "/src/a.ts",
+      "/src/b.tsx",
+      "/src/sub/e.tsx",
+    ])
+    expect(checkSources(sources, 1).findings).toEqual([
+      { file: "/src/b.tsx", line: 1, message: "b: exported without TSDoc" },
+      { file: "/src/sub/e.tsx", line: 1, message: "e: exported without TSDoc" },
+    ])
+  })
+
+  it("passes a documented export, a documented export list and a commented-out export", () => {
+    expect(
+      messagesFor("/** A. */\nexport const a = 1\n/** B. */\nconst b = 2\nexport { b }\n// export const c = 3\n"),
+    ).toEqual([])
+  })
+})

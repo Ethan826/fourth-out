@@ -16,5 +16,10 @@ export default buildConfig({
   layers,
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
+  vocabularies: [
+    { constant: "EntryKinds", module: "src/domain/ledger.ts", names: ["setup", "record", "correct", "retract"] },
+    { constant: "RetractionCauses", module: "src/domain/ledger.ts", names: ["scorer", "undo"] },
+    { constant: "ReferenceRoles", module: "src/domain/ledger.ts", names: ["parent", "anchor", "target"] },
+  ],
   ignores: ["lint-fixtures/**", ".claude/skills/**", "tools/**"],
 })

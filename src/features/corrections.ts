@@ -1,0 +1,202 @@
+/**
+ * Corrections and the versions they make (design section 6.6): each
+ * `correct` entry's subject, whether its replacement is of its subject's
+ * kind (phase 3), and every subject's versions, the original first.
+ */
+import {
+  Array as Arr,
+  Match,
+  Option,
+  Record as Rec,
+  pipe,
+} from "effect"
+import {
+  EntryKinds,
+  type Content,
+  type CorrectAct,
+  type Entry,
+  type EntryId,
+  type EntryKind,
+  type EventsContent,
+} from "../domain/ledger.ts"
+import { kindOf } from "./fields.ts"
+import {
+  entriesIn,
+  entryOf,
+  keyOf,
+  setupIn,
+  subjectOf,
+  type LedgerIndex,
+  type Version,
+} from "./ledger-index.ts"
+import { ReplacementKindMismatch, type LedgerRefusal } from "./refusals.ts"
+
+/** A record's events. */
+export type Events<E> = EventsContent<E>["events"]
+
+/** A `correct` entry with the subject it gives a new version of (6.6). */
+export interface Correction<S, E> {
+  readonly id: EntryId
+  readonly target: EntryId
+  readonly subject: EntryId
+  readonly subjectKind: EntryKind
+  readonly replacement: Content<S, E>
+}
+
+/** Every subject's versions, the original first, then by identifier. */
+export interface Versions<S, E> {
+  readonly setupVersions: Arr.NonEmptyReadonlyArray<Version<S>>
+  readonly recordVersions: Rec.ReadonlyRecord<
+    string,
+    Arr.NonEmptyReadonlyArray<Version<Events<E>>>
+  >
+}
+
+/** A record version, keyed by its subject. */
+interface KeyedVersion<E> {
+  readonly key: string
+  readonly version: Version<Events<E>>
+}
+
+/** Every `correct` entry of the index with its subject, by identifier. */
+export const correctionsOf = <S, E>(
+  index: LedgerIndex<S, E>,
+): ReadonlyArray<Correction<S, E>> =>
+  Arr.getSomes(Arr.map(entriesIn(index), correctionIn(index)))
+
+/**
+ * `ReplacementKindMismatch` for a correction whose replacement is events
+ * offered for a setup, or a setup offered for a record (design 6.4).
+ */
+export const kindMismatch = <S, E>(
+  correction: Correction<S, E>,
+): Option.Option<LedgerRefusal> =>
+  contentKindOf(correction.replacement) === correction.subjectKind
+    ? Option.none()
+    : Option.some(
+        new ReplacementKindMismatch({
+          entry: correction.id,
+          target: correction.target,
+        }),
+      )
+
+/**
+ * Every subject's versions: the original, then each correction of it
+ * whose replacement is of its kind, in the order of identifiers. A
+ * correction of the other kind is refused by {@link kindMismatch}.
+ */
+export const versionsIn = <S, E>(
+  index: LedgerIndex<S, E>,
+  corrections: ReadonlyArray<Correction<S, E>>,
+): Versions<S, E> => ({
+  setupVersions: Arr.prepend(
+    Arr.getSomes(Arr.map(corrections, setupVersionOf)),
+    setupIn(index),
+  ),
+  recordVersions: Rec.map(
+    Arr.groupBy(
+      Arr.appendAll(
+        Arr.getSomes(Arr.map(entriesIn(index), originalOf)),
+        Arr.getSomes(Arr.map(corrections, recordVersionOf)),
+      ),
+      keyOfVersion,
+    ),
+    Arr.map(versionOfKeyed),
+  ),
+})
+
+/** A `correct` entry with its subject, when the entry given is one. */
+const correctionIn =
+  <S, E>(index: LedgerIndex<S, E>) =>
+  (entry: Entry<S, E>): Option.Option<Correction<S, E>> =>
+    Match.valueTags(entry.act, {
+      [EntryKinds.Setup]: () => Option.none(),
+      [EntryKinds.Record]: () => Option.none(),
+      [EntryKinds.Retract]: () => Option.none(),
+      [EntryKinds.Correct]: (act) => correctionWith(index, entry.id, act),
+    })
+
+/** The `correct` entry `id` with act `act`, with its subject's entry. */
+const correctionWith = <S, E>(
+  index: LedgerIndex<S, E>,
+  id: EntryId,
+  act: CorrectAct<S, E>,
+): Option.Option<Correction<S, E>> =>
+  pipe(
+    subjectOf(index, keyOf(id)),
+    Option.flatMap(entryIn(index)),
+    Option.map(correctionOfSubject(id, act)),
+  )
+
+/** The entry of an identifier in the index. */
+const entryIn =
+  <S, E>(index: LedgerIndex<S, E>) =>
+  (id: EntryId): Option.Option<Entry<S, E>> =>
+    entryOf(index, keyOf(id))
+
+/** The correction `id` with act `act`, of the subject entry given. */
+const correctionOfSubject =
+  <S, E>(id: EntryId, act: CorrectAct<S, E>) =>
+  (subject: Entry<S, E>): Correction<S, E> => ({
+    id,
+    target: act.target,
+    subject: subject.id,
+    subjectKind: kindOf(subject.act),
+    replacement: act.replacement,
+  })
+
+/** The kind of entry whose content a replacement can be. */
+const contentKindOf = <S, E>(content: Content<S, E>): EntryKind =>
+  Match.valueTags(content, {
+    [EntryKinds.Setup]: () => EntryKinds.Setup,
+    [EntryKinds.Record]: () => EntryKinds.Record,
+  })
+
+/** A setup version, when a correction of the setup holds a setup. */
+const setupVersionOf = <S, E>(
+  correction: Correction<S, E>,
+): Option.Option<Version<S>> =>
+  Match.valueTags(correction.replacement, {
+    [EntryKinds.Setup]: (content) =>
+      correction.subjectKind === EntryKinds.Setup
+        ? Option.some({ id: correction.id, content: content.setup })
+        : Option.none(),
+    [EntryKinds.Record]: () => Option.none(),
+  })
+
+/** A record version, when a correction of a record holds events. */
+const recordVersionOf = <S, E>(
+  correction: Correction<S, E>,
+): Option.Option<KeyedVersion<E>> =>
+  Match.valueTags(correction.replacement, {
+    [EntryKinds.Setup]: () => Option.none(),
+    [EntryKinds.Record]: (content) =>
+      correction.subjectKind === EntryKinds.Record
+        ? Option.some({
+            key: keyOf(correction.subject),
+            version: { id: correction.id, content: content.events },
+          })
+        : Option.none(),
+  })
+
+/** A `record` entry's original version. */
+const originalOf = <S, E>(
+  entry: Entry<S, E>,
+): Option.Option<KeyedVersion<E>> =>
+  Match.valueTags(entry.act, {
+    [EntryKinds.Setup]: () => Option.none(),
+    [EntryKinds.Correct]: () => Option.none(),
+    [EntryKinds.Retract]: () => Option.none(),
+    [EntryKinds.Record]: (act) =>
+      Option.some({
+        key: keyOf(entry.id),
+        version: { id: entry.id, content: act.events },
+      }),
+  })
+
+/** The subject key of a keyed version. */
+const keyOfVersion = <E>(keyed: KeyedVersion<E>): string => keyed.key
+
+/** The version of a keyed version. */
+const versionOfKeyed = <E>(keyed: KeyedVersion<E>): Version<Events<E>> =>
+  keyed.version
