@@ -1,0 +1,172 @@
+/**
+ * What an applied play does to the state (design sections 8.4 and 8.5):
+ * runners move, runs score, outs count, a batter play closes the plate
+ * appearance and brings up the next batter, and three outs end the
+ * half-inning.
+ */
+import { Array as Arr, Option, Record as Rec, pipe } from "effect"
+import { Bases, RunnerOrigins, type Base } from "../domain/bases.ts"
+import type { EventRef } from "../domain/effective.ts"
+import { Halves } from "../domain/game.ts"
+import type {
+  ResolvedOutcome,
+  ResolvedOutcomes,
+} from "../domain/resolution.ts"
+import type { GameState, RunnerOnBase } from "../domain/state.ts"
+import { afterThrowOrRunnerPlay, noted } from "./plate-appearance.ts"
+import { baseOf, originOrder } from "./places.ts"
+import { outsAfter, outsPerHalf, runsOf } from "./resolve.ts"
+import {
+  batteryOf,
+  battingTeam,
+  plateAppearanceDue,
+  slotAfter,
+} from "./sides.ts"
+
+/**
+ * The state after a responsibility override (design section 7.9): the
+ * runner on `base` is charged to `pitcher`, and nothing else changes but
+ * the plate appearance's first event.
+ */
+export const charged = (
+  state: GameState,
+  ref: EventRef,
+  base: Base,
+  runner: RunnerOnBase,
+  pitcher: RunnerOnBase["player"],
+): GameState => ({
+  ...state,
+  plateAppearance: noted(state.plateAppearance, ref),
+  bases: {
+    ...state.bases,
+    [base]: Option.some({
+      ...runner,
+      responsiblePitcher: Option.some(pitcher),
+    }),
+  },
+})
+
+/**
+ * The state after a batter play (design section 8.4): the play's moves,
+ * then the next batter, then the end of the half if it has three outs.
+ */
+export const afterBatterPlay = (
+  state: GameState,
+  ref: EventRef,
+  outcomes: ResolvedOutcomes,
+): GameState =>
+  pipe(moved(state, ref, outcomes), nextBatterUp, halfEndedIfOver)
+
+/**
+ * The state after a runner play: the play's moves, the plate appearance
+ * still open with no pitch just before, then the end of the half if it
+ * has three outs, with the batter still due (section 8.4).
+ */
+export const afterRunnerPlay = (
+  state: GameState,
+  ref: EventRef,
+  outcomes: ResolvedOutcomes,
+): GameState => {
+  const after = moved(state, ref, outcomes)
+  return halfEndedIfOver({
+    ...after,
+    plateAppearance: afterThrowOrRunnerPlay(after.plateAppearance, ref),
+  })
+}
+
+/** The runner each origin brings to the play: the batter is a new runner. */
+const runnerFrom = (
+  state: GameState,
+  ref: EventRef,
+  outcomes: ResolvedOutcomes,
+) => {
+  const batterAsRunner = (player: RunnerOnBase["player"]): RunnerOnBase => ({
+    player,
+    reachedOn: ref,
+    ...batteryOf(state),
+    responsiblePitcher: Option.none(),
+  })
+  return {
+    [RunnerOrigins.Batter]: Option.map(outcomes[RunnerOrigins.Batter], (each) =>
+      batterAsRunner(each.runner),
+    ),
+    ...state.bases,
+  }
+}
+
+/**
+ * The bases after a play: each runner who ends safe on a base, with his
+ * reach reference, his pitcher, his catcher and any override.
+ */
+const basesAfter = (
+  state: GameState,
+  ref: EventRef,
+  outcomes: ResolvedOutcomes,
+): GameState["bases"] => {
+  const runners = runnerFrom(state, ref, outcomes)
+  const isOn = (base: Base) => (each: ResolvedOutcome) =>
+    Option.exists(baseOf(each.destination), (ended) => ended === base)
+  const endsOn = (base: Base): Option.Option<RunnerOnBase> =>
+    Option.flatMap(
+      Arr.findFirst(originOrder, (origin) =>
+        Option.exists(outcomes[origin], isOn(base)),
+      ),
+      (origin) => runners[origin],
+    )
+  return {
+    [Bases.First]: endsOn(Bases.First),
+    [Bases.Second]: endsOn(Bases.Second),
+    [Bases.Third]: endsOn(Bases.Third),
+  }
+}
+
+/** The state with the plays' runs, outs and runners, the half still open. */
+const moved = (
+  state: GameState,
+  ref: EventRef,
+  outcomes: ResolvedOutcomes,
+): GameState => {
+  const team = battingTeam(state.half)
+  return {
+    ...state,
+    outs: outsAfter(state, outcomes),
+    score: { ...state.score, [team]: state.score[team] + runsOf(outcomes) },
+    bases: basesAfter(state, ref, outcomes),
+  }
+}
+
+/** The state with the batting team's next batter due and at the plate. */
+const nextBatterUp = (state: GameState): GameState => {
+  const team = battingTeam(state.half)
+  const next = slotAfter(state.lineups[team], state.due[team])
+  const due = { ...state.due, [team]: next }
+  return {
+    ...state,
+    due,
+    plateAppearance: plateAppearanceDue({ ...state, due }),
+  }
+}
+
+/**
+ * The state after three outs (design sections 8.4 and 8.5): bases clear,
+ * outs reset, the other side bats with its due batter, and a new inning's
+ * top half records the score it began with. The batter at the plate when
+ * a third out is made on the bases keeps his slot due, so he leads off
+ * his team's next half (OBR rule 5.04(a)(3); coordinator ruling 5).
+ */
+const halfEnded = (state: GameState): GameState => {
+  const bottomEnded = state.half === Halves.Bottom
+  const next: GameState = {
+    ...state,
+    inning: bottomEnded ? state.inning + 1 : state.inning,
+    half: bottomEnded ? Halves.Top : Halves.Bottom,
+    outs: 0,
+    inningStartScore: bottomEnded ? state.score : state.inningStartScore,
+    bases: Rec.map(state.bases, () => Option.none()),
+  }
+  return { ...next, plateAppearance: plateAppearanceDue(next) }
+}
+
+/** The state with the half ended if the play made its third out. */
+const halfEndedIfOver = (state: GameState): GameState =>
+  state.outs >= outsPerHalf ? halfEnded(state) : state

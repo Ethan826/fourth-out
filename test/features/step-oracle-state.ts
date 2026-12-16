@@ -1,0 +1,89 @@
+// The plain scorer's state (see ./step-oracle.ts): the fields the
+// tables show, kept as plain numbers and strings, and the moves every
+// event kind shares: the batter at the plate, a fresh plate appearance,
+// and the end of a half after three outs.
+
+/** How the last known pitch ended the plate appearance; "" if it did not. */
+export type Ended = "" | "ballFour" | "strikeThree" | "batted" | "plunked"
+
+/** The three bases, first to third: a runner's name, or undefined. */
+export type Occupants = readonly [
+  string | undefined,
+  string | undefined,
+  string | undefined,
+]
+
+/**
+ * The oracle's state. `recorded` says whether a pitch other than a
+ * no-pitch was recorded in the plate appearance, which the count checks
+ * need (design section 8.3; coordinator ruling R3, item F1).
+ */
+export interface Plain {
+  readonly inning: number
+  readonly top: boolean
+  readonly outs: number
+  readonly score: readonly [number, number]
+  readonly bases: Occupants
+  readonly due: readonly [number, number]
+  readonly balls: number
+  readonly strikes: number
+  readonly known: boolean
+  readonly recorded: boolean
+  readonly ended: Ended
+  readonly pitchLast: boolean
+}
+
+/** The two batting orders, visitors first. */
+export type Orders = readonly [ReadonlyArray<string>, ReadonlyArray<string>]
+
+/** The batter-runner while a play is worked out, before he is named. */
+export const atBat = "(at bat)"
+
+/** Empty bases. */
+export const emptyBases: Occupants = [undefined, undefined, undefined]
+
+/** The game's first state. */
+export const opening: Plain = {
+  inning: 1,
+  top: true,
+  outs: 0,
+  score: [0, 0],
+  bases: emptyBases,
+  due: [0, 0],
+  balls: 0,
+  strikes: 0,
+  known: true,
+  recorded: false,
+  ended: "",
+  pitchLast: false,
+}
+
+/** The side at bat: 0 the visitors, 1 home. */
+export const side = (state: Plain) => (state.top ? 0 : 1)
+
+/** The batter at the plate. */
+export const batterUp = (state: Plain, orders: Orders): string =>
+  orders[side(state)][state.due[side(state)] % 9] ?? ""
+
+/** A fresh plate appearance. */
+export const freshPlate = (state: Plain): Plain => ({
+  ...state,
+  balls: 0,
+  strikes: 0,
+  known: true,
+  recorded: false,
+  ended: "",
+  pitchLast: false,
+})
+
+/** The state with the half over when it has three outs. */
+export const overIfThree = (state: Plain): Plain =>
+  state.outs < 3
+    ? state
+    : freshPlate({
+        ...state,
+        outs: 0,
+        bases: emptyBases,
+        top: !state.top,
+        inning: state.top ? state.inning : state.inning + 1,
+      })

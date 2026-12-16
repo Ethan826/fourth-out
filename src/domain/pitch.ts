@@ -1,9 +1,10 @@
 /**
  * Pitches, pickoff throws and an observed count (design sections 7.2, 7.3
- * and 7.9). The fields are tagged with their event kind in
- * `src/domain/events.ts`, which defines `GameEventKinds`.
+ * and 7.9), and what a pitch does to the count (design section 8.3). The
+ * fields are tagged with their event kind in `src/domain/events.ts`,
+ * which defines `GameEventKinds`.
  */
-import { Record as Rec, Schema } from "effect"
+import { Record as Rec, Schema, type Option } from "effect"
 import { Base } from "./bases.ts"
 
 /**
@@ -32,6 +33,35 @@ export const PitchOutcomes = {
   StrikeOfUnknownType: "strikeOfUnknownType",
   Unknown: "unknown",
   NoPitch: "noPitch",
+} as const
+
+/**
+ * What one pitch does to a known count (design sections 8.3 and 9). A
+ * foul adds a strike only below two strikes (OBR, Definitions of Terms,
+ * "Strike"); a foul bunt adds one always, a third strike included (OBR
+ * rule 5.09(a)(4)).
+ */
+export const CountEffects = {
+  AddBall: "addBall",
+  AddStrike: "addStrike",
+  AddStrikeBeforeTwo: "addStrikeBeforeTwo",
+  AddStrikeAlways: "addStrikeAlways",
+  NoEffect: "noEffect",
+  EndsPlateAppearance: "endsPlateAppearance",
+  MakesCountUnknown: "makesCountUnknown",
+} as const
+
+/**
+ * How the last known pitch of an open plate appearance may have ended it
+ * (design sections 8.3 and 9). `open` means no pitch that ends it was
+ * observed.
+ */
+export const PendingResults = {
+  Open: "open",
+  FourthBall: "fourthBall",
+  ThirdStrike: "thirdStrike",
+  BallInPlay: "ballInPlay",
+  PitchHitBatter: "pitchHitBatter",
 } as const
 
 /** The most balls an observed count can show: three (section 7.9). */
@@ -92,3 +122,60 @@ export const observedCountFields = {
   balls: Balls,
   strikes: Strikes,
 }
+
+/** The schema of a count effect, from {@link CountEffects}. */
+export const CountEffect = Schema.Literals(Rec.values(CountEffects))
+
+/** One count effect. */
+export type CountEffect = typeof CountEffect.Type
+
+/** The schema of a pending result, from {@link PendingResults}. */
+export const PendingResult = Schema.Literals(Rec.values(PendingResults))
+
+/** One pending result. */
+export type PendingResult = typeof PendingResult.Type
+
+/**
+ * The count effect of every pitch outcome: the table of design section
+ * 8.3, in one place (design section 9). A strike of unknown type, a
+ * missed bunt, a swinging strike on a pitchout and both foul tips add a
+ * strike; a no-pitch leaves the count alone.
+ */
+export const countEffectOf: Readonly<Record<PitchOutcome, CountEffect>> = {
+  [PitchOutcomes.Ball]: CountEffects.AddBall,
+  [PitchOutcomes.IntentionalBall]: CountEffects.AddBall,
+  [PitchOutcomes.Pitchout]: CountEffects.AddBall,
+  [PitchOutcomes.AutomaticBall]: CountEffects.AddBall,
+  [PitchOutcomes.CalledStrike]: CountEffects.AddStrike,
+  [PitchOutcomes.SwingingStrike]: CountEffects.AddStrike,
+  [PitchOutcomes.AutomaticStrike]: CountEffects.AddStrike,
+  [PitchOutcomes.StrikeOfUnknownType]: CountEffects.AddStrike,
+  [PitchOutcomes.MissedBunt]: CountEffects.AddStrike,
+  [PitchOutcomes.SwingingOnPitchout]: CountEffects.AddStrike,
+  [PitchOutcomes.FoulTip]: CountEffects.AddStrike,
+  [PitchOutcomes.FoulTipOnBunt]: CountEffects.AddStrike,
+  [PitchOutcomes.Foul]: CountEffects.AddStrikeBeforeTwo,
+  [PitchOutcomes.FoulOnPitchout]: CountEffects.AddStrikeBeforeTwo,
+  [PitchOutcomes.FoulBunt]: CountEffects.AddStrikeAlways,
+  [PitchOutcomes.InPlay]: CountEffects.EndsPlateAppearance,
+  [PitchOutcomes.InPlayOnPitchout]: CountEffects.EndsPlateAppearance,
+  [PitchOutcomes.HitBatter]: CountEffects.EndsPlateAppearance,
+  [PitchOutcomes.NoPitch]: CountEffects.NoEffect,
+  [PitchOutcomes.Unknown]: CountEffects.MakesCountUnknown,
+}
+
+/**
+ * A count the step knows (design section 8.3): balls 0 to 4 and strikes
+ * 0 to 3, since a fourth ball or a third strike stays in the count until
+ * the batter play closes the plate appearance.
+ */
+export interface KnownCount {
+  readonly balls: number
+  readonly strikes: number
+}
+
+/**
+ * The count of an open plate appearance (design section 8.3): a known
+ * count, or none when it is `unknown`.
+ */
+export type Count = Option.Option<KnownCount>

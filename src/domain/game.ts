@@ -14,6 +14,12 @@ export const Teams = {
   HomeTeam: "homeTeam",
 } as const
 
+/**
+ * The halves of an inning (design section 9): the visitors bat in the
+ * top half and the home team in the bottom (design section 8.1).
+ */
+export const Halves = { Top: "top", Bottom: "bottom" } as const
+
 /** The rules a game is played under; one profile now (ruling 12). */
 export const RulesProfiles = { MlbRegularSeason: "mlbRegularSeason" } as const
 
@@ -46,6 +52,12 @@ export const Team = Schema.Literals(Rec.values(Teams))
 
 /** `visitingTeam` or `homeTeam`. */
 export type Team = typeof Team.Type
+
+/** The schema of a half-inning, from {@link Halves}. */
+export const Half = Schema.Literals(Rec.values(Halves))
+
+/** `top` or `bottom`. */
+export type Half = typeof Half.Type
 
 /** The schema of a rules profile, from {@link RulesProfiles}. */
 export const RulesProfile = Schema.Literals(Rec.values(RulesProfiles))

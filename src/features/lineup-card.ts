@@ -22,7 +22,10 @@ import {
   type Team,
 } from "../domain/game.ts"
 import type { Player, PlayerId } from "../domain/players.ts"
-import { FieldingPositions } from "../domain/positions.ts"
+import {
+  FieldingPositions,
+  type FieldingPosition,
+} from "../domain/positions.ts"
 
 /**
  * A lineup card that breaks a relation of design section 7.8: the team
@@ -56,16 +59,30 @@ const sameSet = (
 const repeats = (ids: ReadonlyArray<PlayerId>): boolean =>
   Arr.length(Arr.dedupe(ids)) < Arr.length(ids)
 
+/** The nine positions, read from the vocabulary rather than a card. */
+const positions: ReadonlyArray<FieldingPosition> = Rec.values(FieldingPositions)
+
+/** Whether a position is other than pitcher. */
+const isNotPitcherPosition = (position: FieldingPosition): boolean =>
+  position !== FieldingPositions.Pitcher
+
+/**
+ * The players at some positions of a card, read by those keys alone, so
+ * an undeclared key on the card is ignored (coordinator ruling R6).
+ */
+const playersAt = (
+  lineup: Lineup,
+  at: ReadonlyArray<FieldingPosition>,
+): ReadonlyArray<PlayerId> =>
+  Arr.map(at, (position) => lineup.fielders[position].id)
+
 /** The players at the nine positions. */
 const fielderIds = (lineup: Lineup): ReadonlyArray<PlayerId> =>
-  Arr.map(Rec.values(lineup.fielders), idOf)
+  playersAt(lineup, positions)
 
 /** The players at every position but pitcher. */
 const nonPitcherIds = (lineup: Lineup): ReadonlyArray<PlayerId> =>
-  Arr.map(
-    Rec.values(Rec.remove(lineup.fielders, FieldingPositions.Pitcher)),
-    idOf,
-  )
+  playersAt(lineup, Arr.filter(positions, isNotPitcherPosition))
 
 /** The relations of a card with no designated hitter: B = F. */
 const withoutDesignatedHitter = (lineup: Lineup): ReadonlyArray<Relation> => [

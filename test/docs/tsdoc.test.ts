@@ -28,9 +28,10 @@ declare const process: { cwd: () => string }
  * index's read functions; and T03 added 110 more: the game's events, its
  * setup, their vocabularies, the game ledger and the card check, and 8
  * with the correction of review mxq6fkan-how1ag: the branded bounds, the
- * set of marks and two types.
+ * set of marks and two types; and T04 added 117: the state, the
+ * resolution, the count and the step with its refusals.
  */
-const exportsAddedByT02 = 252
+const exportsAddedByT02 = 369
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

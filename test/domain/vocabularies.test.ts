@@ -30,6 +30,7 @@ import {
 import { GameEventKinds } from "../../src/domain/events.ts"
 import {
   CallReasons,
+  Halves,
   IllegalLineupReasons,
   RulesProfiles,
   Teams,
@@ -39,7 +40,11 @@ import {
   ReferenceRoles,
   RetractionCauses,
 } from "../../src/domain/ledger.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
+import {
+  CountEffects,
+  PendingResults,
+  PitchOutcomes,
+} from "../../src/domain/pitch.ts"
 import {
   BattedBallTypes,
   BatterResults,
@@ -151,6 +156,7 @@ const vocabularies: Readonly<Record<string, Vocabulary>> = {
   ReferenceRoles: { values: ReferenceRoles, module: "src/domain/ledger.ts", spread: false },
   GameEventKinds: { values: GameEventKinds, module: "src/domain/events.ts", spread: false },
   Teams: { values: Teams, module: "src/domain/game.ts", spread: false },
+  Halves: { values: Halves, module: "src/domain/game.ts", spread: false },
   RulesProfiles: { values: RulesProfiles, module: "src/domain/game.ts", spread: false },
   CallReasons: { values: CallReasons, module: "src/domain/game.ts", spread: false },
   IllegalLineupReasons: { values: IllegalLineupReasons, module: "src/domain/game.ts", spread: false },
@@ -161,6 +167,8 @@ const vocabularies: Readonly<Record<string, Vocabulary>> = {
   FieldingPositions: { values: FieldingPositions, module: "src/domain/positions.ts", spread: false },
   SubstitutionRoles: { values: SubstitutionRoles, module: "src/domain/positions.ts", spread: false },
   PitchOutcomes: { values: PitchOutcomes, module: "src/domain/pitch.ts", spread: false },
+  CountEffects: { values: CountEffects, module: "src/domain/pitch.ts", spread: false },
+  PendingResults: { values: PendingResults, module: "src/domain/pitch.ts", spread: false },
   RunnerPlayKinds: { values: RunnerPlayKinds, module: "src/domain/plays.ts", spread: false },
   RunnerPlayTimings: { values: RunnerPlayTimings, module: "src/domain/plays.ts", spread: false },
   BatterResults: { values: BatterResults, module: "src/domain/plays.ts", spread: false },

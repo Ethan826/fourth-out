@@ -1,0 +1,171 @@
+// The worked examples of design sections 13.1 and 13.2, driven through
+// `step` from T03's fixtures, with every state field each table shows
+// (coordinator ruling R1, item 8). Their prefixes need a batted ball,
+// which T05 scores, so the test starts from a state built by `seeded`
+// and asserts the prefix's rows up to the first play T04 refuses.
+// Sections 13.3, 13.7 and 13.10 are in ./step-worked-later.test.ts.
+import { describe, expect, it } from "@effect/vitest"
+import { Option, Result } from "effect"
+import {
+  Bases,
+  DestinationKinds,
+  RunnerOrigins,
+  type Base,
+} from "../../src/domain/bases.ts"
+import { Halves, Teams } from "../../src/domain/game.ts"
+import * as s1 from "../support/worked/section-13-1.ts"
+import * as s2 from "../support/worked/section-13-2.ts"
+import {
+  eventsFrom,
+  expectRows,
+  refusedForT05,
+  rowsFrom,
+  rowsOf,
+  viewAfter,
+} from "../support/step-rows.ts"
+import { eventRef, seeded, view } from "../support/step.ts"
+
+/**
+ * The state of ruling C1: B1, one out, Dwyer on second, Lowenstein on
+ * first, Murray up.
+ */
+const rulingC1 = seeded({
+  half: Halves.Bottom,
+  outs: 1,
+  bases: { [Bases.First]: "b3", [Bases.Second]: "b2" },
+  due: { [Teams.VisitingTeam]: 4, [Teams.HomeTeam]: 4 },
+})
+
+/** A runner who reached a base, with nothing stated. */
+const reachedBy = (runner: string, base: Base) =>
+  Option.some({
+    runner,
+    destination: { _tag: DestinationKinds.Reached, base },
+    stated: Option.none(),
+  })
+
+describe("section 13.1, box 4: the prefix", () => {
+  it("applies D1's strikeout and refuses D2's 63 as T05's", () => {
+    const rows = rowsOf(s1.prefix)
+    expect(rows.length).toBe(2)
+    expect(viewAfter(rows[0])).toEqual({
+      inn: "T1",
+      out: 1,
+      bases: "- - -",
+      score: "0-0",
+      due: "d2",
+      count: "0-0",
+    })
+    expect(rows[1]?.result).toEqual(refusedForT05("3@A#0"))
+  })
+
+  it("the seeded state is the state of ruling C1", () => {
+    expect(view(rulingC1)).toEqual({
+      inn: "B1",
+      out: 1,
+      bases: "b3 b2 -",
+      score: "0-0",
+      due: "murre001",
+      count: "0-0",
+    })
+  })
+})
+
+describe("section 13.1, box 4: a passed ball, then Murray's walk", () => {
+  it("first ledger: every row", () => {
+    expectRows(rowsFrom(rulingC1, eventsFrom(s1.boxFour, 8)), [
+      ["8@A#0", "B1", 1, "b3 b2 -", "0-0", "murre001", "1-0"],
+      ["8@A#1", "B1", 1, "- b3 b2", "0-0", "murre001", "1-0"],
+      ["9@A#0", "B1", 1, "- b3 b2", "0-0", "murre001", "2-0"],
+      ["9@A#1", "B1", 1, "- b3 b2", "0-0", "murre001", "3-0"],
+      ["9@A#2", "B1", 1, "- b3 b2", "0-0", "murre001", "4-0"],
+      ["9@A#3", "B1", 1, "murre001 b3 b2", "0-0", "ripkc001", "0-0"],
+    ])
+  })
+
+  it("first ledger: the batter to first, the unforced runners stay", () => {
+    const rows = rowsFrom(rulingC1, eventsFrom(s1.boxFour, 8))
+    const walk = rows[5]?.result
+    expect(walk && Result.isSuccess(walk)).toBe(true)
+    if (walk && Result.isSuccess(walk)) {
+      const resolution = Option.getOrUndefined(walk.success.resolution)
+      const outcomes = resolution?.play.outcomes
+      expect(outcomes?.[RunnerOrigins.Batter]).toEqual(
+        reachedBy("murre001", Bases.First),
+      )
+      expect(outcomes?.[Bases.Second]).toEqual(reachedBy("b3", Bases.Second))
+      expect(outcomes?.[Bases.Third]).toEqual(reachedBy("b2", Bases.Third))
+    }
+  })
+
+  it("the corrected ledger: the called strike inside 9@A, every row", () => {
+    const rows = rowsFrom(rulingC1, eventsFrom(s1.boxFourCorrected, 8))
+    expectRows(rows, [
+      ["8@A#0", "B1", 1, "b3 b2 -", "0-0", "murre001", "1-0"],
+      ["8@A#1", "B1", 1, "- b3 b2", "0-0", "murre001", "1-0"],
+      ["9@A#0 (10@A)", "B1", 1, "- b3 b2", "0-0", "murre001", "2-0"],
+      ["9@A#1 (10@A)", "B1", 1, "- b3 b2", "0-0", "murre001", "2-1"],
+      ["9@A#2 (10@A)", "B1", 1, "- b3 b2", "0-0", "murre001", "3-1"],
+      ["9@A#3 (10@A)", "B1", 1, "- b3 b2", "0-0", "murre001", "4-1"],
+      ["9@A#4 (10@A)", "B1", 1, "murre001 b3 b2", "0-0", "ripkc001", "0-0"],
+    ])
+    expect(rows[2]?.ref).toEqual(eventRef("9@A#0 (10@A)"))
+  })
+
+  it("the signaled walk at 1-1: Lowenstein to second, Dwyer to third", () => {
+    const events = eventsFrom(s1.signaledWalk, 8)
+    const rows = rowsFrom(rulingC1, events)
+    expectRows(rows, [
+      ["8@A#0", "B1", 1, "b3 b2 -", "0-0", "murre001", "1-0"],
+      ["9@A#0", "B1", 1, "b3 b2 -", "0-0", "murre001", "1-1"],
+      ["10@A#0", "B1", 1, "murre001 b3 b2", "0-0", "ripkc001", "0-0"],
+    ])
+    const before = rows[1]?.result
+    const count =
+      before && Result.isSuccess(before) && view(before.success.after).count
+    expect(count).toBe("1-1")
+  })
+})
+
+/** The state after D3's single in section 13.2: two out, D3 on first. */
+const afterD3Single = seeded({
+  outs: 2,
+  bases: { [Bases.First]: "d3" },
+  due: { [Teams.VisitingTeam]: 4 },
+})
+
+describe("section 13.2: a caught stealing for the third out", () => {
+  it("the prefix applies D1's strikeout and refuses D2's 63 as T05's", () => {
+    const rows = rowsOf(s2.caughtStealing)
+    expect(rows.length).toBe(2)
+    expect(rows[1]?.result).toEqual(refusedForT05("3@A#0"))
+  })
+
+  it("every row, from the seeded state after D3's single", () => {
+    expect(view(afterD3Single)).toEqual({
+      inn: "T1",
+      out: 2,
+      bases: "d3 - -",
+      score: "0-0",
+      due: "d4",
+      count: "0-0",
+    })
+    const rows = rowsFrom(afterD3Single, eventsFrom(s2.caughtStealing, 5))
+    expectRows(rows, [
+      ["5@A#0", "T1", 2, "d3 - -", "0-0", "d4", "1-0"],
+      ["6@A#0", "T1", 2, "d3 - -", "0-0", "d4", "1-1"],
+      ["7@A#0", "T1", 2, "d3 - -", "0-0", "d4", "2-1"],
+      ["7@A#1", "B1", 0, "- - -", "0-0", "bumba001", "0-0"],
+    ])
+    const last = rows[3]?.result
+    if (last && Result.isSuccess(last)) {
+      expect(last.success.after.due[Teams.VisitingTeam]).toBe(4)
+      const resolution = Option.getOrUndefined(last.success.resolution)
+      expect(resolution?.thirdOut).toEqual(
+        Option.some({ origin: Option.some(Bases.First) }),
+      )
+    } else {
+      expect.unreachable("the caught stealing was refused")
+    }
+  })
+})
