@@ -22,8 +22,6 @@ import type {
 import type { GameState } from "../domain/state.ts"
 import type { Award } from "./awards.ts"
 import {
-  LaterTranches,
-  NotYetSupported,
   RunnerPassed,
   RunnersOnOneBase,
   TooManyOuts,
@@ -32,17 +30,15 @@ import {
   baseOf,
   baseOrder,
   destinationRank,
-  isCrossing,
   isOut,
   originOrder,
   originRank,
   reachedAt,
 } from "./places.ts"
 import type { Claims } from "./runner-claims.ts"
-import { notYet } from "./support.ts"
 
 /** A runner's origin with where he ends the play. */
-type Ended = readonly [RunnerOrigin, Destination]
+type Ended = readonly [RunnerOrigin, ResolvedDestination]
 
 /** The outs that end a half-inning (OBR rule 5.08). */
 export const outsPerHalf = 3
@@ -149,9 +145,12 @@ export const outsOf = (
 ): ReadonlyArray<RunnerOrigin> =>
   Arr.map(Arr.filter(destinationsOf(outcomes), isPutOut), ([origin]) => origin)
 
-/** How many runners a play brings home. */
+/**
+ * The runs a play scores: its crossings of the plate that count (design
+ * section 7.6). A crossing that does not count scores nothing.
+ */
 export const runsOf = (outcomes: ResolvedOutcomes): number =>
-  Arr.length(Arr.filter(destinationsOf(outcomes), crossesThePlate))
+  Arr.length(Arr.filter(destinationsOf(outcomes), scoresARun))
 
 /** The half's outs after a play. */
 export const outsAfter = (
@@ -172,22 +171,8 @@ export const tooManyOuts = (
     : Option.none()
 
 /**
- * `NotYetSupported` for T05 when a play makes the third out while a
- * runner crosses the plate, which needs the order of its outs and
- * crossings to say whether the run counts (coordinator ruling 3).
- */
-export const crossingOnThirdOut = (
-  state: GameState,
-  ref: EventRef,
-  outcomes: ResolvedOutcomes,
-): Option.Option<NotYetSupported> =>
-  outsAfter(state, outcomes) >= outsPerHalf && runsOf(outcomes) > 0
-    ? Option.some(notYet(ref, LaterTranches.T05))
-    : Option.none()
-
-/**
- * A resolved destination; every crossing counts, since a crossing on a
- * third-out play is refused until T05 (coordinator ruling R1, item 7).
+ * A resolved destination, each crossing counted until the play's third
+ * out, if any, says otherwise (`scored` in `third-out.ts`).
  */
 const resolvedOf = (destination: Destination): ResolvedDestination =>
   Match.value(destination).pipe(
@@ -211,6 +196,9 @@ const isSafe = ([, destination]: Ended): boolean => !isOut(destination)
 /** Whether a runner is put out. */
 const isPutOut = ([, destination]: Ended): boolean => isOut(destination)
 
-/** Whether a runner crosses the plate. */
-const crossesThePlate = ([, destination]: Ended): boolean =>
-  isCrossing(destination)
+/** Whether a runner crosses the plate and the run counts. */
+const scoresARun = ([, destination]: Ended): boolean =>
+  Match.value(destination).pipe(
+    Match.tag(DestinationKinds.Home, ({ counted }) => counted),
+    Match.orElse(() => false),
+  )

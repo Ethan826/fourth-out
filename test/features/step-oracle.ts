@@ -1,12 +1,17 @@
 // A second, plain scorer for the step's property tests, written from the
-// rules of design sections 7.7, 8.3 and 8.4 and coordinator rulings 3, 4,
-// R1 and R3, not from src/features. It decides only whether an event is
-// applied, never which refusal, and keeps the fields the tables show:
-// inning, half, outs, bases, score, the batter at the plate and the
-// count. Its state is in ./step-oracle-state.ts, what a pitch does in
-// ./step-oracle-pitches.ts, and where a play puts each runner in
-// ./step-oracle-places.ts.
-import { HashSet, Option, Predicate } from "effect"
+// rules of design sections 7.6, 7.7, 8.3 and 8.4, task rulings 1 to 9,
+// coordinator rulings 3, 4, R1 and R3, and the owner's ruling R3 on a
+// strikeout's batter (OBR rules 5.05(a)(2) and 5.08(a)), not from
+// src/features. It
+// decides only whether an event is applied, never which refusal, and
+// keeps the fields the tables show: inning, half, outs, bases, score,
+// the batter at the plate and the count; and for a play each runner's
+// destination, which crossings count, and the third out. Its state is in
+// ./step-oracle-state.ts, what a pitch does in ./step-oracle-pitches.ts,
+// the batter's default and each award in ./step-oracle-awards.ts, where
+// a play puts each runner in ./step-oracle-places.ts, and its outs,
+// orders and third out in ./step-oracle-outs.ts.
+import { Option, Predicate } from "effect"
 import {
   GameEventKinds,
   type BatterPlay,
@@ -18,13 +23,21 @@ import {
   RunnerPlayKinds,
   RunnerPlayTimings,
 } from "../../src/domain/plays.ts"
-import { observedCount, pitched } from "./step-oracle-pitches.ts"
+import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
 import {
-  ordered,
+  awardOf,
+  batterDefault,
+  heldAtPitch,
+} from "./step-oracle-awards.ts"
+import { readOuts } from "./step-oracle-outs.ts"
+import { mayNotRun, observedCount, pitched } from "./step-oracle-pitches.ts"
+import {
+  noAward,
   placeOf,
   placesAfter,
+  placesHold,
   played,
-  type AwardKind,
+  type AwardRule,
 } from "./step-oracle-places.ts"
 import {
   atBat,
@@ -44,22 +57,23 @@ export {
   type Plain,
 } from "./step-oracle-state.ts"
 
-/** The batter results the oracle scores. */
-const scored: ReadonlyArray<string> = [
-  BatterResults.Walk,
-  BatterResults.IntentionalWalk,
-  BatterResults.IntentionalWalkSignaled,
-  BatterResults.HitByPitch,
-  BatterResults.Strikeout,
-]
+const R = BatterResults
 
-/** The results each ending admits. */
-const admits: Readonly<Record<Ended, ReadonlyArray<string>>> = {
-  "": scored,
-  ballFour: [BatterResults.Walk, BatterResults.IntentionalWalk],
-  strikeThree: [BatterResults.Strikeout],
-  batted: [],
-  plunked: [BatterResults.HitByPitch],
+/** The results each ending admits; "" admits every result. */
+const admits: Readonly<Record<Exclude<Ended, "">, ReadonlyArray<string>>> = {
+  ballFour: [R.Walk, R.IntentionalWalk],
+  strikeThree: [R.Strikeout],
+  batted: [
+    R.FieldedOut,
+    R.Single,
+    R.Double,
+    R.Triple,
+    R.HomeRun,
+    R.GroundRuleDouble,
+    R.ReachedOnError,
+    R.FieldersChoice,
+  ],
+  plunked: [R.HitByPitch],
 }
 
 /**
@@ -68,23 +82,22 @@ const admits: Readonly<Record<Ended, ReadonlyArray<string>>> = {
  */
 const countRefuses = (state: Plain, result: string): boolean => {
   if (!state.known || !state.recorded) return false
-  const walks =
-    result === BatterResults.Walk || result === BatterResults.IntentionalWalk
+  const walks = result === R.Walk || result === R.IntentionalWalk
   if (walks) return state.balls < 4
-  return result === BatterResults.Strikeout && state.strikes < 3
+  return result === R.Strikeout && state.strikes < 3
 }
-
-/** The award kind of a result T04 scores. */
-const awardOf = (result: string): AwardKind =>
-  result === BatterResults.Walk || result === BatterResults.IntentionalWalk
-    ? "live"
-    : result === BatterResults.Strikeout
-      ? ""
-      : "dead"
 
 /** Whether a part is a balk. */
 const isBalk = (part: { readonly _tag: string }) =>
   Predicate.isTagged(part, RunnerPlayKinds.Balk)
+
+/** The outcomes a play states, the batter first. */
+const statedOf = (runners: {
+  readonly first: Option.Option<RunnerOutcome>
+  readonly second: Option.Option<RunnerOutcome>
+  readonly third: Option.Option<RunnerOutcome>
+}) =>
+  [runners.first, runners.second, runners.third].map(Option.getOrUndefined)
 
 /** A batter play, or undefined when refused. */
 const batterPlayed = (
@@ -92,40 +105,62 @@ const batterPlayed = (
   orders: Orders,
   event: typeof BatterPlay.Type,
 ): Plain | undefined => {
-  const runners = event.runners
+  const result = event.result
+  const marks = [...event.marks]
   const stated = [
-    runners.batter,
-    runners.first,
-    runners.second,
-    runners.third,
-  ].map(Option.getOrUndefined)
-  if (!scored.includes(event.result)) return undefined
-  if (HashSet.size(event.marks) > 0 || stated.some(ordered)) return undefined
+    Option.getOrUndefined(event.runners.batter),
+    ...statedOf(event.runners),
+  ]
   if (event.alongside.some(isBalk)) return undefined
+  const keepsBatter = result === R.FoulFlyError
+  if (keepsBatter && stated[0] !== undefined) return undefined
   const batter = batterUp(state, orders)
   if (event.assertedBatter !== batter) return undefined
-  if (!admits[state.ended].includes(event.result)) return undefined
-  if (countRefuses(state, event.result)) return undefined
-  const struckOut = event.result === BatterResults.Strikeout
+  if (state.ended !== "" && !admits[state.ended].includes(result)) {
+    return undefined
+  }
+  if (countRefuses(state, result)) return undefined
+  if (result === R.Strikeout && mayNotRun(state, stated[0])) return undefined
+  const rule = awardOf(result, marks, heldAtPitch(state))
   const places = placesAfter(
     state,
     stated,
     event.alongside,
-    struckOut ? -1 : 1,
-    awardOf(event.result),
+    batterDefault(result),
+    rule,
   )
-  const after = places === undefined ? undefined : played(state, places)
-  if (after === undefined) return undefined
+  if (places === undefined || !placesHold(state, places)) return undefined
+  const reading = readOuts({
+    places,
+    stated,
+    outsBefore: state.outs,
+    struckOut: result === R.Strikeout,
+    occupied: state.bases.map((each) => each !== undefined),
+    marks,
+  })
+  if (reading === undefined) return undefined
+  const after = played(state, places, reading.counts)
+  const play = { codes: reading.codes, thirdOut: reading.thirdOut }
+  if (keepsBatter) {
+    return overIfThree({ ...after, pitchLast: false, ended: "", play })
+  }
   const name = (each: string | undefined) => (each === atBat ? batter : each)
   const due: [number, number] = [state.due[0], state.due[1]]
   due[side(state)] = (due[side(state)] + 1) % 9
-  return overIfThree(
-    freshPlate({
-      ...after,
-      bases: [name(after.bases[0]), name(after.bases[1]), name(after.bases[2])],
-      due,
-    }),
-  )
+  return {
+    ...overIfThree(
+      freshPlate({
+        ...after,
+        bases: [
+          name(after.bases[0]),
+          name(after.bases[1]),
+          name(after.bases[2]),
+        ],
+        due,
+      }),
+    ),
+    play,
+  }
 }
 
 /** A runner play, or undefined when refused. */
@@ -133,22 +168,26 @@ const runnerPlayed = (
   state: Plain,
   event: typeof RunnerPlay.Type,
 ): Plain | undefined => {
-  const runners = event.runners
-  const stated = [
-    undefined,
-    ...[runners.first, runners.second, runners.third].map(
-      Option.getOrUndefined,
-    ),
-  ]
-  if (stated.some(ordered)) return undefined
+  const stated = [undefined, ...statedOf(event.runners)]
   const onPitch = event.timing === RunnerPlayTimings.OnPitch
   if (onPitch && !state.pitchLast) return undefined
-  const kind: AwardKind = event.parts.some(isBalk) ? "onBalk" : ""
-  const places = placesAfter(state, stated, event.parts, undefined, kind)
-  const after = places === undefined ? undefined : played(state, places)
-  return after === undefined
-    ? undefined
-    : overIfThree({ ...after, pitchLast: false })
+  const rule: AwardRule = event.parts.some(isBalk)
+    ? { kind: "onBalk", runner: (origin) => origin + 1 }
+    : noAward
+  const places = placesAfter(state, stated, event.parts, undefined, rule)
+  if (places === undefined || !placesHold(state, places)) return undefined
+  const reading = readOuts({
+    places,
+    stated,
+    outsBefore: state.outs,
+    struckOut: false,
+    occupied: state.bases.map((each) => each !== undefined),
+    marks: [],
+  })
+  if (reading === undefined) return undefined
+  const after = played(state, places, reading.counts)
+  const play = { codes: reading.codes, thirdOut: reading.thirdOut }
+  return { ...overIfThree({ ...after, pitchLast: false }), play }
 }
 
 /** The state after one event, or undefined when the oracle refuses it. */
@@ -159,25 +198,26 @@ export const oracleStep = (
 ): Plain | undefined => {
   if (state.inning > 9 || (state.inning === 9 && !state.top)) return undefined
   const Kinds = GameEventKinds
+  const plain = { ...state, play: undefined }
   if (Predicate.isTagged(event, Kinds.Pitch)) {
-    return pitched(state, event.outcome)
+    return pitched(plain, event.outcome)
   }
   if (Predicate.isTagged(event, Kinds.ObservedCount)) {
-    return observedCount(state, event)
+    return observedCount(plain, event)
   }
   if (Predicate.isTagged(event, Kinds.PickoffThrow)) {
-    return { ...state, pitchLast: false }
+    return { ...plain, pitchLast: false }
   }
-  if (Predicate.isTagged(event, Kinds.Comment)) return state
+  if (Predicate.isTagged(event, Kinds.Comment)) return plain
   if (Predicate.isTagged(event, Kinds.ResponsibilityOverride)) {
     const empty = state.bases[placeOf(event.base) - 1] === undefined
-    return empty ? undefined : state
+    return empty ? undefined : plain
   }
   if (Predicate.isTagged(event, Kinds.RunnerPlay)) {
-    return runnerPlayed(state, event)
+    return runnerPlayed(plain, event)
   }
   if (Predicate.isTagged(event, Kinds.BatterPlay)) {
-    return batterPlayed(state, orders, event)
+    return batterPlayed(plain, orders, event)
   }
   return undefined
 }

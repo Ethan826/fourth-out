@@ -47,7 +47,8 @@ export const slotAfter = (lineup: TeamLineup, slot: number): number =>
 /**
  * A plate appearance as it opens (design sections 8.3 and 8.4): the
  * batter due, no event yet, a count of 0-0, no pitch recorded, the
- * pending result `open`, and no pitch before.
+ * pending result `open`, no pitch before, no third strike to run on, and
+ * no runner at a pitch.
  */
 export const openingPlateAppearance = (
   batter: PlayerId,
@@ -58,6 +59,12 @@ export const openingPlateAppearance = (
   pitchRecorded: false,
   pending: PendingResults.Open,
   afterPitch: false,
+  mayRunOnThirdStrike: Option.none(),
+  runnersAtPitch: {
+    [Bases.First]: Option.none(),
+    [Bases.Second]: Option.none(),
+    [Bases.Third]: Option.none(),
+  },
 })
 
 /**

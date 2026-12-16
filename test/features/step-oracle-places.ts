@@ -1,20 +1,32 @@
 // Where the plain scorer (see ./step-oracle.ts) puts each runner after a
-// play, written from design section 7.7 and coordinator rulings 4, R1
-// (items 4 to 6) and R3 (item F2), not from src/features. Places are
-// numbers: 0 the batter, 1 to 3 the bases, 4 home; an out at a place is
-// its negative.
-import { Option, Predicate } from "effect"
+// play, written from design section 7.7, task rulings 2 and 3 and
+// coordinator rulings 4, R1 (items 4 to 6) and R3 (item F2), not from
+// src/features. Places are numbers: 0 the batter, 1 to 3 the bases, 4
+// home; an out at a place is its negative.
+import { Predicate } from "effect"
 import { Bases, DestinationKinds, PlateBases } from "../../src/domain/bases.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
 import { RunnerPlayKinds } from "../../src/domain/plays.ts"
 import type { RunnerPlayPart } from "../../src/domain/runner-parts.ts"
 import { atBat, side, type Plain } from "./step-oracle-state.ts"
 
-/** The kind of award: "live", "dead", "onBalk", or "" for none. */
-export type AwardKind = "" | "live" | "dead" | "onBalk"
+/**
+ * The kind of award: "live" a minimum, "dead" exact, "onBalk" the balk's,
+ * "default" an award any stated outcome may replace, or "" for none.
+ */
+export type AwardKind = "" | "live" | "dead" | "onBalk" | "default"
+
+/**
+ * An award: its kind, and a runner's awarded place from his origin and
+ * whether he was forced. The batter's is his default.
+ */
+export interface AwardRule {
+  readonly kind: AwardKind
+  readonly runner: (origin: number, forced: boolean) => number
+}
 
 /** A play's places: index 0 the batter, 1 to 3 the bases' runners. */
-type Places = ReadonlyArray<number | undefined>
+export type Places = ReadonlyArray<number | undefined>
 
 /** A place as a number, from a base. */
 export const placeOf = (base: string): number =>
@@ -26,15 +38,8 @@ export const placeOf = (base: string): number =>
         ? 3
         : 4
 
-/** Whether a stated outcome states an order or a removed force. */
-export const ordered = (outcome: RunnerOutcome | undefined): boolean =>
-  outcome !== undefined &&
-  (("order" in outcome && Option.isSome(outcome.order)) ||
-    ("forceRemovedAtOut" in outcome &&
-      Option.isSome(outcome.forceRemovedAtOut)))
-
 /** A stated outcome as a number. */
-const statedPlace = (outcome: RunnerOutcome): number => {
+export const statedPlace = (outcome: RunnerOutcome): number => {
   if (Predicate.isTagged(outcome, DestinationKinds.Reached)) {
     return placeOf(outcome.base)
   }
@@ -88,6 +93,9 @@ const allowed = (
   return true
 }
 
+/** No award: a runner stays. */
+export const noAward: AwardRule = { kind: "", runner: (origin) => origin }
+
 /**
  * The places after a play, index 0 the batter (undefined on a runner
  * play) and 1 to 3 the bases' runners (undefined for an empty base), or
@@ -99,8 +107,9 @@ export const placesAfter = (
   stated: ReadonlyArray<RunnerOutcome | undefined>,
   parts: ReadonlyArray<RunnerPlayPart>,
   batterDefault: number | undefined,
-  kind: AwardKind,
+  rule: AwardRule,
 ): Places | undefined => {
+  const kind = rule.kind
   const occupied = [
     batterDefault !== undefined,
     ...state.bases.map((each) => each !== undefined),
@@ -118,7 +127,10 @@ export const placesAfter = (
     }
     if (statedHere === undefined && implied.length > 1) return undefined
     const forced = occupied.slice(0, origin).every(Boolean)
-    const award = kind === "onBalk" || forced ? origin + 1 : origin
+    const award =
+      origin === 0 && batterDefault !== undefined
+        ? batterDefault
+        : rule.runner(origin, forced)
     const checked = kind !== "" && !(kind === "live" && !forced)
     const claim =
       statedHere !== undefined ? statedPlace(statedHere) : implied[0]?.[1]
@@ -143,17 +155,33 @@ const crowded = (
   )
 }
 
-/** The state after a play's places, or undefined when they break a rule. */
-export const played = (state: Plain, places: Places): Plain | undefined => {
+/** Whether a play's places break no rule of bases or outs. */
+export const placesHold = (state: Plain, places: Places): boolean => {
   const safe = places.flatMap((each, origin) =>
     each !== undefined && each > 0 ? [[origin, each] as const] : [],
   )
-  if (crowded(safe)) return undefined
+  const outs = places.filter((each) => each !== undefined && each < 0).length
+  return !crowded(safe) && state.outs + outs <= 3
+}
+
+/**
+ * The state after a play's places, each crossing scoring a run only when
+ * `counts` says so for its origin.
+ */
+export const played = (
+  state: Plain,
+  places: Places,
+  counts: ReadonlyArray<boolean>,
+): Plain => {
+  const safe = places.flatMap((each, origin) =>
+    each !== undefined && each > 0 ? [[origin, each] as const] : [],
+  )
   const outs =
     state.outs +
     places.filter((each) => each !== undefined && each < 0).length
-  const runs = places.filter((each) => each === 4).length
-  if (outs > 3 || (outs === 3 && runs > 0)) return undefined
+  const runs = places.filter(
+    (each, origin) => each === 4 && counts[origin] === true,
+  ).length
   const runnerAt = (origin: number) =>
     origin === 0 ? atBat : state.bases[origin - 1]
   const occupant = (base: number) => {

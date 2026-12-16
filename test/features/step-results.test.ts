@@ -1,16 +1,18 @@
 // What the step hands back beside the state (design sections 8.1 and
-// 8.2; coordinator ruling R1, item 7): the score each inning's top half
-// began with, and the third out's runner, which is none when more than
-// one out ends the half.
+// 8.2; coordinator ruling R1, item 7; task ruling 8): the score each
+// inning's top half began with, and the third out's runner and kind; the
+// runner is none when more than one unordered out ends the half.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
 import { Halves, Teams } from "../../src/domain/game.ts"
+import { ThirdOutKinds } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import {
   ball,
   caughtStealing,
   onPitch,
+  out,
   strikeout,
   walk,
 } from "../support/plays.ts"
@@ -77,7 +79,10 @@ describe("the third out's runner (coordinator ruling R1, item 7)", () => {
     const result = lastApplied({ outs: 2 }, strikeout("d1"))
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
     expect(thirdOut).toEqual(
-      Option.some({ origin: Option.some(RunnerOrigins.Batter) }),
+      Option.some({
+        origin: Option.some(RunnerOrigins.Batter),
+        kind: Option.some(ThirdOutKinds.BatterBeforeFirst),
+      }),
     )
   })
 
@@ -86,16 +91,42 @@ describe("the third out's runner (coordinator ruling R1, item 7)", () => {
     const steal = onPitch([caughtStealing(Bases.Second)])
     const result = lastApplied(seed, ball, steal)
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
-    expect(thirdOut).toEqual(Option.some({ origin: Option.some(Bases.First) }))
+    expect(thirdOut).toEqual(
+      Option.some({
+        origin: Option.some(Bases.First),
+        kind: Option.some(ThirdOutKinds.TimePlay),
+      }),
+    )
   })
 
-  it("is none when two outs on one play finish the half", () => {
+  it("is none, its kind open, when two unordered outs finish the half", () => {
     const seed = { outs: 1, bases: { [Bases.First]: "d5" } }
     const play = strikeout("d1", { alongside: [caughtStealing(Bases.Second)] })
     const result = lastApplied(seed, play)
     expect(view(result.after)).toMatchObject({ inn: "B1", out: 0 })
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
-    expect(thirdOut).toEqual(Option.some({ origin: Option.none() }))
+    expect(thirdOut).toEqual(
+      Option.some({ origin: Option.none(), kind: Option.none() }),
+    )
+  })
+
+  it("is the out ordered last when the play states an order", () => {
+    const seed = { outs: 1, bases: { [Bases.First]: "d5" } }
+    const play = strikeout("d1", {
+      alongside: [caughtStealing(Bases.Second)],
+      runners: {
+        [RunnerOrigins.Batter]: out(Bases.First, { order: 2 }),
+        [Bases.First]: out(Bases.Second, { order: 1 }),
+      },
+    })
+    const result = lastApplied(seed, play)
+    const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
+    expect(thirdOut).toEqual(
+      Option.some({
+        origin: Option.some(RunnerOrigins.Batter),
+        kind: Option.some(ThirdOutKinds.BatterBeforeFirst),
+      }),
+    )
   })
 
   it("is none when the play makes no third out", () => {

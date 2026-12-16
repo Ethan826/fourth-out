@@ -50,6 +50,17 @@ export interface TeamLineup {
  * `afterPitch` says whether the last event of the plate appearance that
  * records something on the field was a pitch other than a no-pitch,
  * which an `onPitch` runner play needs (coordinator ruling R1, item 3).
+ * `mayRunOnThirdStrike` is some when a strikeout now would be on the
+ * last pitch recorded, a no-pitch aside: a known third strike, or a pitch
+ * that added a strike and left the count unknown, with no observed count
+ * since (coordinator ruling R8, F2). It then says whether the batter
+ * could have become a runner on it, as first base and the outs stood and
+ * as the pitch was when it was thrown (OBR rule 5.05(a)(2); owner ruling
+ * R3, point B). It is none before the first pitch.
+ * `runnersAtPitch` is the player on each base when the last pitch was
+ * thrown, from which a ground-rule double awards two bases (OBR rule
+ * 5.06(b)(4)(F); coordinator ruling R6, F1). It is read only while
+ * `pending` is `ballInPlay`, and is empty before the first pitch.
  */
 export interface PlateAppearanceState {
   readonly batter: PlayerId
@@ -58,6 +69,8 @@ export interface PlateAppearanceState {
   readonly pitchRecorded: boolean
   readonly pending: PendingResult
   readonly afterPitch: boolean
+  readonly mayRunOnThirdStrike: Option.Option<boolean>
+  readonly runnersAtPitch: Readonly<Record<Base, Option.Option<PlayerId>>>
 }
 
 /**

@@ -126,6 +126,29 @@ export const destinationOf = (outcome: RunnerOutcome): Destination =>
     Match.exhaustive,
   )
 
+/** Whether a stated outcome is an out with `forceRemovedAtOut`. */
+export const statesForceRemoved = (outcome: RunnerOutcome): boolean =>
+  Match.value(outcome).pipe(
+    Match.tag(DestinationKinds.Out, ({ forceRemovedAtOut }) =>
+      Option.isSome(forceRemovedAtOut),
+    ),
+    Match.orElse(() => false),
+  )
+
+/**
+ * Whether a strikeout's batter became a runner, by where he ended and
+ * whether his stated out carries `forceRemovedAtOut` (owner ruling R3,
+ * point A): on every destination but an out at first without the flag,
+ * which says he did not reach first.
+ */
+export const becameRunner = (
+  destination: Destination,
+  forceRemoved: boolean,
+): boolean =>
+  forceRemoved ||
+  !isOut(destination) ||
+  destinationRank(destination) !== atFirst
+
 /**
  * The place an out was made. The field is read with `Struct.get`, since
  * the lint reserves the name `at` for the native array method.

@@ -1,9 +1,10 @@
 // The worked examples of design sections 13.1 and 13.2, driven through
 // `step` from T03's fixtures, with every state field each table shows
-// (coordinator ruling R1, item 8). Their prefixes need a batted ball,
-// which T05 scores, so the test starts from a state built by `seeded`
-// and asserts the prefix's rows up to the first play T04 refuses.
-// Sections 13.3, 13.7 and 13.10 are in ./step-worked-later.test.ts.
+// (coordinator ruling R1, item 8). Each prefix is asserted from the
+// first pitch, and the plays after it also from a state built by
+// `seeded`, as T04 did; the whole ledgers from the first pitch are in
+// ./step-worked-start.test.ts. Sections 13.3, 13.7 and 13.10 are in
+// ./step-worked-later.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import {
@@ -13,15 +14,17 @@ import {
   type Base,
 } from "../../src/domain/bases.ts"
 import { Halves, Teams } from "../../src/domain/game.ts"
+import { ThirdOutKinds } from "../../src/domain/plays.ts"
 import * as s1 from "../support/worked/section-13-1.ts"
 import * as s2 from "../support/worked/section-13-2.ts"
+import { thirdOut, thirdOutOf } from "../support/resolved.ts"
 import {
   eventsFrom,
   expectRows,
-  refusedForT05,
   rowsFrom,
   rowsOf,
   viewAfter,
+  type Expected,
 } from "../support/step-rows.ts"
 import { eventRef, seeded, view } from "../support/step.ts"
 
@@ -44,19 +47,20 @@ const reachedBy = (runner: string, base: Base) =>
     stated: Option.none(),
   })
 
+/** Section 13.1's prefix, `2@A#0` to `7@A#0`, from the first pitch. */
+const prefixRows: ReadonlyArray<Expected> = [
+  ["2@A#0", "T1", 1, "- - -", "0-0", "d2", "0-0"],
+  ["3@A#0", "T1", 2, "- - -", "0-0", "d3", "0-0"],
+  ["4@A#0", "B1", 0, "- - -", "0-0", "bumba001", "0-0"],
+  ["5@A#0", "B1", 1, "- - -", "0-0", "b2", "0-0"],
+  ["6@A#0", "B1", 1, "b2 - -", "0-0", "b3", "0-0"],
+  ["7@A#0", "B1", 1, "b3 b2 -", "0-0", "murre001", "0-0"],
+]
+
 describe("section 13.1, box 4: the prefix", () => {
-  it("applies D1's strikeout and refuses D2's 63 as T05's", () => {
-    const rows = rowsOf(s1.prefix)
-    expect(rows.length).toBe(2)
-    expect(viewAfter(rows[0])).toEqual({
-      inn: "T1",
-      out: 1,
-      bases: "- - -",
-      score: "0-0",
-      due: "d2",
-      count: "0-0",
-    })
-    expect(rows[1]?.result).toEqual(refusedForT05("3@A#0"))
+  it("every row from the first pitch, Bumbry's strikeout at 5@A", () => {
+    expectRows(rowsOf(s1.prefix), prefixRows)
+    expect(viewAfter(rowsOf(s1.prefix)[5])).toEqual(view(rulingC1))
   })
 
   it("the seeded state is the state of ruling C1", () => {
@@ -135,10 +139,25 @@ const afterD3Single = seeded({
 })
 
 describe("section 13.2: a caught stealing for the third out", () => {
-  it("the prefix applies D1's strikeout and refuses D2's 63 as T05's", () => {
+  it("every row from the first pitch, the third out a time play", () => {
     const rows = rowsOf(s2.caughtStealing)
-    expect(rows.length).toBe(2)
-    expect(rows[1]?.result).toEqual(refusedForT05("3@A#0"))
+    expectRows(rows, [
+      ["2@A#0", "T1", 1, "- - -", "0-0", "d2", "0-0"],
+      ["3@A#0", "T1", 2, "- - -", "0-0", "d3", "0-0"],
+      ["4@A#0", "T1", 2, "d3 - -", "0-0", "d4", "0-0"],
+      ["5@A#0", "T1", 2, "d3 - -", "0-0", "d4", "1-0"],
+      ["6@A#0", "T1", 2, "d3 - -", "0-0", "d4", "1-1"],
+      ["7@A#0", "T1", 2, "d3 - -", "0-0", "d4", "2-1"],
+      ["7@A#1", "B1", 0, "- - -", "0-0", "bumba001", "0-0"],
+    ])
+    const last = rows[6]?.result
+    if (last === undefined || Result.isFailure(last)) {
+      return expect.unreachable("the caught stealing was refused")
+    }
+    expect(last.success.after.due[Teams.VisitingTeam]).toBe(4)
+    expect(thirdOutOf(last.success)).toEqual(
+      thirdOut(Bases.First, ThirdOutKinds.TimePlay),
+    )
   })
 
   it("every row, from the seeded state after D3's single", () => {
@@ -162,7 +181,10 @@ describe("section 13.2: a caught stealing for the third out", () => {
       expect(last.success.after.due[Teams.VisitingTeam]).toBe(4)
       const resolution = Option.getOrUndefined(last.success.resolution)
       expect(resolution?.thirdOut).toEqual(
-        Option.some({ origin: Option.some(Bases.First) }),
+        Option.some({
+          origin: Option.some(Bases.First),
+          kind: Option.some(ThirdOutKinds.TimePlay),
+        }),
       )
     } else {
       expect.unreachable("the caught stealing was refused")

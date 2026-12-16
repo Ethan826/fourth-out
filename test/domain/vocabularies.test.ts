@@ -10,6 +10,7 @@
 // registration is one `no-restricted-syntax` entry, a selector over the
 // strings and a message naming the constant and its module. A test file
 // gets every registration; a vocabulary's module gets all but its own.
+// The inventory of vocabularies is in ../support/vocabulary-inventory.ts.
 import { describe, expect, it, layer } from "@effect/vitest"
 import {
   Array as Arr,
@@ -21,43 +22,9 @@ import {
   Schema,
 } from "effect"
 import { ESLint } from "eslint"
-import {
-  Bases,
-  DestinationKinds,
-  PlateBases,
-  RunnerOrigins,
-} from "../../src/domain/bases.ts"
-import { GameEventKinds } from "../../src/domain/events.ts"
-import {
-  CallReasons,
-  Halves,
-  IllegalLineupReasons,
-  RulesProfiles,
-  Teams,
-} from "../../src/domain/game.ts"
-import {
-  EntryKinds,
-  ReferenceRoles,
-  RetractionCauses,
-} from "../../src/domain/ledger.ts"
-import {
-  CountEffects,
-  PendingResults,
-  PitchOutcomes,
-} from "../../src/domain/pitch.ts"
-import {
-  BattedBallTypes,
-  BatterResults,
-  PlayMarks,
-  RbiMarks,
-  RunMarks,
-  RunnerPlayKinds,
-  RunnerPlayTimings,
-} from "../../src/domain/plays.ts"
-import {
-  FieldingPositions,
-  SubstitutionRoles,
-} from "../../src/domain/positions.ts"
+import { Bases, PlateBases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { IllegalLineupReasons } from "../../src/domain/game.ts"
+import { ownedBy, vocabularies } from "../support/vocabulary-inventory.ts"
 
 // vitest runs from the repository root; no @types/node is installed.
 declare const process: { cwd: () => string }
@@ -141,50 +108,6 @@ const byConstant = (registrations: ReadonlyArray<Registration>): Record<string, 
 
 /** The time ESLint gets to load its configuration eight times. */
 const resolveTimeout = 60_000
-
-/** A vocabulary object, its module, and the values it takes from `Bases`. */
-interface Vocabulary {
-  readonly values: Readonly<Record<string, string>>
-  readonly module: string
-  readonly spread: boolean
-}
-
-/** Each vocabulary, from the module the test imported it from. */
-const vocabularies: Readonly<Record<string, Vocabulary>> = {
-  EntryKinds: { values: EntryKinds, module: "src/domain/ledger.ts", spread: false },
-  RetractionCauses: { values: RetractionCauses, module: "src/domain/ledger.ts", spread: false },
-  ReferenceRoles: { values: ReferenceRoles, module: "src/domain/ledger.ts", spread: false },
-  GameEventKinds: { values: GameEventKinds, module: "src/domain/events.ts", spread: false },
-  Teams: { values: Teams, module: "src/domain/game.ts", spread: false },
-  Halves: { values: Halves, module: "src/domain/game.ts", spread: false },
-  RulesProfiles: { values: RulesProfiles, module: "src/domain/game.ts", spread: false },
-  CallReasons: { values: CallReasons, module: "src/domain/game.ts", spread: false },
-  IllegalLineupReasons: { values: IllegalLineupReasons, module: "src/domain/game.ts", spread: false },
-  Bases: { values: Bases, module: "src/domain/bases.ts", spread: false },
-  PlateBases: { values: PlateBases, module: "src/domain/bases.ts", spread: true },
-  RunnerOrigins: { values: RunnerOrigins, module: "src/domain/bases.ts", spread: true },
-  DestinationKinds: { values: DestinationKinds, module: "src/domain/bases.ts", spread: false },
-  FieldingPositions: { values: FieldingPositions, module: "src/domain/positions.ts", spread: false },
-  SubstitutionRoles: { values: SubstitutionRoles, module: "src/domain/positions.ts", spread: false },
-  PitchOutcomes: { values: PitchOutcomes, module: "src/domain/pitch.ts", spread: false },
-  CountEffects: { values: CountEffects, module: "src/domain/pitch.ts", spread: false },
-  PendingResults: { values: PendingResults, module: "src/domain/pitch.ts", spread: false },
-  RunnerPlayKinds: { values: RunnerPlayKinds, module: "src/domain/plays.ts", spread: false },
-  RunnerPlayTimings: { values: RunnerPlayTimings, module: "src/domain/plays.ts", spread: false },
-  BatterResults: { values: BatterResults, module: "src/domain/plays.ts", spread: false },
-  BattedBallTypes: { values: BattedBallTypes, module: "src/domain/plays.ts", spread: false },
-  PlayMarks: { values: PlayMarks, module: "src/domain/plays.ts", spread: false },
-  RunMarks: { values: RunMarks, module: "src/domain/plays.ts", spread: false },
-  RbiMarks: { values: RbiMarks, module: "src/domain/plays.ts", spread: false },
-}
-
-/** The strings a vocabulary owns: all its values but those from `Bases`. */
-const ownedBy = ({ values, spread }: Vocabulary): ReadonlyArray<string> => {
-  const baseValues: ReadonlyArray<string> = Rec.values(Bases)
-  return spread
-    ? Rec.values(values).filter((value) => !baseValues.includes(value))
-    : Rec.values(values)
-}
 
 /** The registrations ESLint applies, read once for every case below. */
 const live = Layer.effect(LiveRegistrations, resolveRegistrations)

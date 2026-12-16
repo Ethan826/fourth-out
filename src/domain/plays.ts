@@ -22,7 +22,10 @@ export const RunnerPlayKinds = {
   StolenBase: "stolenBase",
 } as const
 
-/** Whether a runner play came on the pitch before it or between pitches (7.3). */
+/**
+ * Whether a runner play came on the pitch before it or between pitches
+ * (design section 7.3).
+ */
 export const RunnerPlayTimings = {
   OnPitch: "onPitch",
   BetweenPitches: "betweenPitches",
@@ -78,6 +81,17 @@ export const PlayMarks = {
   Throw: "throw",
 } as const
 
+/**
+ * The kinds of a play's third out (design sections 7.6 and 9; OBR rule
+ * 5.08(a)): a force out, the batter-runner put out before he touched
+ * first, or any other out, a time play, before which a crossing counts.
+ */
+export const ThirdOutKinds = {
+  Force: "force",
+  BatterBeforeFirst: "batterBeforeFirst",
+  TimePlay: "timePlay",
+} as const
+
 /** A run's earned-run mark, Retrosheet `(UR)` and `(TUR)` (section 7.5). */
 export const RunMarks = {
   Unearned: "unearned",
@@ -113,6 +127,12 @@ export const PlayMark = Schema.Literals(Rec.values(PlayMarks))
 
 /** One play mark. */
 export type PlayMark = typeof PlayMark.Type
+
+/** The schema of a third out's kind, from {@link ThirdOutKinds}. */
+export const ThirdOutKind = Schema.Literals(Rec.values(ThirdOutKinds))
+
+/** One kind of third out. */
+export type ThirdOutKind = typeof ThirdOutKind.Type
 
 /** The schema of a run mark, from {@link RunMarks}. */
 export const RunMark = Schema.Literals(Rec.values(RunMarks))

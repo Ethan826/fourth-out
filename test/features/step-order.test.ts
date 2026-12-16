@@ -1,9 +1,9 @@
 // The order of checks (coordinator ruling R1, item 2): for each
 // neighboring pair that one event can break, an event that breaks both
 // gives the earlier refusal. Two pairs no event can break: (b, c), since
-// the kinds of (b) carry no result, mark, order or force for (c) to read;
-// and (f, g), since (f) reads only a batter play and (g) only a runner
-// play, which has no count check. The cases of ruling 3 themselves are in
+// the kinds of (b) carry no batter play for (c) to read; and (f, g),
+// since (f) reads only a batter play and (g) only a runner play, which
+// has no count check. The cases of ruling 3 themselves are in
 // ./step-support.test.ts.
 import { describe, it } from "@effect/vitest"
 import { Bases, PlateBases } from "../../src/domain/bases.ts"
@@ -14,6 +14,7 @@ import { BatterResults } from "../../src/domain/plays.ts"
 import { reachedAt } from "../../src/features/places.ts"
 import {
   AssertedBatterMismatch,
+  BalkAlongsideBatterPlay,
   ConflictingRunnerParts,
   LaterTranches,
   NoPitchForRunnerPlay,
@@ -38,7 +39,6 @@ import {
   home,
   onPitch,
   out,
-  play,
   reached,
   stolenBase,
   strike,
@@ -48,16 +48,14 @@ import {
 } from "../support/plays.ts"
 import { playerId } from "../support/step.ts"
 
-// The order (a) to (m): (a) the end of support; (b) the reserved and the
-// T06 kinds; (c) T05's content; (d) the asserted batter; (e) the pending
-// result; (f) the count; (g) the pitch before an onPitch play; (h) the
-// runners' origins, then two parts for one runner; (i) awards; (j) two
-// runners on one base; (k) a runner passed; (l) too many outs; (m) a
-// crossing on the third out.
-
-/** The refusal for T05. */
-const forT05 = (event: EventRef) =>
-  new NotYetSupported({ event, tranche: LaterTranches.T05 })
+// The order (a) to (p): (a) the end of support; (b) the reserved and the
+// T06 kinds; (c) a balk alongside, then a stated batter on a foul-fly
+// error; (d) the asserted batter; (e) the pending result; (f) the count;
+// (g) the pitch before an onPitch play; (h) the runners' origins, then
+// two parts for one runner; (i) awards; (j) two runners on one base; (k)
+// a runner passed; (l) too many outs; (m) a removed force; (n) a missing
+// order; (o) an invalid order; (p) a mark. The pairs inside (c) and from
+// (l) on are in ./step-order-plays.test.ts.
 
 /** The refusal for T06. */
 const forT06 = (event: EventRef) =>
@@ -76,10 +74,10 @@ const pairs: ReadonlyArray<Case> = [
     refusal: forT06,
   },
   {
-    name: "(c) before (d): a T05 result asserting another batter",
-    seed: {},
-    events: [play(BatterResults.Single, "d2")],
-    refusal: forT05,
+    name: "(c) before (d): a balk alongside, by another batter",
+    seed: { bases: { [Bases.First]: "d5" } },
+    events: [strikeout("d2", { alongside: [balk] })],
+    refusal: (event) => new BalkAlongsideBatterPlay({ event }),
   },
   {
     name: "(d) before (e): another batter, a strikeout after the fourth ball",
@@ -181,7 +179,7 @@ const pairs: ReadonlyArray<Case> = [
       new RunnerPassed({ event, origin: Bases.First, passed: Bases.Second }),
   },
   {
-    name: "(l) too many outs before (m) a crossing on the third out",
+    name: "(l) too many outs before (n): a crossing with no order",
     seed: { outs: 2, bases: { [Bases.First]: "d5", [Bases.Third]: "d7" } },
     events: [
       strikeout("d1", {

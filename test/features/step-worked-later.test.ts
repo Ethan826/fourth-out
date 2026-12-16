@@ -1,8 +1,8 @@
 // The worked examples of design sections 13.3, 13.7 and 13.10, driven
 // through `step` from T03's fixtures from the first pitch, with every
-// state field each table shows (coordinator ruling R1, item 8). Section
-// 13.3 is asserted through 7@B#0, then T05's refusal at 7@B#1. Sections
-// 13.1 and 13.2 are in ./step-worked.test.ts.
+// state field each table shows (coordinator ruling R1, item 8), section
+// 13.3's final single included. Sections 13.1 and 13.2 are in
+// ./step-worked.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import * as s3 from "../support/worked/section-13-3.ts"
 import * as s7 from "../support/worked/section-13-7.ts"
@@ -10,7 +10,6 @@ import * as s10 from "../support/worked/section-13-10.ts"
 import {
   countsOf,
   expectRows,
-  refusedForT05,
   rowsOf,
   viewAfter,
 } from "../support/step-rows.ts"
@@ -34,17 +33,15 @@ describe("section 13.3: a plate appearance paused at 2-1, handed off", () => {
     ])
   })
 
-  it("the handed-off ledger through 7@B#0, then T05's refusal at 7@B#1", () => {
-    const rows = rowsOf(s3.handedOff)
-    expectRows(rows.slice(0, 5), [
+  it("the handed-off ledger, D1's single at 7@B#1 included", () => {
+    expectRows(rowsOf(s3.handedOff), [
       ["2@A#0", "T1", 0, "- - -", "0-0", "d1", "1-0"],
       ["3@A#0", "T1", 0, "- - -", "0-0", "d1", "1-1"],
       ["4@A#0 (5@A)", "T1", 0, "- - -", "0-0", "d1", "2-1"],
       ["6@B#0", "T1", 0, "- - -", "0-0", "d1", "2-2"],
       ["7@B#0", "T1", 0, "- - -", "0-0", "d1", "2-2"],
+      ["7@B#1", "T1", 0, "d1 - -", "0-0", "d2", "0-0"],
     ])
-    expect(rows.length).toBe(6)
-    expect(rows[5]?.result).toEqual(refusedForT05("7@B#1"))
   })
 })
 

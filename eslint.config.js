@@ -40,6 +40,7 @@ export default buildConfig({
     { constant: "BatterResults", module: "src/domain/plays.ts", names: ["fieldedOut", "strikeout", "single", "double", "triple", "homeRun", "groundRuleDouble", "walk", "intentionalWalk", "intentionalWalkSignaled", "hitByPitch", "reachedOnError", "fieldersChoice", "catchersInterference", "foulFlyError"] },
     { constant: "BattedBallTypes", module: "src/domain/plays.ts", names: ["ground", "line", "pop", "fly", "groundBunt", "popBunt", "lineBunt"] },
     { constant: "PlayMarks", module: "src/domain/plays.ts", names: ["forceOut", "doublePlay", "groundedIntoDoublePlay", "linedIntoDoublePlay", "triplePlay", "sacrificeFly", "sacrificeHit", "interference", "obstruction", "insideTheParkHomeRun", "throw"] },
+    { constant: "ThirdOutKinds", module: "src/domain/plays.ts", names: ["force", "batterBeforeFirst", "timePlay"] },
     { constant: "RunMarks", module: "src/domain/plays.ts", names: ["unearned", "teamUnearned"] },
     { constant: "RbiMarks", module: "src/domain/plays.ts", names: ["credited", "denied"] },
   ],

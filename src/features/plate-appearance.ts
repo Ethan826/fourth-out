@@ -75,11 +75,17 @@ export const noted = (
  * pending result. A pitch other than a no-pitch is a recorded pitch, which
  * turns the count checks on (coordinator ruling R3, item F1), and is a
  * pitch for an `onPitch` runner play (coordinator ruling R1, item 3).
+ * `atPitch` is what the pitch's moment fixes: whether a strikeout would
+ * be on it and the batter could run (owner ruling R3, point B), and the
+ * runner on each base, for a ground-rule double (coordinator ruling R6,
+ * F1). A no-pitch is no pitch thrown, so it keeps the last pitch's
+ * moment (coordinator ruling R8, F2).
  */
 export const afterPitch = (
   plate: PlateAppearanceState,
   ref: EventRef,
   outcome: PitchOutcome,
+  atPitch: PitchMoment,
 ): PlateAppearanceState => {
   const pitched = outcome !== PitchOutcomes.NoPitch
   return {
@@ -88,13 +94,25 @@ export const afterPitch = (
     pending: pendingAfter(plate.count, outcome),
     pitchRecorded: plate.pitchRecorded || pitched,
     afterPitch: pitched,
+    ...(pitched ? atPitch : momentOf(plate)),
   }
 }
 
 /**
+ * What the plate appearance keeps of the moment a pitch was thrown: the
+ * fields of {@link PlateAppearanceState} read later by the strikeout and
+ * the ground-rule double.
+ */
+export type PitchMoment = Pick<
+  PlateAppearanceState,
+  "mayRunOnThirdStrike" | "runnersAtPitch"
+>
+
+/**
  * The plate appearance after an observed count (design section 8.3): the
  * count is known again. It records no pitch, so it does not turn the
- * count checks on (coordinator ruling R3, item F1).
+ * count checks on (coordinator ruling R3, item F1). A strikeout after it
+ * is on no pitch recorded before it (coordinator ruling R8, F2).
  */
 export const afterObservedCount = (
   plate: PlateAppearanceState,
@@ -104,6 +122,7 @@ export const afterObservedCount = (
   ...noted(plate, ref),
   count: Option.some({ balls: count.balls, strikes: count.strikes }),
   pending: PendingResults.Open,
+  mayRunOnThirdStrike: Option.none(),
 })
 
 /**
@@ -212,6 +231,15 @@ const shortOf =
           count.strikes < strikesForStrikeout
         ? Option.some(new StrikeoutWithoutThreeStrikes({ event: ref, count }))
         : Option.none()
+
+/** What a plate appearance keeps of the moment of its last pitch. */
+const momentOf = ({
+  mayRunOnThirdStrike,
+  runnersAtPitch,
+}: PlateAppearanceState): PitchMoment => ({
+  mayRunOnThirdStrike,
+  runnersAtPitch,
+})
 
 /** Whether a result is a walk that needs four balls (8.3). */
 const needsFourBalls = (result: BatterResult): boolean =>

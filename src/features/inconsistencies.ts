@@ -1,5 +1,5 @@
 /**
- * The refusals of the step (design section 8.6) that T04 can reach, each
+ * The refusals of the step (design section 8.6) it can reach so far, each
  * a tagged error with the `EventRef` of the refused event, and
  * `IllegalLineup`, the refusal of `start`. The step returns them as
  * values and never throws them.
@@ -11,14 +11,14 @@ import type { IllegalLineupReason, Team } from "../domain/game.ts"
 import type { EntryId } from "../domain/ledger.ts"
 import type { KnownCount, PendingResult } from "../domain/pitch.ts"
 import type { PlayerId } from "../domain/players.ts"
-import type { BatterResult } from "../domain/plays.ts"
+import type { BatterResult, PlayMark } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
 
 /**
- * The tranches that will score what T04 refuses as not yet supported
+ * The tranche that will score what the step refuses as not yet supported
  * (coordinator ruling 3). The refusal and this list go with T06.
  */
-export const LaterTranches = { T05: "T05", T06: "T06" } as const
+export const LaterTranches = { T06: "T06" } as const
 
 /** A later tranche. */
 export type LaterTranche = (typeof LaterTranches)[keyof typeof LaterTranches]
@@ -37,7 +37,7 @@ export class IllegalLineup extends Data.TaggedError("IllegalLineup")<{
 
 /**
  * An event whose rules belong to a later tranche (coordinator ruling 3):
- * T04 never gives a wrong or partial state for it.
+ * the step never gives a wrong or partial state for it.
  */
 export class NotYetSupported extends Data.TaggedError("NotYetSupported")<{
   readonly event: EventRef
@@ -131,10 +131,85 @@ export class TooManyOuts extends Data.TaggedError("TooManyOuts")<{
   readonly outs: number
 }> {}
 
+/**
+ * A balk in a batter play's `alongside` (task ruling 7): under OBR rule
+ * 6.02(a) either the balk is enforced and there is no batter play, or
+ * play goes on without regard to the balk.
+ */
+export class BalkAlongsideBatterPlay extends Data.TaggedError(
+  "BalkAlongsideBatterPlay",
+)<{ readonly event: EventRef }> {}
+
+/**
+ * A stated outcome for the batter on a foul-fly error, which leaves him
+ * at the plate with his count (task rulings 1 and 7).
+ */
+export class BatterStillAtBat extends Data.TaggedError("BatterStillAtBat")<{
+  readonly event: EventRef
+}> {}
+
+/**
+ * A strikeout whose stated outcome says the batter became a runner when
+ * he could not (OBR rule 5.05(a)(2); owner ruling R3, point B): first
+ * base was occupied with fewer than two out, or the third strike was a
+ * foul bunt or a foul tip.
+ */
+export class BatterMayNotRun extends Data.TaggedError("BatterMayNotRun")<{
+  readonly event: EventRef
+}> {}
+
+/**
+ * `forceRemovedAtOut` on a runner not forced at the start of the play,
+ * or on the batter's out anywhere but first (design section 7.6). On a
+ * strikeout the flag at first says the batter became a runner (owner
+ * ruling R3, point A).
+ */
+export class ForceRemovedInvalid extends Data.TaggedError(
+  "ForceRemovedInvalid",
+)<{ readonly event: EventRef; readonly origin: RunnerOrigin }> {}
+
+/**
+ * The outs and crossings of a play with no `order`, when the play makes
+ * the third out with a crossing or states an order for another outcome
+ * (design section 7.6; coordinator ruling R1, item 3).
+ */
+export class PlayOrderMissing extends Data.TaggedError("PlayOrderMissing")<{
+  readonly event: EventRef
+  readonly origins: Arr.NonEmptyReadonlyArray<RunnerOrigin>
+}> {}
+
+/**
+ * The outcomes whose `order` is repeated or above the number of the
+ * play's outs and crossings (design section 7.6; ruling R1, item 2).
+ */
+export class PlayOrderInvalid extends Data.TaggedError("PlayOrderInvalid")<{
+  readonly event: EventRef
+  readonly origins: Arr.NonEmptyReadonlyArray<RunnerOrigin>
+}> {}
+
+/**
+ * A play mark its outs do not bear out, with the play's number of outs
+ * (design section 7.6; task ruling 6).
+ */
+export class MarkInconsistentWithOuts extends Data.TaggedError(
+  "MarkInconsistentWithOuts",
+)<{
+  readonly event: EventRef
+  readonly mark: PlayMark
+  readonly outs: number
+}> {}
+
 /** A refusal of the step: one of the inconsistencies above. */
 export type Inconsistency =
   | NotYetSupported
   | BattingOutOfTurnNotSupported
+  | BalkAlongsideBatterPlay
+  | BatterStillAtBat
+  | BatterMayNotRun
+  | ForceRemovedInvalid
+  | PlayOrderMissing
+  | PlayOrderInvalid
+  | MarkInconsistentWithOuts
   | AssertedBatterMismatch
   | PitchAfterPlateAppearanceEnded
   | PlayInconsistentWithPitch

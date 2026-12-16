@@ -13,6 +13,7 @@ import type {
 import type { BatterPlay, RunnerPlay } from "./events.ts"
 import type { RunnerOutcome } from "./outcomes.ts"
 import type { PlayerId } from "./players.ts"
+import type { ThirdOutKind } from "./plays.ts"
 
 /**
  * Where a runner ends a play, with nothing about who stated it (design
@@ -52,7 +53,9 @@ export interface ResolvedOutcome {
 /**
  * The resolved outcomes of a play, one for each runner the play has: the
  * batter on a batter play, and each runner on base before it. An empty
- * base, and the batter on a runner play, have none.
+ * base, and the batter on a runner play, have none. So does the batter
+ * on a foul-fly error, which leaves him at the plate with his count and
+ * ends no plate appearance (task ruling 1).
  */
 export type ResolvedOutcomes = Readonly<
   Record<RunnerOrigin, Option.Option<ResolvedOutcome>>
@@ -68,12 +71,15 @@ export interface ResolvedPlay {
 }
 
 /**
- * The third out a play makes (design section 8.2; coordinator ruling R1,
- * item 7): its runner when the play has one out, and none when it has
- * more than one. Its kind arrives with T05.
+ * The third out a play makes (design sections 7.6 and 8.2; task ruling
+ * 8). `origin` is its runner: the out ordered last when the play states
+ * an order, the only out when the play has one, and none otherwise.
+ * `kind` is a value of `ThirdOutKinds`, none when the play states no
+ * order and the orders its outs could have give different kinds.
  */
 export interface ThirdOut {
   readonly origin: Option.Option<RunnerOrigin>
+  readonly kind: Option.Option<ThirdOutKind>
 }
 
 /**

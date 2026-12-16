@@ -1,13 +1,15 @@
 /**
  * What an applied play does to the state (design sections 8.4 and 8.5):
  * runners move, runs score, outs count, a batter play closes the plate
- * appearance and brings up the next batter, and three outs end the
- * half-inning.
+ * appearance and brings up the next batter (but for a foul-fly error),
+ * and three outs end the half-inning.
  */
 import { Array as Arr, Option, Record as Rec, pipe } from "effect"
 import { Bases, RunnerOrigins, type Base } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
 import { Halves } from "../domain/game.ts"
+import { PendingResults } from "../domain/pitch.ts"
+import { BatterResults, type BatterResult } from "../domain/plays.ts"
 import type {
   ResolvedOutcome,
   ResolvedOutcomes,
@@ -49,13 +51,20 @@ export const charged = (
 /**
  * The state after a batter play (design section 8.4): the play's moves,
  * then the next batter, then the end of the half if it has three outs.
+ * A foul-fly error completes no plate appearance (task ruling 1): the
+ * batter stays at the plate with his count and his slot due, the pending
+ * result is `open`, and no pitch is just before the next event; a third
+ * out on it ends the half with him still due.
  */
 export const afterBatterPlay = (
   state: GameState,
   ref: EventRef,
   outcomes: ResolvedOutcomes,
+  result: BatterResult,
 ): GameState =>
-  pipe(moved(state, ref, outcomes), nextBatterUp, halfEndedIfOver)
+  result === BatterResults.FoulFlyError
+    ? halfEndedIfOver(stillAtBat(moved(state, ref, outcomes), ref))
+    : pipe(moved(state, ref, outcomes), nextBatterUp, halfEndedIfOver)
 
 /**
  * The state after a runner play: the play's moves, the plate appearance
@@ -134,6 +143,15 @@ const moved = (
     bases: basesAfter(state, ref, outcomes),
   }
 }
+
+/** The state with the batter still at the plate after a foul-fly error. */
+const stillAtBat = (state: GameState, ref: EventRef): GameState => ({
+  ...state,
+  plateAppearance: {
+    ...afterThrowOrRunnerPlay(state.plateAppearance, ref),
+    pending: PendingResults.Open,
+  },
+})
 
 /** The state with the batting team's next batter due and at the plate. */
 const nextBatterUp = (state: GameState): GameState => {

@@ -1,6 +1,7 @@
 // The checks the step's properties make on a generated game's rows
 // (claim R4, property P9, and the task's Runners, Conservation, Batting
-// order and Oracle rows; coordinator ruling R1, items 7 and 10).
+// order and Oracle rows; coordinator ruling R1, items 7 and 10; T05's
+// coordinator ruling R1, items 6, 8 and 9).
 import { expect } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
 import {
@@ -11,11 +12,16 @@ import {
 } from "../../src/domain/bases.ts"
 import { GameEventKinds } from "../../src/domain/events.ts"
 import { Halves, Teams } from "../../src/domain/game.ts"
+import { BatterResults } from "../../src/domain/plays.ts"
 import type { Resolution } from "../../src/domain/resolution.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { oracleView } from "../features/step-oracle.ts"
 import { orders, type Stepped } from "./games.ts"
+import { codesOf, thirdOutView } from "./resolved.ts"
 import { view } from "./step.ts"
+
+/** The destination kind of an out. */
+const Outs = DestinationKinds.Out
 
 /** The origins of a play's runners, the batter first. */
 const origins: ReadonlyArray<RunnerOrigin> = [
@@ -59,16 +65,66 @@ const endingAs = (
 export const outsOnPlay = (resolution: Option.Option<Resolution>): number =>
   endingAs(resolution, DestinationKinds.Out)
 
+/** The stated order of each out of a play, by origin. */
+const outOrders = (resolution: Option.Option<Resolution>) =>
+  Option.match(resolution, {
+    onNone: () => [],
+    onSome: (each) =>
+      origins.flatMap((origin) =>
+        Option.toArray(each.play.outcomes[origin])
+          .filter((one) => Predicate.isTagged(one.destination, Outs))
+          .map((one) => {
+            const stated = Option.getOrUndefined(one.stated)
+            const order =
+              stated !== undefined && "order" in stated
+                ? Option.getOrUndefined(stated.order)
+                : undefined
+            return [origin, order] as const
+          }),
+      ),
+  })
+
 /**
- * Asserts the third out's runner (coordinator ruling R1, item 7): some
- * exactly when the play makes one out.
+ * Asserts the third out's runner and kind (coordinator ruling R1, items
+ * 7 and 9; task ruling 8): the runner is some exactly when the play has
+ * one out or states an order, and then it is the out ordered last; the
+ * kind is none only on a play with several outs and no order.
  */
 const checkThirdOut = (resolution: Option.Option<Resolution>) => {
   const thirdOut = Option.flatMap(resolution, (each) => each.thirdOut)
+  const orders = outOrders(resolution)
+  const ordered =
+    orders.length > 0 && orders.every(([, order]) => order !== undefined)
   Option.map(thirdOut, (each) => {
-    expect(Option.isSome(each.origin)).toBe(outsOnPlay(resolution) === 1)
+    const outs = outsOnPlay(resolution)
+    expect(Option.isSome(each.origin)).toBe(outs === 1 || ordered)
+    if (ordered) {
+      const last = [...orders].sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]
+      expect(each.origin).toEqual(Option.fromNullishOr(last?.[0]))
+    }
+    if (Option.isNone(each.kind)) expect(outs > 1 && !ordered).toBe(true)
   })
 }
+
+/** The crossings of a play that did not count. */
+export const uncounted = (resolution: Option.Option<Resolution>): number =>
+  Option.match(resolution, {
+    onNone: () => 0,
+    onSome: (each) =>
+      origins.filter((origin) =>
+        Option.exists(
+          each.play.outcomes[origin],
+          (one) =>
+            Predicate.isTagged(one.destination, DestinationKinds.Home) &&
+            !one.destination.counted,
+        ),
+      ).length,
+  })
+
+/** Whether an event is a foul-fly error, which completes no appearance. */
+export const isFoulFlyError = (row: Stepped) =>
+  Predicate.isTagged(row.event.event, GameEventKinds.BatterPlay) &&
+  row.event.event.result === BatterResults.FoulFlyError
 
 /** Asserts P9, the runner property and the third out on every row. */
 export const checkRows = (rows: ReadonlyArray<Stepped>) => {
@@ -90,7 +146,12 @@ export const checkRows = (rows: ReadonlyArray<Stepped>) => {
   }
 }
 
-/** Asserts the plain scorer agrees with the step after every event. */
+/**
+ * Asserts the plain scorer agrees with the step after every event: the
+ * state's fields, and on a play each runner's resolved destination,
+ * which crossings count, and the third out's runner and kind
+ * (coordinator ruling R1, item 8).
+ */
 export const checkOracle = (rows: ReadonlyArray<Stepped>) => {
   for (const row of rows) {
     expect([row.event.ref, Result.isSuccess(row.result)]).toEqual([
@@ -98,9 +159,13 @@ export const checkOracle = (rows: ReadonlyArray<Stepped>) => {
       row.plainAfter !== undefined,
     ])
     if (Result.isSuccess(row.result) && row.plainAfter !== undefined) {
-      expect(view(row.result.success.after)).toEqual(
-        oracleView(row.plainAfter, orders),
-      )
+      const applied = row.result.success
+      expect(view(applied.after)).toEqual(oracleView(row.plainAfter, orders))
+      const play = Option.isSome(applied.resolution)
+        ? { codes: codesOf(applied), thirdOut: thirdOutView(applied) }
+        : undefined
+      const plain = row.plainAfter.play
+      expect([row.event.ref, play]).toEqual([row.event.ref, plain])
     }
   }
 }
@@ -109,36 +174,48 @@ export const checkOracle = (rows: ReadonlyArray<Stepped>) => {
 interface Tally {
   completed: number
   runs: number
+  crossed: number
 }
 
+/** An empty tally. */
+const noTally = (): Tally => ({ completed: 0, runs: 0, crossed: 0 })
+
 /**
- * Asserts the balance of every finished half (claim R8, adapted to T04):
- * the batters who completed a plate appearance equal runs, outs and the
- * runners the last play left on base; a batter left at the plate counts
- * in none of them. Returns what the game showed, for the coverage check.
+ * Asserts the balance of every finished half (claim R8, property P10):
+ * the batters who completed a plate appearance equal runs that count,
+ * the three outs, the runners the last play left safe on a base before
+ * the bases clear, and the crossings that did not count (coordinator
+ * ruling R1, item 6). A batter left at the plate, by a third out on the
+ * bases or by a foul-fly error, completed none. Returns what the game
+ * showed, for the coverage check.
  */
 export const checkBalance = (rows: ReadonlyArray<Stepped>) => {
-  let tally: Tally = { completed: 0, runs: 0 }
+  let tally = noTally()
   let finished = 0
   let stranded = 0
+  let crossed = 0
   for (const row of rows) {
     if (!Result.isSuccess(row.result)) continue
     const { after, resolution } = row.result.success
     const team = batting(row.before)
-    if (Predicate.isTagged(row.event.event, GameEventKinds.BatterPlay)) {
-      tally.completed += 1
-    }
+    const isBatterPlay = Predicate.isTagged(
+      row.event.event,
+      GameEventKinds.BatterPlay,
+    )
+    if (isBatterPlay && !isFoulFlyError(row)) tally.completed += 1
     tally.runs += after.score[team] - row.before.score[team]
+    tally.crossed += uncounted(resolution)
     const thirdOut = Option.flatMap(resolution, (each) => each.thirdOut)
     if (Option.isSome(thirdOut)) {
       const left = endingAs(resolution, DestinationKinds.Reached)
-      expect(tally.completed).toBe(tally.runs + 3 + left)
+      expect(tally.completed).toBe(tally.runs + 3 + left + tally.crossed)
       finished += 1
       stranded += left
-      tally = { completed: 0, runs: 0 }
+      crossed += tally.crossed
+      tally = noTally()
     }
   }
-  return { finished, stranded }
+  return { finished, stranded, crossed }
 }
 
 /**
@@ -153,7 +230,8 @@ export const checkBattingOrder = (rows: ReadonlyArray<Stepped>) => {
   for (const row of rows) {
     const event = row.event.event
     const isBatterPlay = Predicate.isTagged(event, GameEventKinds.BatterPlay)
-    if (Result.isSuccess(row.result) && isBatterPlay) {
+    const completes = isBatterPlay && !isFoulFlyError(row)
+    if (Result.isSuccess(row.result) && completes) {
       seen[batting(row.before)]?.push(event.assertedBatter)
     }
   }

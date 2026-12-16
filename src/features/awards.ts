@@ -1,8 +1,10 @@
 /**
  * Awarded advances (design section 7.7; coordinator ruling 4 and rulings
  * R1, items 4 to 6, and R3, item F2): the bases the rules give each
- * runner on a walk, a hit by pitch, a signaled intentional walk and a
- * balk, and what a stated or implied outcome may say beside the award.
+ * runner on a walk, a hit by pitch, catcher's interference, a signaled
+ * intentional walk and a balk, and what a stated or implied outcome may
+ * say beside the award. The home run's and the ground-rule double's
+ * awards, and each result's, are in `batter-awards.ts`.
  */
 import { Array as Arr, Option, pipe } from "effect"
 import {
@@ -101,10 +103,11 @@ export const liveBallWalk = (state: GameState): Award => ({
 })
 
 /**
- * The award of a hit by pitch and a signaled intentional walk (OBR rule
- * 5.05(b)(2) and (b)(1)), exact: the batter reaches first, each forced
- * runner advances one base, and an unforced runner's award is to stay
- * (coordinator ruling R1, item 5).
+ * The award of a hit by pitch, catcher's interference and a signaled
+ * intentional walk (OBR rule 5.05(b)(1) to (3)), exact: the batter
+ * reaches first, each forced runner advances one base, and an unforced
+ * runner's award is to stay (coordinator ruling R1, item 5; task ruling
+ * 3).
  */
 export const deadBallAward = (state: GameState): Award => ({
   destinations: forcedAdvances(state, toStay),
@@ -149,6 +152,25 @@ export const conflictWithAward = (
   return pipe(originOrder, Arr.map(conflictOf), Arr.getSomes, Arr.head)
 }
 
+/**
+ * An award rule's awards: the batter's, and each runner's from the base
+ * he holds, given by `awardOf`; an empty base has none.
+ */
+export const runnersAwarded = (
+  state: GameState,
+  batter: Option.Option<Destination>,
+  awardOf: (base: Base) => Option.Option<Destination>,
+): Award["destinations"] => {
+  const ofBase = (base: Base) =>
+    Option.flatMap(state.bases[base], () => awardOf(base))
+  return {
+    [RunnerOrigins.Batter]: batter,
+    [Bases.First]: ofBase(Bases.First),
+    [Bases.Second]: ofBase(Bases.Second),
+    [Bases.Third]: ofBase(Bases.Third),
+  }
+}
+
 /** Whether a stated outcome charges an error: a handler's or a throw's. */
 const chargesError = (outcome: RunnerOutcome): boolean =>
   Arr.some(
@@ -187,19 +209,3 @@ const toNextBase: AwardOf = (base) => Option.some(oneBaseAhead[base])
 /** Whether the base before `origin` would be filled by a forced runner. */
 const occupied = (state: GameState) => (origin: RunnerOrigin) =>
   origin === RunnerOrigins.Batter || Option.isSome(state.bases[origin])
-
-/** An award rule's awards: the batter's, and each runner's from his base. */
-const runnersAwarded = (
-  state: GameState,
-  batter: Option.Option<Destination>,
-  awardOf: AwardOf,
-): Award["destinations"] => {
-  const ofBase = (base: Base) =>
-    Option.flatMap(state.bases[base], () => awardOf(base))
-  return {
-    [RunnerOrigins.Batter]: batter,
-    [Bases.First]: ofBase(Bases.First),
-    [Bases.Second]: ofBase(Bases.Second),
-    [Bases.Third]: ofBase(Bases.Third),
-  }
-}

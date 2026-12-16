@@ -1,0 +1,164 @@
+/**
+ * Forces and the kind of each out (design section 7.6; task ruling 5):
+ * which runners were forced at the start of a play, and, for the play's
+ * outs in one order, whether each was a force, the batter-runner before
+ * first, or a time play (OBR rule 5.08(a); OBR, Definitions of Terms,
+ * "Force Play", and rule 5.09(b)(6)).
+ */
+import { Array as Arr, Match, Option } from "effect"
+import {
+  Bases,
+  RunnerOrigins,
+  type Base,
+  type PlateBase,
+  type RunnerOrigin,
+} from "../domain/bases.ts"
+import { ThirdOutKinds, type ThirdOutKind } from "../domain/plays.ts"
+import type {
+  ResolvedOutcome,
+  ResolvedOutcomes,
+} from "../domain/resolution.ts"
+import type { GameState } from "../domain/state.ts"
+import {
+  baseOrder,
+  becameRunner,
+  destinationRank,
+  oneBaseAhead,
+  originRank,
+  outAt,
+  statesForceRemoved,
+} from "./places.ts"
+
+/**
+ * What decides a force: whether the batter became a runner, and which
+ * runners on base were forced at the start of the play.
+ */
+export interface Forces {
+  readonly batterRuns: boolean
+  readonly forced: Readonly<Record<Base, boolean>>
+}
+
+/**
+ * One out of a play: its runner's origin, the place it was made, and
+ * whether the force on him had been removed (`forceRemovedAtOut`).
+ */
+export interface PlayOut {
+  readonly origin: RunnerOrigin
+  readonly place: PlateBase
+  readonly forceRemoved: boolean
+}
+
+/**
+ * The forces at the start of a play (design section 7.6; task ruling 5;
+ * owner ruling R3, point A). The batter becomes a runner on every batter
+ * result but a foul-fly error, which leaves him no outcome, and a
+ * strikeout whose batter is out at first without `forceRemovedAtOut`,
+ * stated or by default; a runner play has no batter. Only then is a
+ * runner forced, when every base behind him is occupied.
+ */
+export const forcesOf = (
+  state: GameState,
+  outcomes: ResolvedOutcomes,
+  struckOut: boolean,
+): Forces => {
+  const runs = (each: ResolvedOutcome) =>
+    !struckOut ||
+    becameRunner(
+      each.destination,
+      Option.exists(each.stated, statesForceRemoved),
+    )
+  const batterRuns = Option.exists(outcomes[RunnerOrigins.Batter], runs)
+  const isOccupied = (base: Base) => Option.isSome(state.bases[base])
+  const isBehind = (base: Base) => (each: Base) => each !== base
+  const isForced = (base: Base) =>
+    batterRuns &&
+    isOccupied(base) &&
+    Arr.every(Arr.takeWhile(baseOrder, isBehind(base)), isOccupied)
+  return {
+    batterRuns,
+    forced: {
+      [Bases.First]: isForced(Bases.First),
+      [Bases.Second]: isForced(Bases.Second),
+      [Bases.Third]: isForced(Bases.Third),
+    },
+  }
+}
+
+/**
+ * The kind of each out of a play, its outs given in the play's order
+ * (design section 7.6; owner ruling R3, point A). The batter's out is
+ * `batterBeforeFirst` when he did not become a runner or is out at first
+ * with the force not removed, and `timePlay` otherwise, on a strikeout
+ * as on any other result. A runner's out is a `force` when he
+ * was forced at the start, is put out at or before the base he was
+ * forced to, his own touch had not removed the force, and no runner
+ * behind him, the batter included, was put out earlier; else `timePlay`.
+ */
+export const kindsInOrder = (
+  forces: Forces,
+  outs: ReadonlyArray<PlayOut>,
+): ReadonlyArray<ThirdOutKind> => {
+  const kindAt = (out: PlayOut, index: number) =>
+    kindOfOut(forces, Arr.map(Arr.take(outs, index), originOf), out)
+  return Arr.map(outs, kindAt)
+}
+
+/**
+ * Every order of some items, each item first before every order of the
+ * rest: the plain recursive construction of all permutations (Knuth, The
+ * Art of Computer Programming, volume 4A, section 7.2.1.2). A play has
+ * at most three outs, so at most six orders.
+ */
+export const ordersOf = <A>(
+  items: ReadonlyArray<A>,
+): ReadonlyArray<ReadonlyArray<A>> => {
+  const startingWith = (item: A, index: number) =>
+    Arr.map(ordersOf(Arr.remove(items, index)), (rest) =>
+      Arr.prepend(rest, item),
+    )
+  return Arr.isReadonlyArrayNonEmpty(items)
+    ? Arr.flatMap(items, startingWith)
+    : [[]]
+}
+
+/** The origin of an out. */
+const originOf = (out: PlayOut): RunnerOrigin => out.origin
+
+/** The kind of one out, given the origins of the outs before it. */
+const kindOfOut = (
+  forces: Forces,
+  earlier: ReadonlyArray<RunnerOrigin>,
+  out: PlayOut,
+): ThirdOutKind =>
+  Match.value(out.origin).pipe(
+    Match.when(RunnerOrigins.Batter, () => batterOutKind(forces, out)),
+    Match.orElse((base) => runnerOutKind(forces, earlier, base, out)),
+  )
+
+/**
+ * The batter's out: before first when he did not become a runner or is
+ * out at first untouched; a time play at first after his touch, or
+ * anywhere beyond first (OBR rule 5.08(a)).
+ */
+const batterOutKind = (forces: Forces, out: PlayOut): ThirdOutKind =>
+  !forces.batterRuns || (out.place === Bases.First && !out.forceRemoved)
+    ? ThirdOutKinds.BatterBeforeFirst
+    : ThirdOutKinds.TimePlay
+
+/** A runner's out: a force while the force on him holds (section 7.6). */
+const runnerOutKind = (
+  forces: Forces,
+  earlier: ReadonlyArray<RunnerOrigin>,
+  base: Base,
+  out: PlayOut,
+): ThirdOutKind => {
+  const isBehind = (each: RunnerOrigin) => originRank[each] < originRank[base]
+  const withinForcedBase =
+    destinationRank(outAt(out.place)) <= destinationRank(oneBaseAhead[base])
+  return forces.forced[base] &&
+    withinForcedBase &&
+    !out.forceRemoved &&
+    !Arr.some(earlier, isBehind)
+    ? ThirdOutKinds.Force
+    : ThirdOutKinds.TimePlay
+}

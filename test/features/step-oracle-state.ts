@@ -14,11 +14,29 @@ export type Occupants = readonly [
 ]
 
 /**
+ * What the oracle read on a play: each runner's destination as a code,
+ * and the third out as "origin/kind", or "" for none (see
+ * ./step-oracle-outs.ts).
+ */
+export interface PlainPlay {
+  readonly codes: Record<string, string>
+  readonly thirdOut: string
+}
+
+/**
  * The oracle's state. `recorded` says whether a pitch other than a
  * no-pitch was recorded in the plate appearance, which the count checks
- * need (design section 8.3; coordinator ruling R3, item F1).
+ * need (design section 8.3; coordinator ruling R3, item F1). `mayRun`
+ * says whether, at the last pitch, the batter could have run on an
+ * uncaught third strike (owner ruling R3, point B). `strikeUnseen` says
+ * whether that pitch added a strike and left the count unknown, with no
+ * observed count since, so that a strikeout now is on it (coordinator
+ * ruling R8, F2). `atPitch` is who was
+ * on each base at the last pitch, for a ground-rule double (coordinator
+ * ruling R6, F1). `play` is what the last event read, if it was a play.
  */
 export interface Plain {
+  readonly play?: PlainPlay | undefined
   readonly inning: number
   readonly top: boolean
   readonly outs: number
@@ -31,6 +49,9 @@ export interface Plain {
   readonly recorded: boolean
   readonly ended: Ended
   readonly pitchLast: boolean
+  readonly mayRun: boolean
+  readonly strikeUnseen: boolean
+  readonly atPitch: Occupants
 }
 
 /** The two batting orders, visitors first. */
@@ -56,6 +77,9 @@ export const opening: Plain = {
   recorded: false,
   ended: "",
   pitchLast: false,
+  mayRun: false,
+  strikeUnseen: false,
+  atPitch: emptyBases,
 }
 
 /** The side at bat: 0 the visitors, 1 home. */
@@ -74,6 +98,9 @@ export const freshPlate = (state: Plain): Plain => ({
   recorded: false,
   ended: "",
   pitchLast: false,
+  mayRun: false,
+  strikeUnseen: false,
+  atPitch: emptyBases,
 })
 
 /** The state with the half over when it has three outs. */
