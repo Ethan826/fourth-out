@@ -13,7 +13,7 @@
 import { Array as Arr, Option, Record as Rec, Result } from "effect"
 import { actRefusals, type ActFindings } from "./acts.ts"
 import type { Events, Versions } from "./corrections.ts"
-import { copyEventsVersion, copySetupVersion } from "./frozen.ts"
+import { copyEventsVersion, copySetupVersion } from "./copies.ts"
 import { indexEntries, type LedgerIndex, type Version } from "./ledger-index.ts"
 import type { LedgerRefusal } from "./refusals.ts"
 import { retractorsIn } from "./standing.ts"

@@ -32,11 +32,11 @@
 <circle class="ring f3 planned" cx="336" cy="336" r="266"/>
 <circle class="ring f2 planned" cx="336" cy="336" r="216"/>
 <circle class="ring f1 planned" cx="336" cy="336" r="166"/>
-<circle class="ring f0 planned" cx="336" cy="336" r="70"/>
+<circle class="ring f0" cx="336" cy="336" r="70"/>
 <line class="divider" x1="336" y1="170" x2="336" y2="266"/><line class="divider" x1="336" y1="406" x2="336" y2="502"/>
-<text x="336" y="328" text-anchor="middle"><tspan class="name" x="336">Domain</tspan><tspan class="note" x="336" dy="16">the ledger (planned)</tspan></text>
+<text x="336" y="328" text-anchor="middle"><tspan class="name" x="336">Domain</tspan><tspan class="note" x="336" dy="16">the ledger</tspan></text>
 <text x="218" y="328" text-anchor="middle"><tspan class="name" x="218">Format</tspan><tspan class="note" x="218" dy="16">codecs (planned)</tspan></text>
-<text x="454" y="328" text-anchor="middle"><tspan class="name" x="454">Features</tspan><tspan class="note" x="454" dy="16">rules (planned)</tspan></text>
+<text x="454" y="328" text-anchor="middle"><tspan class="name" x="454">Features</tspan><tspan class="note" x="454" dy="16">rules</tspan></text>
 <text x="336" y="139" text-anchor="middle"><tspan class="name" x="336">Runtime</tspan><tspan class="note" x="336" dy="16">storage, clock (planned)</tspan></text>
 <text x="336" y="89" text-anchor="middle"><tspan class="name" x="336">Program</tspan><tspan class="note" x="336" dy="16">wiring (planned)</tspan></text>
 <text x="336" y="39" text-anchor="middle"><tspan class="name" x="336">Facade</tspan><tspan class="note" x="336" dy="16">the four editors (planned)</tspan></text>

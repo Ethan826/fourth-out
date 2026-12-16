@@ -24,7 +24,7 @@ declare const process: { cwd: () => string }
  * correction of review mxphwa8j-7ieuoa added standing.ts, identity.ts,
  * tree.ts and cycles.ts, and the correction of review mxpiozrv-om4n7v
  * added structure.ts and sealed each stage of the fold, and the
- * correction of review mxpj4fk4-mj5dpp added sealed.ts, frozen.ts and the
+ * correction of review mxpj4fk4-mj5dpp added sealed.ts, copies.ts and the
  * index's read functions.
  */
 const exportsAddedByT02 = 134

@@ -5,7 +5,7 @@
         "dir": "domain",
         "name": "Domain",
         "note": "the ledger",
-        "planned": true,
+        "planned": false,
         "imports": []
       }
     ],
@@ -23,7 +23,7 @@
         "dir": "features",
         "name": "Features",
         "note": "rules",
-        "planned": true,
+        "planned": false,
         "imports": [
           "Domain"
         ]

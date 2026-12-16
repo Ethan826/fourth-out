@@ -176,6 +176,16 @@ Claim F6's fixed cases list the section 13.9 plays export can write as 'P, Q, F,
 
 Section 7.8, in the paragraph that explains the transition table, still says a DH who moves to a fielding position 'leaves when the run ends only if another substitution of the run also takes that slot, as when the pitcher ... is put into it'. The F1 fix added that a displaced player who keeps a position does not leave and fails the lineup checks at the next pitch or play. The leave rule ('no fielding position and no batting slot') agrees with the new sentence, so the older example contradicts both, and under rule 5.11(a) the pitcher batting in the DH's slot while the DH stays in the field is not a legal move anyway. Reword the older example to say what really happens: he stays in the game and the lineup check refuses it.
 
+## Overruled in T02
+
+From the last review of session `mxpgdyp3-kd08vi`
+(`mxpvc4c9-z4wdfu:F1`, minor): no test changes the caller's own entries
+(an entry's parents, its act, or its list of events) after `checkLedger`
+and then compares `gameOrder` and `effectiveGame` of the same ledger. The
+coordinator's probe shows that the code resists such a change. Add the
+case to `test/features/tamper.test.ts` in the next tranche that touches
+the fold.
+
 ## Checks for the first code tranches
 
 From the coordinator's reading of the 2026 Official Baseball Rules on
@@ -203,13 +213,6 @@ starting point for the export tranche. That tranche also changes section
 is complete (owner, 2026-12-15).
 
 ## Follow-ups from the bootstrap (2026-12-03)
-
-### TSDoc gate
-
-Port `readable-functional-code/tsdoc/tsdoc-gate.ts` as a test with
-must-fail cases and a scan minimum when the first module lands in `src/`.
-It is not in place now because a scan over an empty `src/` could only pass
-on empty input.
 
 ### tarlatan onboarding
 

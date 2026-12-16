@@ -10,9 +10,10 @@ statement of what to build. When this file and `vision.md` disagree about
 what is being built, `vision.md` wins. When they disagree about how, this
 file wins.
 
-Status (2026-12-15): the core event model is designed and approved
-(`docs/plans/2026-12-13-event-model-design.md`); `src/` is empty. The next
-work is the first code tranche.
+Status (2026-12-16): the core event model is designed and approved
+(`docs/plans/2026-12-13-event-model-design.md`), and the ledger and its
+fold are built (T02). The order of the rest is in
+`docs/plans/2026-12-15-core-build-plan.md`; T03 is next.
 
 ## Commands
 
@@ -135,8 +136,9 @@ Retrosheet's required notice wherever its data is distributed.
 
 Every exported declaration in `src/` has a TSDoc comment that says what it
 is or does, its units and edge cases where they matter, and the rule it
-implements. The gate for this lands with the first module in `src/`
-(`docs/backlog.md`); until then it rests on review.
+implements. `test/docs/tsdoc.test.ts` fails on an export without one and
+on a scan that finds fewer exports than its minimum; raise the minimum
+when a change adds exports.
 
 ## Records
 

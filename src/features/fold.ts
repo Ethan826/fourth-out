@@ -11,7 +11,7 @@
 import { Array as Arr, Record as Rec, Result, pipe } from "effect"
 import type { EffectiveGame } from "../domain/effective.ts"
 import type { Entry } from "../domain/ledger.ts"
-import { copyEntry } from "./frozen.ts"
+import { copyEntry } from "./copies.ts"
 import { effectiveGame } from "./game.ts"
 import { keyOf } from "./ledger-index.ts"
 import { LedgerRefusalOrder } from "./refusal-order.ts"

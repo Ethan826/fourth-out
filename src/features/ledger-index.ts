@@ -18,7 +18,7 @@ import {
   retractionOf,
   targetOf,
 } from "./fields.ts"
-import { copyEntry, copyId, copySetupVersion } from "./frozen.ts"
+import { copyEntry, copyId, copySetupVersion } from "./copies.ts"
 import type { SoundEntries } from "./structure.ts"
 
 /** One version of a subject: the entry that holds it, and its content. */
