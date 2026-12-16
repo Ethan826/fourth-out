@@ -73,10 +73,11 @@ const missingSlot = { path: ["slot"], issue: "a batting slot is required" }
  * A player enters the game, or moves (design section 7.8): the team, the
  * player, the batting slot, absent only for a fielder at pitcher, and
  * the role (coordinator ruling F3). The brand holds the slot rule in the
- * type (review mxq72spc-54wzcz, F2): a value comes only from a decoder or
+ * type (review mxq72spc-54wzcz, F2): a value comes from a decoder or
  * from the checked constructor `Substitution.makeOption`, which gives none
- * for a substitution that leaves out a slot it needs, so every
- * substitution a caller holds encodes.
+ * for a substitution that leaves out a slot it needs, so its
+ * results always encode. A spread copy of a substitution keeps the brand, so
+ * the type cannot refuse a copy that drops its slot; the encoder does.
  */
 export const Substitution = Schema.TaggedStruct(GameEventKinds.Substitution, {
   team: Team,

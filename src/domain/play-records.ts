@@ -36,9 +36,10 @@ export const Location = Schema.NonEmptyString.pipe(Schema.brand("Location"))
  * (coordinator ruling 4; review mxq6fkan-how1ag, F4). A batted ball with
  * neither has no form: the check refuses it, and the play leaves
  * `battedBall` out instead. The brand holds that rule in the type (review
- * mxq72spc-54wzcz, F2): a value comes only from a decoder or from the
+ * mxq72spc-54wzcz, F2): a value comes from a decoder or from the
  * checked constructor `BattedBall.makeOption`, which gives none for a
- * ball with neither fact, so every batted ball a caller holds encodes.
+ * ball with neither fact. A spread copy of a ball keeps the brand, so the
+ * type cannot refuse a copy that drops both; the encoder does.
  */
 export const BattedBall = Schema.Struct({
   type: Schema.OptionFromOptionalKey(BattedBallType),
