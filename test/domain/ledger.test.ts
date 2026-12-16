@@ -2,24 +2,18 @@
 // refuse what it does not, every reference is an `EntryId` and no entry
 // field is a number but the counter (claim L1), `parents` is a set that
 // may hold two members (claim L11), identifiers are ordered as section
-// 5.1 says, and the three vocabularies are registered as they are
-// defined (claim V1).
+// 5.1 says. Claim V1, for these three vocabularies and every later one,
+// is in test/domain/vocabularies.test.ts.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Order, Record as Rec, Result, Schema, SchemaAST } from "effect"
-import { readFileSync } from "node:fs"
+import { Array as Arr, Order, Result, Schema, SchemaAST } from "effect"
 import {
   Entry,
   EntryId,
   EntryIdOrder,
   EntryKinds,
-  ReferenceRoles,
-  RetractionCauses,
   type Entry as EntryType,
 } from "../../src/domain/ledger.ts"
 import { ref } from "../support/ledger.ts"
-
-// vitest runs from the repository root; no @types/node is installed.
-declare const process: { cwd: () => string }
 
 /** Entries whose setup and events are strings. */
 const StringEntry = Entry(Schema.String, Schema.String)
@@ -37,7 +31,7 @@ const encodedRecord = (parents: ReadonlyArray<ReturnType<typeof encodedId>>) => 
   act: {
     _tag: EntryKinds.Record,
     anchor: encodedId(5, "A"),
-    events: ["ball"],
+    events: ["a ball"],
   },
 })
 
@@ -70,7 +64,7 @@ describe("the Entry schema", () => {
       Result.isFailure(
         decode({
           ...record,
-          act: { _tag: EntryKinds.Retract, target: encodedId(5, "A"), cause: "other" },
+          act: { _tag: EntryKinds.Retract, target: encodedId(5, "A"), cause: "elsewhere" },
         }),
       ),
     ).toBe(true)
@@ -142,34 +136,5 @@ describe("the order on identifiers (design section 5.1)", () => {
     expect(sorted).toEqual([ref("1@C"), ref("2@A"), ref("2@B"), ref("10@A")])
     expect(EntryIdOrder(ref("3@A"), ref("3@A"))).toBe(0)
     expect(Order.isLessThan(EntryIdOrder)(ref("9@Z"), ref("10@A"))).toBe(true)
-  })
-})
-
-/** The vocabularies registered in eslint.config.js, by constant. */
-const registered = (): Record<string, ReadonlyArray<string>> => {
-  const text = readFileSync(`${process.cwd()}/eslint.config.js`, "utf8")
-  const pattern = /constant: "(\w+)", module: "([^"]+)", names: \[([^\]]*)\]/g
-  return Object.fromEntries(
-    [...text.matchAll(pattern)].map((match) => [
-      match[1] ?? "",
-      [...(match[3] ?? "").matchAll(/"(\w+)"/g)].map((name) => name[1] ?? ""),
-    ]),
-  )
-}
-
-describe("claim V1: each vocabulary is registered once, as defined", () => {
-  const vocabularies: Record<string, ReadonlyArray<string>> = {
-    EntryKinds: Rec.values(EntryKinds),
-    RetractionCauses: Rec.values(RetractionCauses),
-    ReferenceRoles: Rec.values(ReferenceRoles),
-  }
-
-  it("registers exactly the names of each object", () => {
-    expect(registered()).toEqual(vocabularies)
-  })
-
-  it("no string is a value of two of them", () => {
-    const all = Object.values(vocabularies).flat()
-    expect(Arr.dedupe(all).length).toBe(all.length)
   })
 })

@@ -37,12 +37,12 @@ const boxFour: ReadonlyArray<TestEntry> = [
 /** Section 13.3's ledger, `1@A` to `7@B`. */
 const pausedAtTwoOne: ReadonlyArray<TestEntry> = [
   setup("1@A"),
-  record("2@A", "1@A", "1@A", "ball"),
+  record("2@A", "1@A", "1@A", "a ball"),
   record("3@A", "2@A", "2@A", "called strike"),
   record("4@A", "3@A", "3@A", "called strike"),
-  correct("5@A", "4@A", "4@A", eventsContent("ball")),
-  record("6@B", "5@A", "4@A", "foul"),
-  record("7@B", "6@B", "6@B", "in play", "single"),
+  correct("5@A", "4@A", "4@A", eventsContent("a ball")),
+  record("6@B", "5@A", "4@A", "a foul"),
+  record("7@B", "6@B", "6@B", "in play", "a single"),
 ]
 
 /** Asserts `expected` for `entries` in every order of `ordersOf`. */
@@ -59,12 +59,12 @@ describe("the diagnostics of section 6.3", () => {
   it("the ledgers of sections 13.1 and 13.3 fold", () => {
     expect(eventsOf(boxFour).length).toBe(12)
     expect(eventsOf(pausedAtTwoOne)).toEqual([
-      "ball",
+      "a ball",
       "called strike",
-      "ball",
-      "foul",
+      "a ball",
+      "a foul",
       "in play",
-      "single",
+      "a single",
     ])
   })
 
@@ -88,7 +88,7 @@ describe("the diagnostics of section 6.3", () => {
 
   it("D2: two setups with no parents are both listed", () => {
     expectDiagnostic(
-      [...pausedAtTwoOne, setup("1@B"), record("2@B", "1@B", "1@B", "ball")],
+      [...pausedAtTwoOne, setup("1@B"), record("2@B", "1@B", "1@B", "a ball")],
       [new MultipleRoots({ roots: [ref("1@A"), ref("1@B")] })],
     )
   })

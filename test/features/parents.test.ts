@@ -16,8 +16,8 @@ import { permutations } from "../support/orders.ts"
 import { expectRefused } from "../support/refused.ts"
 
 const s1 = setup("1@A")
-const r2 = record("2@A", "1@A", "1@A", "ball")
-const r2Twice = record("2@A", ["1@A", "1@A"], "1@A", "ball")
+const r2 = record("2@A", "1@A", "1@A", "a ball")
+const r2Twice = record("2@A", ["1@A", "1@A"], "1@A", "a ball")
 const r3 = record("3@A", "2@A", "2@A", "strike")
 
 /** Asserts that every order of `entries` folds as `like` does. */

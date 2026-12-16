@@ -23,7 +23,7 @@ import {
 import { expectRefused } from "../support/refused.ts"
 
 const s1 = setup("1@A")
-const r2 = record("2@A", "1@A", "1@A", "ball")
+const r2 = record("2@A", "1@A", "1@A", "a ball")
 const r3 = record("3@A", "2@A", "2@A", "strike")
 const retracted = retract("3@A", "2@A", "2@A")
 
@@ -57,14 +57,14 @@ describe("corrections", () => {
 
   it("a setup offered for events", () => {
     expectRefused(
-      [s1, r2, correct("3@A", "2@A", "2@A", setupContent("other"))],
+      [s1, r2, correct("3@A", "2@A", "2@A", setupContent("another lineup"))],
       [new ReplacementKindMismatch({ entry: ref("3@A"), target: ref("2@A") })],
     )
   })
 
   it("two refusals of one act at once", () => {
     expectRefused(
-      [s1, r2, retracted, correct("4@A", "3@A", "2@A", setupContent("other"))],
+      [s1, r2, retracted, correct("4@A", "3@A", "2@A", setupContent("another lineup"))],
       [
         new CorrectionOfRetracted({ entry: ref("4@A"), target: ref("2@A") }),
         new ReplacementKindMismatch({ entry: ref("4@A"), target: ref("2@A") }),
@@ -78,7 +78,7 @@ describe("corrections", () => {
         s1,
         r2,
         retracted,
-        correct("4@A", "3@A", "2@A", setupContent("other")),
+        correct("4@A", "3@A", "2@A", setupContent("another lineup")),
         record("9@Z", [], "1@A", "x"),
       ],
       [new MissingParent({ entry: ref("9@Z") })],

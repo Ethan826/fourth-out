@@ -34,18 +34,18 @@ const expectEvents = (
 }
 
 const s1 = setup("1@A")
-const r2 = record("2@A", "1@A", "1@A", "ball")
+const r2 = record("2@A", "1@A", "1@A", "a ball")
 
 describe("a duplicate is neither a conflict nor a fork", () => {
   const { entries } = insertAfter(
     retractAct(
-      recordAtEnd(recordAtEnd(begin(), "A", "ball"), "A", "strike", "foul"),
+      recordAtEnd(recordAtEnd(begin(), "A", "a ball"), "A", "strike", "a foul"),
       "A",
       "2@A",
     ),
     "B",
     "2@A",
-    "ball",
+    "a ball",
   )
 
   it("an exact copy of one entry changes nothing", () => {
@@ -60,8 +60,8 @@ describe("a duplicate is neither a conflict nor a fork", () => {
 
   it("equal copies built separately are one entry", () => {
     expectEvents(
-      [s1, r2, record("2@A", "1@A", "1@A", "ball")],
-      ["ball"],
+      [s1, r2, record("2@A", "1@A", "1@A", "a ball")],
+      ["a ball"],
     )
   })
 })
@@ -72,9 +72,9 @@ describe("corrections", () => {
       s1,
       r2,
       correct("3@A", "2@A", "2@A", eventsContent("strike")),
-      correct("4@A", "3@A", "3@A", eventsContent("foul")),
+      correct("4@A", "3@A", "3@A", eventsContent("a foul")),
     ]
-    expectEvents(entries, ["foul"])
+    expectEvents(entries, ["a foul"])
     expect(gameOf(entries).events.map((each) => show(each.ref.version))).toEqual(
       ["4@A"],
     )
@@ -112,7 +112,7 @@ describe("retractions of retractions", () => {
     const base = [s1, r2, retract("3@A", "2@A", "2@A")]
     expectEvents(base, [])
     const second = [...base, retract("4@A", "3@A", "3@A")]
-    expectEvents(second, ["ball"])
+    expectEvents(second, ["a ball"])
     expectEvents([...second, retract("5@A", "4@A", "4@A")], [])
   })
 })
@@ -123,11 +123,11 @@ describe("game order", () => {
       [
         s1,
         r2,
-        record("3@A", "2@A", "2@A", "foul"),
+        record("3@A", "2@A", "2@A", "a foul"),
         retract("4@A", "3@A", "2@A"),
         record("5@A", "4@A", "2@A", "strike"),
       ],
-      ["strike", "foul"],
+      ["strike", "a foul"],
     )
   })
 })
@@ -135,8 +135,8 @@ describe("game order", () => {
 describe("counters", () => {
   it("a gap between counters is accepted (coordinator ruling F11)", () => {
     expectEvents(
-      [setup("2@A"), record("4@A", "2@A", "2@A", "ball")],
-      ["ball"],
+      [setup("2@A"), record("4@A", "2@A", "2@A", "a ball")],
+      ["a ball"],
     )
   })
 })

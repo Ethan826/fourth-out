@@ -6,7 +6,13 @@
 // changing an array or a record that a read returned. A last case tries
 // every change on everything reachable.
 import { describe, expect, it } from "@effect/vitest"
-import { DeviceId, type EntryId } from "../../src/domain/ledger.ts"
+import {
+  DeviceId,
+  EntryKinds,
+  RetractionCauses,
+  type Act,
+  type EntryId,
+} from "../../src/domain/ledger.ts"
 import { foldLedger } from "../../src/features/fold.ts"
 import {
   inForce,
@@ -53,12 +59,12 @@ import { reachableCount, tamperWithAll } from "../support/tamper.ts"
  */
 const ledger = (): ReadonlyArray<TestEntry> => [
   setup("1@A", "lineup"),
-  record("2@A", "1@A", "1@A", "ball", "passed ball"),
+  record("2@A", "1@A", "1@A", "a ball", "passed ball"),
   record("3@B", "2@A", "2@A", "strike"),
-  correct("4@A", "3@B", "2@A", eventsContent("ball", "wild pitch", "foul")),
+  correct("4@A", "3@B", "2@A", eventsContent("a ball", "wild pitch", "a foul")),
   retract("5@A", "4@A", "3@B"),
   correct("6@B", "5@A", "1@A", setupContent("new lineup")),
-  record("7@A", "6@B", "1@A", "foul"),
+  record("7@A", "6@B", "1@A", "a foul"),
   undo("8@A", "7@A", "7@A"),
 ]
 
@@ -165,6 +171,47 @@ describe("a checked ledger and what its reads return", () => {
     const version: { content: unknown } = setupIn(index)
     version.content = "forged lineup"
     expect(readsOf(under)).toEqual(before)
+  })
+
+  it("read the same after the caller changes its own entries", () => {
+    // Backlog "Overruled in T02" (mxpvc4c9-z4wdfu:F1; coordinator ruling
+    // F9): the caller's parents, acts and event lists change after
+    // checkLedger, and the checked ledger's reads stay as they were.
+    const parentsOfSecond: Array<EntryId> = [ref("1@A")]
+    const eventsOfSecond: [string, ...Array<string>] = ["a ball", "passed ball"]
+    const actOfSecond: {
+      _tag: typeof EntryKinds.Record
+      anchor: EntryId
+      events: [string, ...Array<string>]
+    } = { _tag: EntryKinds.Record, anchor: ref("1@A"), events: eventsOfSecond }
+    const second = { id: ref("2@A"), parents: parentsOfSecond, act: actOfSecond }
+    const third: { id: EntryId; parents: Array<EntryId>; act: Act<string, string> } = {
+      id: ref("3@A"),
+      parents: [ref("2@A")],
+      act: { _tag: EntryKinds.Record, anchor: ref("2@A"), events: ["strike"] },
+    }
+    const checked = checkedOf([setup("1@A"), second, third])
+    const readsOfChecked = () =>
+      JSON.stringify({
+        order: gameOrder(checked),
+        inForce: ids.map((id) => inForce(checked, id)),
+        versions: ids.map((id) => versionsOf(checked, id)),
+        game: effectiveGame(checked),
+      })
+    const before = readsOfChecked()
+    parentsOfSecond[0] = ref("3@A")
+    parentsOfSecond.push(ref("1@B"))
+    eventsOfSecond.splice(0, 2, "forged")
+    actOfSecond.anchor = ref("3@A")
+    second.parents = []
+    third.parents.length = 0
+    third.act = {
+      _tag: EntryKinds.Retract,
+      target: ref("2@A"),
+      cause: RetractionCauses.Scorer,
+    }
+    expect(readsOfChecked()).toEqual(before)
+    expect(effectiveGame(checked).events).toHaveLength(3)
   })
 
   it("read the same after every change is tried on all they reach", () => {

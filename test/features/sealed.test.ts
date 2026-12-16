@@ -28,7 +28,7 @@ type IsStructured<A> = [A] extends [StructuredLedger<string, string>]
   ? true
   : false
 
-const checked = checkedOf([setup("1@A"), record("2@A", "1@A", "1@A", "ball")])
+const checked = checkedOf([setup("1@A"), record("2@A", "1@A", "1@A", "a ball")])
 const other = checkedOf([setup("1@B")])
 
 /**
@@ -80,7 +80,7 @@ describe("the opaque ledger types", () => {
   it("keep their state through Object.assign onto a checked ledger", () => {
     const target = checkedOf([
       setup("1@A"),
-      record("2@A", "1@A", "1@A", "ball"),
+      record("2@A", "1@A", "1@A", "a ball"),
     ])
     Object.assign(target, {
       index: indexOf(other),

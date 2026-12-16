@@ -31,7 +31,7 @@ type IsIndex<A> = [A] extends [LedgerIndex<string, string>] ? true : false
 
 const entries: ReadonlyArray<Entry<string, string>> = [
   setup("1@A"),
-  record("2@A", "1@A", "1@A", "ball"),
+  record("2@A", "1@A", "1@A", "a ball"),
 ]
 const checked = checkedOf(entries)
 

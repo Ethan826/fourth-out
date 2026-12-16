@@ -27,9 +27,9 @@ import { shuffled } from "../support/orders.ts"
 
 const ledger = [
   setup("1@A", "lineup"),
-  record("2@A", "1@A", "1@A", "ball", "passed ball"),
+  record("2@A", "1@A", "1@A", "a ball", "passed ball"),
   record("3@B", "2@A", "2@A", "strike"),
-  correct("4@A", "3@B", "2@A", eventsContent("ball", "wild pitch", "foul")),
+  correct("4@A", "3@B", "2@A", eventsContent("a ball", "wild pitch", "a foul")),
   retract("5@A", "4@A", "3@B"),
   correct("6@B", "5@A", "1@A", setupContent("new lineup")),
 ]
@@ -45,9 +45,9 @@ describe("the effective game", () => {
         versions: [ref("1@A"), ref("6@B")],
       },
       events: [
-        { ref: { entry: ref("2@A"), version: ref("4@A"), item: 0 }, event: "ball", versions },
+        { ref: { entry: ref("2@A"), version: ref("4@A"), item: 0 }, event: "a ball", versions },
         { ref: { entry: ref("2@A"), version: ref("4@A"), item: 1 }, event: "wild pitch", versions },
-        { ref: { entry: ref("2@A"), version: ref("4@A"), item: 2 }, event: "foul", versions },
+        { ref: { entry: ref("2@A"), version: ref("4@A"), item: 2 }, event: "a foul", versions },
       ],
       head: ref("6@B"),
       entries: ledger,

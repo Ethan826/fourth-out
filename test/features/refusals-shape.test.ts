@@ -26,7 +26,7 @@ import {
 import { expectRefused } from "../support/refused.ts"
 
 const s1 = setup("1@A")
-const r2 = record("2@A", "1@A", "1@A", "ball")
+const r2 = record("2@A", "1@A", "1@A", "a ball")
 
 describe("one root, and it is the setup", () => {
   it("the empty collection lacks a setup and nothing else", () => {

@@ -25,9 +25,12 @@ declare const process: { cwd: () => string }
  * tree.ts and cycles.ts, and the correction of review mxpiozrv-om4n7v
  * added structure.ts and sealed each stage of the fold, and the
  * correction of review mxpj4fk4-mj5dpp added sealed.ts, copies.ts and the
- * index's read functions.
+ * index's read functions; and T03 added 110 more: the game's events, its
+ * setup, their vocabularies, the game ledger and the card check, and 8
+ * with the correction of review mxq6fkan-how1ag: the branded bounds, the
+ * set of marks and two types.
  */
-const exportsAddedByT02 = 134
+const exportsAddedByT02 = 252
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

@@ -8,7 +8,7 @@ import { gameOf, record, setup, type TestEntry } from "../support/ledger.ts"
 
 const yielded: ReadonlyArray<TestEntry> = [
   setup("1@A"),
-  record("2@A", "1@A", "1@A", "ball"),
+  record("2@A", "1@A", "1@A", "a ball"),
 ]
 
 /** An array holding only the setup whose iterator yields the whole ledger. */
@@ -38,7 +38,7 @@ describe("the fold's reading of its input", () => {
   it("folds what an array's iterator yields, not its indexed elements", () => {
     expect(foldLedger(arrayYieldingMore())).toEqual(foldLedger(yielded))
     expect(gameOf(arrayYieldingMore()).events.map((each) => each.event)).toEqual(
-      ["ball"],
+      ["a ball"],
     )
   })
 

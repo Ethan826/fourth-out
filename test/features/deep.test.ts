@@ -54,7 +54,7 @@ describe("deep ledgers", () => {
     () => {
       const entries = [
         setup("1@A"),
-        record("2@A", "1@A", "1@A", "ball"),
+        record("2@A", "1@A", "1@A", "a ball"),
         ...chain(3, depth, (counter) =>
           retract(onA(counter), onA(counter - 1), onA(counter - 1)),
         ),
@@ -62,7 +62,7 @@ describe("deep ledgers", () => {
       const game = gameOf(entries)
       // The newest retraction is in force; each one below it flips, and
       // an even number of them stands above the first, which is out.
-      expect(game.events.map((each) => each.event)).toEqual(["ball"])
+      expect(game.events.map((each) => each.event)).toEqual(["a ball"])
       expect(game.head).toEqual(ref(onA(depth + 2)))
       const odd = gameOf(entries.slice(0, -1))
       expect(odd.events).toEqual([])
@@ -75,7 +75,7 @@ describe("deep ledgers", () => {
     () => {
       const entries = [
         setup("1@A"),
-        record("2@A", "1@A", "1@A", "ball"),
+        record("2@A", "1@A", "1@A", "a ball"),
         ...chain(3, depth, (counter) =>
           correct(
             onA(counter),
