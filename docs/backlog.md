@@ -73,6 +73,26 @@ fourth-out as its first user. Its `docs/handoff.md` says how it starts.
 fourth-out takes it through `docs/dependency-intake.md` when the Format
 tranche comes.
 
+Before drafting that tranche's task, use the lessons tarlatan's
+coordinator sent on 2026-12-15 from heald, where ten extra rounds went
+into one input boundary:
+
+- State the boundary as a property: every line that is not a well-formed
+  event line is refused, with its raw text kept, through one entry point
+  that every reader calls.
+- Write the must-reject list by layer before any code, with near misses
+  that must pass, and make each a test. Build it with the skill
+  `adversarial-procedure-review`. Start from three layers:
+  - raw text: encoding; byte-order mark; line endings; extra fields at
+    the end; empty lines;
+  - shape: field count; record kind; count syntax; pitch syntax; the
+    modifier grammar;
+  - meaning against the game state: a runner who is not on base; more
+    than three outs; a batter out of order; an inning or side that does
+    not match.
+- At a third finding with one cause, decide whether the class is
+  bounded. Sweep it in one round if it is; narrow the claim if it is not.
+
 ### Baseline check under `sh`
 
 Reported by the heald session through the Skills session (2026-12-13):
@@ -84,8 +104,8 @@ session T01 closes, then runs `bun run verify` and the sandbox probe
 CI stays as ruled on 2026-12-03: no baseline step for now.
 
 Done on 2026-12-14, after T01 closed: the script runs under `bash`, and
-`bun run verify` passes. The probe of the editing profile is still to
-run; it can share the probe for the tarlatan upgrade. Skills v2.2.0
+`bun run verify` passes. The sandbox probe on tarlatan v0.3.12 passed
+with it on 2026-12-15. Skills v2.2.0
 (tag `v2.2.0`, commit `dcef495`) adds the same advice to the
 agent-baseline skill; fourth-out vendors `e02757f`, so taking v2.2.0 is
 a re-vendoring step with its own intake record and the owner's OK.
@@ -138,43 +158,49 @@ operational transformation (Ellis and Gibbs, 1989).
 
 ## Next
 
-1. Design the core event model: the history, the normalized play record
-   (`docs/prior-art.md`, Chadwick items 1 to 3), pitches and between-pitch
-   events, and the replay function. Start with the design-brainstorming
-   skill; the owner approves the design before code.
+1. Build the core from the approved design
+   (`docs/plans/2026-12-13-event-model-design.md`), inside out, one
+   tarlatan task at a time. The owner approves each task.
 
-## Overruled in T01, for the implementation tranches
+## Overruled in T01b, for the implementation tranches
 
-Findings overruled in session `mxmaxmzf-ebyy93` under the review-round
-practice above, kept verbatim for the implementation tranches. For N1
-the coordinator proposes: outcomes the importer must work out to order
-a third-out play are stored as stated facts marked as coming from
-import, so a later correction that contradicts them is flagged under
-ruling 10.
+T01's findings N1 to N4 and T01b's finding `mxpd5eex-3xu6ln:R1` were
+fixed in T01b. These two, from the last review of session
+`mxpb2epx-ucvotd`, are open and kept verbatim.
 
-#### mxmf0wzm-frww07:N1 (minor)
+#### mxpdunoh-at8wpi:N1 (minor)
 
-File: `docs/plans/2026-12-13-event-model-design.md`
+Claim F6's fixed cases list the section 13.9 plays export can write as 'P, Q, F, F2, F0, M1, M2, M1c, M2c, Mc, McF and T0', but section 11.5 now lists the new play R as writable too, and the 11.2 row says R imports as F0 does. Add R to F6's list so the claim tests what 11.5 promises.
 
-Section 8.11 contradicts itself and section 7.7. normalizePlay writes every out and crossing of a third-out play with a crossing, 'including one the line left to a default, such as the batter's out at first on a 63', yet the same section ends 'The import never writes a default (ruling R13)', and section 7.7 says 'A default is never stored.' The handoff asks the owner to confirm this reading of ruling R13, but section 16 does not record that question. Either state in 7.7 and 8.11 that the outcomes section 7.6 requires an order on become stated outcomes when imported (and say how a later upstream correction is then handled), or add the question to section 16 with options and a recommendation.
+#### mxpdunoh-at8wpi:N2 (minor)
 
-#### mxmf0wzm-frww07:N2 (minor)
+Section 7.8, in the paragraph that explains the transition table, still says a DH who moves to a fielding position 'leaves when the run ends only if another substitution of the run also takes that slot, as when the pitcher ... is put into it'. The F1 fix added that a displaced player who keeps a position does not leave and fails the lineup checks at the next pitch or play. The leave rule ('no fielding position and no batting slot') agrees with the new sentence, so the older example contradicts both, and under rule 5.11(a) the pitcher batting in the DH's slot while the DH stays in the field is not a legal move anyway. Reword the older example to say what really happens: he stays in the game and the lineup check refuses it.
 
-File: `docs/plans/2026-12-13-event-model-design.md`
+## Checks for the first code tranches
 
-Section 8.2 sketches start as (setup: GameSetup) => Result<GameState, IllegalLineup>, but section 8.6 now gives IllegalLineup the fields setup and version, both entry identifiers that a bare GameSetup does not hold. Either pass the setup's EntryId and version to start, or have start return a reason that replay wraps with the identifiers, and say which. The design also never says what stateAt (section 10) returns when replay is setupRefused.
+From the coordinator's reading of the 2026 Official Baseball Rules on
+2026-12-15, after T01b's last review:
 
-#### mxmf0wzm-frww07:N3 (minor)
+- Rule 5.11(a)(10) lets the game pitcher pinch-hit or pinch-run only for
+  the DH. The design's table ends the DH role when a pitcher pinch-hits
+  and does not say for whom he may. Test it.
+- Under rule 5.11(b), a starting pitcher who is also the DH can no longer
+  pitch once he is replaced as pitcher. The design does not state this.
+  Test it.
 
-File: `docs/plans/2026-12-13-event-model-design.md`
+Papers: the bibliographic details of Lamport 1978, Roh et al. 2011,
+Attiya et al. 2016, Tarjan 1972, Myers 1986 and Weiss et al. 2010 match
+Crossref. Not checked: Helland at CIDR 2015, Parker et al. 1983, INRIA
+report RR-7506, the Haskell 2010 report, and the content of every paper.
+Roh et al. matters most, since the order of sibling inserts follows it.
+That order has no effect while one device writes at a time.
 
-Section 9 puts some values in more than one closed vocabulary. ExportRecordKinds repeats substitution and comment from GameEventKinds, and PitchSequenceItemKinds repeats pitch and pickoffThrow from GameEventKinds. This goes against claim V1 ('No vocabulary value is written twice') and the AGENTS.md rule that a vocabulary's strings appear only in its own object. The previous step saw it and left no written record. Rename the values so they are distinct, or record the overlap and how the vocabulary lint will treat it.
-
-#### mxmf0wzm-frww07:N4 (minor)
-
-File: `docs/plans/2026-12-13-event-model-design.md`
-
-Section 8.11's DecodedRecord uses PlayerId for the radj runner, but no Domain module in section 10 defines or exports a player identifier type, and section 7.8 describes the player only as 'player identifier and name'. Name the type and the Domain module that exports it, so the radj check's stated-versus-derived comparison has a defined type.
+Export: the method T01b took out of the design is saved outside the
+repository in
+`~/Desktop/fourth-out-checks/runs/T01b/export-method-11.4-11.5.md`, as a
+starting point for the export tranche. That tranche also changes section
+11.5's fourth promise: an export that leaves out only the call of a game
+is complete (owner, 2026-12-15).
 
 ## Follow-ups from the bootstrap (2026-12-03)
 

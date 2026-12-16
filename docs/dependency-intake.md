@@ -109,7 +109,9 @@ which is also tarlatan's toolchain.
   unchanged. Two of them change how the coordinator works: 0.3.11
   accepts a findings file only in the draft's shape, with any notes in
   one `## Owner's notes` section, and 0.3.12 adds `tl account`, run
-  before each push. The probe has not yet run on v0.3.12.
+  before each push. The probe passed on
+  v0.3.12 on 2026-12-15 ($0.17), with the baseline check running under
+  `bash`.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the
   change here.

@@ -10,8 +10,9 @@ statement of what to build. When this file and `vision.md` disagree about
 what is being built, `vision.md` wins. When they disagree about how, this
 file wins.
 
-Status (2026-12-03): bootstrap and tarlatan onboarding done; `src/` is
-empty. The next work is the design of the core event model.
+Status (2026-12-15): the core event model is designed and approved
+(`docs/plans/2026-12-13-event-model-design.md`); `src/` is empty. The next
+work is the first code tranche.
 
 ## Commands
 

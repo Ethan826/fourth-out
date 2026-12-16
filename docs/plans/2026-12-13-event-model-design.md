@@ -1,9 +1,12 @@
 # The core event model: design
 
-Status: draft for the owner's approval, written 2026-12-13 under task T01
-(`docs/plans/2026-12-13-event-model-design-task.md`). No code exists yet.
-The owner approves this design before any implementation tranche is
-written.
+Status: approved by the owner on 2026-12-15, with the answers recorded at
+the start of section 16. Written under tasks T01 and T01b
+(`docs/plans/2026-12-13-event-model-design-task.md` and
+`docs/plans/2026-12-13-event-model-design-T01b-task.md`). No code exists
+yet. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
+"Checks for the first code tranches"; where code and tests show this
+document wrong, fix both.
 
 How to read the citations:
 
@@ -1562,7 +1565,7 @@ check is the one that holds.
   is ahead. It also ends as soon as the home team takes the lead in the
   bottom of the ninth or a later inning; runs after the winning run do
   not count, except that every runner scores on a home run out of the
-  park (OBR rule 7.01(a); the walk-off rule's own number, 7.01(g), is
+  park (OBR rule 7.01(a); the walk-off rule's own number, 7.01(e)(3), is
   not in ruling R17). An event after the end is `EventAfterGameEnded`.
 - Each half-inning from the tenth on starts with a runner on second:
   the player in the batting order just before the half's leadoff batter,
@@ -3293,7 +3296,7 @@ lines (`radj,<player>,2` [RN: Other records]), which import checks
 against the derived runner (section 8.11).
 The home run ends the game: the home team took the lead in an extra
 half-inning, and on a home run all runners score (the walk-off rule,
-OBR 7.01(g); not in ruling R17). The pinch runner's `home` is a default
+OBR 7.01(e)(3); not in ruling R17). The pinch runner's `home` is a default
 award of section 7.7, since `61@A` states no runner outcome. Any event
 after `61@A` is `EventAfterGameEnded`.
 
@@ -3818,6 +3821,21 @@ is. Each tranche's plan turns these into tests:
   whose kind is determined and one whose kind is open.
 
 ## 16. Open questions for the owner
+
+The owner answered these on 2026-12-15:
+
+- Questions 1, 3 and 4: as recommended.
+- Question 2: waits for the merge design.
+- Question 5: the design's reading stands.
+- Question 6: (a). Every batter play keeps the batter it was entered
+  with, the guided pad's included.
+- Question 7: (c), if the `cwevent` check shows that Retrosheet's tools do
+  not count such a run; otherwise (a).
+- Called games: an export that leaves out only the call is complete, and
+  it lists the call in `leftOut`. Section 11.5's fourth promise says
+  otherwise today; the export tranche changes it.
+
+The questions as they were asked:
 
 1. What does the scorer do after a fork? The core reports `Fork` and
    never picks a side (ruling 5), and no act can be added to a forked
