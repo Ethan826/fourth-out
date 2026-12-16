@@ -194,6 +194,14 @@ tests with the five-second limit time out with six.
 From the coordinator's reading of the 2026 Official Baseball Rules on
 2026-12-15, after T01b's last review:
 
+- Rule 5.05(a)(2) lets a batter run on an uncaught third strike only when
+  first base is empty or two are out. The design accepts a stated
+  `reached(first)` on any strikeout. Decide whether the step refuses it.
+- Rule 6.02(a) makes the balk's one base a minimum, with any base beyond
+  it scored as an advance on an error (owner, 2026-12-16), and rule 5.04(a)(3)
+  decides who leads off. The design has an exact award and cites
+  5.04(a)(2). T04 builds the rules as they are; correct the design when
+  it lands.
 - Rule 5.11(a)(10) lets the game pitcher pinch-hit or pinch-run only for
   the DH. The design's table ends the DH role when a pitcher pinch-hits
   and does not say for whom he may. Test it.
