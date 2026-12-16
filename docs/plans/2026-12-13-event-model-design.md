@@ -38,6 +38,9 @@ version of entry `8@A` that is in force. Player names stand for
 Retrosheet player identifiers. Identifiers such as `murre001` in example
 Retrosheet lines are illustrative and unverified.
 
+When this design and the Official Baseball Rules disagree, the rules win
+(owner, 2026-12-16).
+
 ## 1. Intent
 
 `vision.md` asks for a scorekeeper that is as quick as a paper scorecard
@@ -931,7 +934,8 @@ The step's rules:
   must be 1 to n with no repeat. A missing value is
   `PlayOrderMissing { origins }`; a repeat, a gap, or an `order` on a
   `reached` outcome is `PlayOrderInvalid { origins }`. On any other
-  play `order` may be given or left out (ruling TR7). When given, it is
+  play `order` may be given or left out (ruling TR7), for all its outs
+  and crossings or for none. When given, it is
   kept for display and later credit, with the same validity check, and
   no run depends on it.
 - The third out is the out whose place among the play's outs, added to
@@ -948,8 +952,8 @@ The step's rules:
   (sections 8.2 and 8.7). Section 13.9 shows M1 and M2 with the
   crossing removed.
 - Its kind is derived, a value of `ThirdOutKinds` (section 9):
-  - `batterBeforeFirst`: the batter's own out on a strikeout, or at
-    first with `forceRemovedAtOut` false. The batter's out at first
+  - `batterBeforeFirst`: the batter's own out at first with
+    `forceRemovedAtOut` false, on a strikeout too. The batter's out at first
     after he touched it is `timePlay`, and so is his out at a base beyond
     first, which he could reach only by touching first;
   - `force`: a runner who was forced at the moment of the out, put out
@@ -969,12 +973,12 @@ The step's rules:
   It never counts when the third out is `force` or `batterBeforeFirst`.
   On a play with no third out, every `home` counts.
 - A play's `forceOut` mark (Retrosheet `FO`) with no out derived as a
-  force is `MarkInconsistentWithOuts`. On a third-out play whose third
+  force is `MarkInconsistentWithOuts`. With no order stated, that means
+  that no order of the outs makes any of them a force. On a third-out play whose third
   out's kind is open, the step does not check the mark (ruling TR7).
 - `forceRemovedAtOut` set on an outcome that is not an `out`, on a
-  runner who was not forced at the start of the play, on the batter's
-  out anywhere but at first, or on the batter's out on a strikeout, is
-  `ForceRemovedInvalid { origin }`. The step checks it on every play,
+  runner who was not forced at the start of the play, or on the batter's
+  out anywhere but at first, is `ForceRemovedInvalid { origin }`. The step checks it on every play,
   third out or not.
 
 Section 13.9 traces five sets of plays: a tag play with the crossing before or
@@ -1019,6 +1023,13 @@ may say:
   awarded }`. A ground-rule double gives each runner two bases from the
   base he held when the pitch was made (OBR rule 5.06(b)(4)(F); not in
   ruling R17), so a runner from first goes to third and no further.
+  When the play has the `interference` or `obstruction` mark, the umpire
+  placed the runners (OBR rules 6.01(e) and 6.01(h)), so any stated
+  outcome stands and the award is only the default (owner, 2026-12-16).
+  In real files 18 of 5,229 ground-rule doubles sent a runner beyond the
+  award, and all 18 are marked as fan interference. With an in-play pitch
+  recorded, a ground-rule double counts from the base the runner held at
+  that pitch, whatever runner play was recorded after it.
 - A live-ball award is a minimum. On a walk and a pitched intentional
   walk the ball stays in play, and a runner may go beyond his award at
   his own risk (OBR rule 5.05(b)(1) and its comment; not in ruling
@@ -1390,7 +1401,7 @@ Every field is derived by replay. None is stored in the ledger.
 | `bases` | for each base: empty, or a runner. A runner has the player; the `EventRef` of the event on which he reached, or `placed` for the extra-inning runner; the pitcher and the catcher in the game at that moment (Chadwick item 3; ruling 7); and any responsibility override |
 | `lineups` | for each team: batting slots, fielders by position (each a player or `vacant`), the DH status (`notUsed`, `active`, `ended`), the rule 5.11(b) player while he holds both roles, the players displaced in the team's open run of substitutions, the players who have left, and the slot each player has held in this game, for rule 5.10(a) (section 7.8) |
 | `due` | for each team, the batting slot due next |
-| `plateAppearance` | the open plate appearance: batter, its first event's `EventRef`, its count (section 8.3), its pending result (section 8.3), each pitcher who pitched in it with the count when he entered, each batter who batted in it with the count when he entered |
+| `plateAppearance` | the open plate appearance: batter, its first event's `EventRef`, its count (section 8.3), its pending result (section 8.3), whether a pitch was recorded, whether the last event was a pitch, who was on each base at the last pitch, whether the batter may run on the third strike, each pitcher who pitched in it with the count when he entered, each batter who batted in it with the count when he entered |
 | `status` | in progress, or ended with the reason (regulation, walk-off, called) |
 
 The expected batter is the player in the batting team's `due` slot. The
@@ -1561,6 +1572,23 @@ What the count and the pending result allow:
   result `open`, so none of the checks above refuse it. This matches a
   Retrosheet line with an empty pitches field and `??` [RN: `play`].
 
+The uncaught third strike (owner, 2026-12-16: the rules win over this
+design). Under OBR rule 5.05(a)(2) the batter becomes a runner when a
+third strike is not caught and first base is empty or two are out. On a
+strikeout he became one when his stated outcome is safe, home, an out
+beyond first, or an out at first with `forceRemovedAtOut`; his out is
+then classed as on any other result. If he could not, the play is
+`BatterMayNotRun`.
+
+- It is judged by first base and the outs when the third strike was
+  thrown. That pitch is the one that made a known third strike, or the
+  last one recorded if it adds a strike and leaves the count unknown. With
+  no such pitch, the state before the play decides.
+- He never runs on a foul bunt, a foul tip or an automatic strike.
+
+In 26,727 real games the batter ran on 1,718 strikeouts, and the rule
+allowed every one.
+
 The raw editor's check of an absent count field (section 8.8, case (a))
 reads the same rule before commit, as an early warning. The step's
 check is the one that holds: it runs on every replay, so it also
@@ -1569,7 +1597,10 @@ catches a guided-pad entry and a later correction.
 ### 8.4 Plate appearances
 
 A plate appearance opens when a batter comes due and closes when the
-batter play ends it. Runner plays, pickoff throws, substitutions,
+batter play ends it. A foul-fly error does not end it: the batter stays
+at the plate with his count and his slot due, as he did on all 457 of
+them in 26,727 real games (owner, 2026-12-16). It gives the batter no
+outcome, and runners stay unless stated. Runner plays, pickoff throws, substitutions,
 comments and observed counts inside it belong to it. The scorecard
 groups events by the plate appearance's first `EventRef`, which is how
 the passed ball and the walk of box 4 land in one box (section 13.1).
@@ -1652,10 +1683,13 @@ refuses the setup and reports its identifiers instead.
 | `RunnerNotOnBase` | `origin` | an outcome for an empty base, stated or given by a part of the play, or a responsibility override on one |
 | `ConflictingRunnerParts` | `origin` | two parts of a play give defaults to one runner, and the play states no outcome for him (section 7.7) |
 | `RunnersOnOneBase` | `base`, `origins` | two runners end on one base |
-| `RunnerPassed` | `origin`, `passed` | a runner ends ahead of the runner who was ahead of him |
+| `RunnerPassed` | `origin`, `passed` | a runner ends ahead of the runner who was ahead of him, or crosses the plate, by the stated orders, before a runner ahead of him who also crosses (OBR rule 5.09(b)(9)) |
+| `BatterMayNotRun` | none | a strikeout whose batter became a runner when rule 5.05(a)(2) did not let him (section 8.3) |
+| `BatterStillAtBat` | none | a stated outcome for the batter on a foul-fly error (section 8.4) |
+| `BalkAlongsideBatterPlay` | none | a balk in `alongside`: under OBR rule 6.02(a) either the balk is enforced and there is no batter play, or play goes on without regard to it |
 | `TooManyOuts` | `outs` | the play's outs take the half past three; `outs` is the total they would reach |
 | `OutcomeConflictsWithAward` | `origin`, `stated`, `awarded` | a stated outcome that differs from a dead-ball award other than by an allowed out, or that falls short of a live-ball award (section 7.7) |
-| `MarkInconsistentWithOuts` | `mark`, `outs` | `DP` with fewer than two outs on the play, `TP` with fewer than three (Chadwick item 6); `FO` with no out derived as a force (section 7.6) |
+| `MarkInconsistentWithOuts` | `mark`, `outs` | `DP`, `GDP` or `LDP` with fewer than two outs on the play, `TP` with fewer than three (Chadwick item 6); `FO` with no out derived as a force in the stated order or, with no order, in any order of the outs (section 7.6) |
 | `PlayOrderMissing` | `origins` | a third-out play with a crossing, and an out or crossing without `order` (section 7.6) |
 | `PlayOrderInvalid` | `origins` | a repeated or skipped `order`, or one on a `reached` outcome (section 7.6) |
 | `ForceRemovedInvalid` | `origin` | `forceRemovedAtOut` on an outcome that is not an out, on a runner not forced at the start of the play, or on the batter's out other than at first or on a strikeout (section 7.6) |
@@ -2356,7 +2390,10 @@ parameters for the setup and the event, and split `fold.ts` by
 responsibility; `src/features/fold.ts` is still the one entry point.
 
 T04 split the step by responsibility; `src/features/step.ts` is still its
-one entry point, and the order of its checks is written there. The
+one entry point, and the order of its checks is written there. T05 added
+`forces.ts`, `play-order.ts`, `third-out.ts`, `out-checks.ts`,
+`batter-awards.ts`, `batter-checks.ts`, `third-strike.ts` and
+`start.ts` beside it. The
 types of section 8.2 are in `src/domain/resolution.ts` and
 `src/domain/state.ts`, and the defaults and awards are in
 `src/features/resolve.ts`, `runner-claims.ts` and `awards.ts`.
@@ -3540,7 +3577,7 @@ is section 11.2's unverified row, so no Retrosheet text is given here.
 | O | `6@A#1` tag at second after the touch, run first | B1 | 0 | - - - | 1-0 | timePlay, order 2 | |
 | R | `6@A#0` in play | T1 | 2 | D3 - D1 | 0-0 | | |
 | R | `6@A#1` touch, retreat, second tagged, run first | B1 | 0 | - - - | 0-0 | force, order 2 | |
-| P0 | `6@A#1` single, no order | | | | | | refused: `PlayOrderMissing { event: 6@A#1, origins: [third, first] }` |
+| P0 | `6@A#1` single, no order | | | | | | refused: `PlayOrderMissing { event: 6@A#1, origins: [first, third] }` |
 | M1 | `5@A#0` in play | T1 | 1 | D3 - D1 | 0-0 | | |
 | M1 | `5@A#1` double play, batter first | B1 | 0 | - - - | 1-0 | timePlay, order 3 | |
 | M2 | `5@A#0` in play | T1 | 1 | D3 - D1 | 0-0 | | |
@@ -3744,9 +3781,9 @@ and a second generator that breaks them on purpose.
 | R3 | Replay stops at the first refused event and gives its reference. | Section 13.4 as a test: `refused` at `8@A#1`, then `afterError { refused: 8@A#1 }` on each later row. Property P8: put an impossible event at a random place and expect the same shape. | Replay that skipped `8@A#1` would show state for `9@A#0`. Replay that applied half the passed ball would show Dwyer on second. After an insert-before ahead of the refused event, the flag still gives `8@A#1`. |
 | R4 | `step` is total and never applies part of an event. | Property P9: for generated states and events, `step` returns an `Applied` (the next state, with a resolution exactly for a play) or an inconsistency and never throws. For generated multi-runner plays whose last outcome alone is impossible, it returns the inconsistency. | A step that moved runners one at a time (the trailing runner first) and stopped at the bad one would return a state with Dwyer on second in section 13.4. |
 | R5 | Each inconsistency of section 8.6 fires on its own case with the event's reference. | One unit test per row of section 8.6. | `RunnerNotOnBase` reused for `RunnersOnOneBase` fails. |
-| R6 | One destination per runner, with `order` on a third-out play that has a crossing, is enough for state, and the crossing is recorded apart from whether the run counts. | Section 13.9 as a test, every row with the third out's derived kind, read from the `resolution` of the play's `applied` row (section 8.7). P gives 1-0 and Q gives 0-0 with the same destinations. F and F2 give 0-0, and the crossing stays in the record. M1 gives 1-0 and M2 gives 0-0 with the same destinations and marks. F0 gives 0-0 and O gives 1-0, and the two differ only in `forceRemovedAtOut`. O and R side by side (review `mxpda0mu-hvx9st`, F2): R gives 0-0 with `force`, O 1-0 with `timePlay`, and they differ only in `forceRemovedAtOut`, though in both the runner touched second. T0 gives 0-0 with `batterBeforeFirst` and T1 gives 1-0 with `timePlay`, and they too differ only in `forceRemovedAtOut`, here on the batter's outcome. P0 is `PlayOrderMissing`. With the crossing removed (ruling TR7), M1c gives `timePlay` and M2c `batterBeforeFirst`, both 0-0. Mc and McF are applied with no kind reported, 0-0. McF's `forceOut` mark draws no `MarkInconsistentWithOuts`. M1 and M2 with their orders removed are `PlayOrderMissing`. A unit test per case of `ForceRemovedInvalid` (the flag on F0's `home` outcome; on the out at home of a runner from third with only first and third occupied, who is not forced; on the batter's out at second; and on the batter's out on a strikeout). T0, T1, O and R round-trip through the handoff, T1 with `~forceRemoved=BX1`, O with `~forceRemoved=1X2`, and R with no `~forceRemoved=`. Property P14: for generated third-out plays, a swap of the orders of a crossing and a non-force third out flips whether that run counts. The same swap never changes the result when the third out is a force or the batter before first. Take a generated third-out play whose third out is a forced runner's out at or before his forced base, with a crossing ordered before it. Then `forceRemovedAtOut` on that runner turns the third out's kind from `force` to `timePlay`. The run counts once the flag is set. The same holds for a third out that is the batter's out at first: the flag turns `batterBeforeFirst` into `timePlay`. Destinations and orders stay as they were. The generator always includes the pairs F0 with O, O with R, and T0 with T1. | A record with destinations only cannot tell P from Q or M1 from M2. A record with destinations and order cannot tell F0 from O, or T0 from T1. A field that recorded the touch, as the previous draft's `touchedForcedBase` did, is true on both O and R and scores R 1-0, a run rule 5.09(b)(6) denies. A touch field valid only for runners on base, as in an earlier draft, cannot record T1 at all, and the step then scores 0-0 for a run that counts. A record that stored "the run counts" could not express F's crossing, and a play-wide force mark would classify M1's third out as a force. A step that required `order` on every third-out play refuses Mc, which ruling TR7 allows; one that guessed a kind for Mc (say, from the order the outcomes are listed in) would check McF's mark against a guess. |
+| R6 | One destination per runner, with `order` on a third-out play that has a crossing, is enough for state, and the crossing is recorded apart from whether the run counts. | Section 13.9 as a test, every row with the third out's derived kind, read from the `resolution` of the play's `applied` row (section 8.7). P gives 1-0 and Q gives 0-0 with the same destinations. F and F2 give 0-0, and the crossing stays in the record. M1 gives 1-0 and M2 gives 0-0 with the same destinations and marks. F0 gives 0-0 and O gives 1-0, and the two differ only in `forceRemovedAtOut`. O and R side by side (review `mxpda0mu-hvx9st`, F2): R gives 0-0 with `force`, O 1-0 with `timePlay`, and they differ only in `forceRemovedAtOut`, though in both the runner touched second. T0 gives 0-0 with `batterBeforeFirst` and T1 gives 1-0 with `timePlay`, and they too differ only in `forceRemovedAtOut`, here on the batter's outcome. P0 is `PlayOrderMissing`. With the crossing removed (ruling TR7), M1c gives `timePlay` and M2c `batterBeforeFirst`, both 0-0. Mc and McF are applied with no kind reported, 0-0. McF's `forceOut` mark draws no `MarkInconsistentWithOuts`. M1 and M2 with their orders removed are `PlayOrderMissing`. A unit test per case of `ForceRemovedInvalid` (the flag on F0's `home` outcome; on the out at home of a runner from third with only first and third occupied, who is not forced; on the batter's out at second). T0, T1, O and R round-trip through the handoff, T1 with `~forceRemoved=BX1`, O with `~forceRemoved=1X2`, and R with no `~forceRemoved=`. Property P14: for generated third-out plays, a swap of the orders of a crossing and a non-force third out flips whether that run counts. The same swap never changes the result when the third out is a force or the batter before first. Take a generated third-out play whose third out is a forced runner's out at or before his forced base, with a crossing ordered before it. Then `forceRemovedAtOut` on that runner turns the third out's kind from `force` to `timePlay`. The run counts once the flag is set. The same holds for a third out that is the batter's out at first: the flag turns `batterBeforeFirst` into `timePlay`. Destinations and orders stay as they were. The generator always includes the pairs F0 with O, O with R, and T0 with T1. | A record with destinations only cannot tell P from Q or M1 from M2. A record with destinations and order cannot tell F0 from O, or T0 from T1. A field that recorded the touch, as the previous draft's `touchedForcedBase` did, is true on both O and R and scores R 1-0, a run rule 5.09(b)(6) denies. A touch field valid only for runners on base, as in an earlier draft, cannot record T1 at all, and the step then scores 0-0 for a run that counts. A record that stored "the run counts" could not express F's crossing, and a play-wide force mark would classify M1's third out as a force. A step that required `order` on every third-out play refuses Mc, which ruling TR7 allows; one that guessed a kind for Mc (say, from the order the outcomes are listed in) would check McF's mark against a guess. |
 | R7 | Defaults are recomputed; stated outcomes are not. An outcome is stated when the play lists it or gives it an `order`, whoever wrote the play. The step checks every stated outcome the same way (ruling TR4). | The first two cases of section 13.4 as tests. Section 13.4's fourth case as a test (acceptance check TR3(b)): the imported ledger replays with every row applied and the run counted; after `7@A`, the walk at `4@A#0` is applied with D1 staying on third, and `6@A#0` is `refused` with `RunnerNotOnBase { event: 6@A#0, origin: second }`. A schema inspection test finds no field on `RunnerOutcome`, `BatterPlay` or `Entry` that records who stated an outcome. A handoff round trip of a `63` play whose order includes the batter's out restores that outcome as stated, with its `order` (section 11.3). | A design that stored defaults would keep the walk's resolved play unchanged after the passed ball is removed. In the fourth case it would refuse the walk at `4@A#0` instead of the play at `6@A#0`. A design whose handoff wrote only the Retrosheet text of the `63` play would decode the batter's out as a default and lose its `order`. |
-| R8 | Each half-inning that has ended balances. | Property P10: a half-inning has ended when it reaches three outs, when the game ends in it on the winning run (section 8.5), or when an accepted `gameCalled` ends the game in it. All three are checked; a half still open at the end of the replay is not. Every batter who completed a plate appearance in the half, plus the placed runner if there is one, ends in exactly one terminal category: scored a run that counts, put out, left on base at the end of the half, or crossed the plate on a play where the crossing did not count (section 7.6, and runs after the winning run, section 8.5). Left on base means on a base in the state just before the half's last event, and not put out or crossing on that event; for a third out that is the runners the third out strands, for a winning run or a call it is the runners on base when the game ends. So the completed plate appearances plus the placed runners equal the sum of the four categories. A plate appearance that ended with no result (section 8.4) is not a completed one, since that batter comes to the plate again. A pinch runner takes over his predecessor's place and adds none. The idea of the check is the box-score proof of OBR rule 9.03(c) (not in ruling R17); the four categories are this design's own, and the half-inning form is adapted from it. Fixed cases: section 13.2 (3 completed = 0 runs + 3 put out + 0 left + 0 crossed) and section 13.9's play Q (5 completed: D1 to D5 = 0 runs + 3 put out, D2, D4 and D3, + 1 left, D5 + 1 crossed, D1). Two ended halves with no third out. The called top of the sixth of section 13.8's prefix A has no completed plate appearance: 0 = 0. An illustrative walk-off, bottom of the ninth tied 1-1, no one out: H1 walks, H2 singles (H1 to second), H3 singles and H1 scores the winning run, with H2 to second and H3 on first. 3 completed = 1 run + 0 put out + 2 left (H2 and H3) + 0 crossed. The same with H2 also stated `home` on H3's single gives 3 = 1 + 0 + 1 + 1, since the crossing after the winning run does not count. | A step that lost a runner on a multi-runner play breaks the balance. A balance that counted left on base only at a third out gives 3 against 1 on the walk-off. A balance over every batter who came to the plate gives 4 against 3 in section 13.2. A balance with no category for a crossing that did not count gives 5 against 4 on play Q. |
+| R8 | Each half-inning that has ended balances. | Property P10: a half-inning has ended when it reaches three outs, when the game ends in it on the winning run (section 8.5), or when an accepted `gameCalled` ends the game in it. All three are checked; a half still open at the end of the replay is not. Every batter who completed a plate appearance in the half, plus the placed runner if there is one, ends in exactly one terminal category: scored a run that counts, put out, left on base at the end of the half, or crossed the plate on a play where the crossing did not count (section 7.6, and runs after the winning run, section 8.5). Left on base means safe on a base among the resolved outcomes of the half's last event, or on a base before it if that event is not a play; for a third out that is the runners the third out strands, for a winning run or a call it is the runners on base when the game ends. So the completed plate appearances plus the placed runners equal the sum of the four categories. A plate appearance that ended with no result (section 8.4) is not a completed one, since that batter comes to the plate again. A pinch runner takes over his predecessor's place and adds none. The idea of the check is the box-score proof of OBR rule 9.03(c) (not in ruling R17); the four categories are this design's own, and the half-inning form is adapted from it. Fixed cases: section 13.2 (3 completed = 0 runs + 3 put out + 0 left + 0 crossed) and section 13.9's play Q (5 completed: D1 to D5 = 0 runs + 3 put out, D2, D4 and D3, + 1 left, D5 + 1 crossed, D1). Two ended halves with no third out. The called top of the sixth of section 13.8's prefix A has no completed plate appearance: 0 = 0. An illustrative walk-off, bottom of the ninth tied 1-1, no one out: H1 walks, H2 singles (H1 to second), H3 singles and H1 scores the winning run, with H2 to second and H3 on first. 3 completed = 1 run + 0 put out + 2 left (H2 and H3) + 0 crossed. The same with H2 also stated `home` on H3's single gives 3 = 1 + 0 + 1 + 1, since the crossing after the winning run does not count. | A step that lost a runner on a multi-runner play breaks the balance. A balance that counted left on base only at a third out gives 3 against 1 on the walk-off. A balance over every batter who came to the plate gives 4 against 3 in section 13.2. A balance with no category for a crossing that did not count gives 5 against 4 on play Q. |
 | R9 | Awarded advances replay with occupied bases, an unstated runner on a play with no award stays, a dead-ball award is exact, and a live-ball award is a minimum. | Every row of the table in section 7.7 as a test, which asserts the resolved play and the runs, or the refusal with every field. `DGR.1-H` and `HP.1-3` are `OutcomeConflictsWithAward`; `DGR.1-3` and `W.1-3` are applied. Section 13.8's prefix C asserts the home run's award inside a full replay. | A default table with only batter defaults leaves the runner on first after `HR` and scores 1, not 2; a `DGR` with no batter default refuses or leaves the batter at the plate; a default of "every runner advances as far as the batter" scores the runner from first on `S8` instead of refusing it. A rule where a stated outcome always wins, as in the previous draft, accepts `DGR.1-H` and scores 1, a run the ground rule forbids. A rule that treated every award as exact refuses `W.1-3`, where the runner went beyond his award on a live ball. |
 | R10 | Lineups follow OBR rules 5.10(a), 5.11(a) and 5.11(b). | Section 7.8's double switch beside its swap. The double switch's run is applied. At Detroit's next pitch P1 and L1 have left, with P2 in slot 5 and L2 in slot 9, and the pitch is applied. The swap's first substitution is refused with `BattingSlotChanged { team: visitingTeam, player: S, held: 1, named: 2 }`. The same pair in the other order is refused at T's substitution. A further case: the rule 5.11(b) player, replaced as DH and still pitching, given a batting slot by a substitution, is `BattingSlotChanged` with the DH slot as `held`. One accepted `start` test for each kind of lineup in section 7.8: no DH, a separate DH, and the starting pitcher as DH. One refused test for each `IllegalLineupReasons` value, with its team and reason. One step test for each DH transition in section 7.8, which asserts the DH status and the batting slots after it. The two examples at the end of section 7.8 as sequences: in the second, the move of D7 to the mound is applied with status `ended`. After it D7 is in slot 7 and at pitcher, and Detroit's next pitch is applied, at which Morris has left. The same run with a second substitution moving Morris to first base in the first baseman's slot keeps Morris in the game, at first base in that slot, and the first baseman has left; Detroit's next pitch is applied. The same run with a substitution giving the DH role to D7 is `PitcherAsDesignatedHitterAfterStart` with its team and player. A re-entry test: under no DH, PH bats for the home left fielder, PH's first pitch is applied, and at the top of the next inning a substitution putting the left fielder back into his slot at left field is `ReentryNotAllowed` with his player. Two step tests of a pinch hitter for a fielder, from section 7.8's timing rule. Test (a): under no DH, PH bats for the home left fielder in the bottom of an inning. Every later event of that half is applied with left field vacant. At the top of the next inning a substitution moves PH to left field. The visitors' first pitch is applied. Test (b): the same ledger without that substitution. The visitors' first pitch is refused with `DefenseIncomplete { team: homeTeam, positions: [leftField] }`, and every row before it is applied. Section 13.6 asserts that the pinch runner for the DH is accepted at `60@A` and `61@A`. | A check of "nine distinct batters and nine filled positions" accepts a no-DH lineup whose batters and fielders differ. A check that keeps the pitcher out of the order under the DH refuses the rule 5.11(b) card. A check at the next pitch for both teams refuses test (a) at the pinch hitter's own pitch. A check that never looks at the team that takes the field accepts test (b). A rule that refused any DH taking the mound after the start, as in the previous draft, refuses D7's legal move under rule 5.11(a). A rule that let the DH keep his role on the mound accepts the refused case and leaves one player in both roles. A rule under which a player already in the game displaces nobody, as the previous draft's general rule said, keeps Morris in the game with no position and no slot, so a later substitution could bring him back, which rule 5.10(d) forbids; the test asserts that a substitution naming Morris after Detroit's next pitch is `ReentryNotAllowed`. A rule that removed the displaced pitcher at once refuses the move of Morris to first base. A rule that ended the batting team's run only at its next pitch in the field accepts the left fielder's re-entry. A rule under which a player already in the game gives up his old slot for any new slot a substitution gives him, as the previous draft's said, accepts the swap of S and T, since B = F holds and nobody leaves. |
 | R11 | An early call is accepted only outside the three cases of rule 7.02(a), each refused by its own name. | Section 13.8 as a test: prefix A accepted, prefix B `GameNotYetOfficial`, prefix C `CalledWithVisitorsLeadUnanswered`, prefix D `CalledGameTied`, each with its fields. | A step that accepts any regulation, untied game accepts prefix C. A step that reports every suspension as `GameNotYetOfficial` fails the field assertions of C and D. |
@@ -3857,9 +3894,6 @@ is. Each tranche's plan turns these into tests:
   then adjusts the award rule.
 - A rule 5.11(b) player who was replaced as pitcher, stays as DH, and
   later moves back to the mound (section 7.8).
-- The batter-runner's touch on a dropped third strike, where he runs
-  to first and may be put out there after touching it; the first core
-  refuses `forceRemovedAtOut` on any strikeout (section 7.6).
 - Import of a third-out play with two forced runners where the order of
   outs removes the force on one of them only (section 11.2's
   `forceRemovedAtOut` row).

@@ -10,16 +10,17 @@ Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
 - Built, in tarlatan sessions that are closed: T02 (the ledger and its
-  fold), T03 (the typed events and lineup cards) and T04 (the step for
-  pitches, runner plays and plate appearances). Each has a session record
-  in `docs/plans/`. Nothing is pushed.
-- Under way: T05, `docs/plans/2026-12-16-T05-batter-plays-task.md`,
-  approved by the owner on 2026-12-16 with its two rule changes (a
-  foul-fly error keeps the batter at the plate; an interference or
-  obstruction mark frees a dead-ball award). Outputs go to
-  `~/Desktop/fourth-out-checks/runs/T05/`. Read `tl-fourth-out next` for
-  the next step. When it lands, write both changes, the two new refusals
-  and the checked marks into the design.
+  fold), T03 (the typed events and lineup cards), T04 (the step for
+  pitches, runner plays and plate appearances) and T05 (batter plays,
+  awards and third outs). Each has a session record in `docs/plans/`.
+- Next, in this order:
+  1. the vocabulary change in the skills repository,
+     github.com/Ethan826/skills/issues/13;
+  2. fourth-out takes it and converts its vocabularies, a task of its own
+     ("How unions and orders are defined", below);
+  3. T06, whose task starts from "Left by T05" and "Checks for the first
+     code tranches".
+- Ask for the push with the commits each time a task lands (2026-12-16).
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
 - How each task has gone: `bun run verify` and `bun run engine` after
@@ -75,6 +76,12 @@ Rulings of 2026-12-13: fast-forward `tarlatan/work` to `main`; move the
 wrapper from v0.2.3 to v0.3.9, probe included; design the event model
 by Q&A with the owner in the coordinator's session, then a tarlatan
 session writes the design document for Codex review and owner approval.
+
+The rules come first (owner, 2026-12-16: "We will ALWAYS follow the rules
+over what we've approved in a design."). When the Official Baseball Rules
+and the design disagree, the coordinator rules for the rules, quotes
+them, corrects the design at landing, and reports it, without asking. A
+question the rules leave open still goes to the owner.
 
 Event-model decisions so far (owner, 2026-12-13): the game record is a
 ledger, append-only, with corrections as new entries (skill
@@ -241,11 +248,6 @@ From session `mxqe97fd-h4jmgb`.
   given, so an undeclared key under `runners` stays on the returned play,
   and the encoder refuses it. It refuses the input play too, and the
   decoder admits neither, so only code in this repository could make one.
-- For T05 (`mxqgqng8-1z6nbt:F2`): section 13.1's test skips Bumbry's
-  strikeout at `5@A#0`. T05 runs that table from the first pitch.
-- For T05 (`mxqgqng8-1z6nbt:F3`): the generated games show that a batter
-  left at the plate stays due, and not that he opens his team's next
-  half. Assert that he does.
 - For the credit tranche (`mxqffadt-vzd5i7:F4`): a strikeout with no
   fielders gives the putout to the catcher (section 7.7). T04 leaves it
   out, because section 8.9 says the first core credits nothing.
@@ -254,15 +256,53 @@ From session `mxqe97fd-h4jmgb`.
   `PO1(E1).3-H`. `count-runner-parts.py`, beside the event files, counts
   these lines.
 
+## Left by T05
+
+From session `mxqjus4g-jrktnu`.
+
+- For T06: add a test of the `forceOut` mark on a play that makes the
+  third out with no order, where the kind is open and no order gives a
+  force. One out, the batter out at first and an unforced runner from
+  second out at third is such a play. The step accepts the mark, and no
+  test would notice if it did not.
+- For T06, a bug (`mxqmsz3r-7hud8c:F1`): a foul-fly error should clear
+  `mayRunOnThirdStrike`, because a batter who stays at the plate shows
+  that the strike before it was not his third. One out, a runner on
+  first; an unknown pitch, a swinging strike, a foul-fly error that moves
+  the runner to second, then a strikeout with the batter safe at first.
+  The step refuses it as `BatterMayNotRun`, and rule 5.05(a)(2) allows
+  it. The fix is in `stillAtBat` in `src/features/half-inning.ts`; the
+  oracle's `strikeUnseen` probably needs it too.
+
+## How unions and orders are defined (owner, 2026-12-16)
+
+The owner read the code and asked that Effect schemas define the unions,
+with orders and text forms derived from them. Starting from an `as const`
+record and then entering Effect is a smell. This covers every vocabulary,
+`ReferenceRoles` included.
+
+- Filed as github.com/Ethan826/skills/issues/13 on 2026-12-16, with the
+  evidence. The proposed form is `Schema.Enum({ First: "first", ... })`:
+  a member is `Base.enums.First`, so no bare string appears outside the
+  definition, which the owner also calls a smell. It keeps exact member
+  types with no casts, and a larger union spreads a smaller one's
+  `enums`. `Schema.Literals` would need bare strings at each use.
+- Order of work, agreed with the owner: the skill changes first, fourth-out
+  takes it by re-vendoring, and the conversion is a task of its own
+  between T05 and T06, with no change in behavior.
+- Approved by the owner: `src/features/places.ts` exports `Order`
+  instances and keeps its ranks private. The order of where a runner ends
+  compares distance only, so its name says so, as `byDistance` does.
+- What has to change with it: the closed-vocabulary rules in the effect-v4
+  skill and its lint, both in the skills repository; "Closed
+  vocabularies" in AGENTS.md; section 9 and claim V1 of the design; and
+  about 1,300 uses in `src/` and `test/`. The saved strings stay the same.
+
 ## Checks for the first code tranches
 
 From the coordinator's reading of the 2026 Official Baseball Rules on
 2026-12-15, after T01b's last review:
 
-- Rule 5.05(a)(2) lets a batter run on an uncaught third strike only when
-  first base is empty or two are out. The design accepts a stated
-  `reached(first)` on any strikeout, and so does T04. Decide whether the
-  step refuses it.
 - Rule 5.11(a)(10) lets the game pitcher pinch-hit or pinch-run only for
   the DH. The design's table ends the DH role when a pitcher pinch-hits
   and does not say for whom he may. Test it.
