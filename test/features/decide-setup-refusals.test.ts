@@ -26,7 +26,7 @@ import {
 } from "../support/decisions.ts"
 import { recordEntry, setupEntry } from "../support/encoded.ts"
 import { decoded } from "../support/issues.ts"
-import { ref } from "../support/ledger.ts"
+import { fixtureGame, ref } from "../support/ledger.ts"
 import { ball, strikeout } from "../support/plays.ts"
 import {
   applied, at, eventRef, playerId, setupOf, startOf,
@@ -143,7 +143,7 @@ it("exposes no state for a refused setup, even from a refused correction",
       { ledger: [badRoot, ...records], events: records, version: root.id },
       { ledger: [root, ...records, badCorrection], events: records, version },
     ]
-    expect(decideStart(A, illegalReplacement.setup)).toEqual(
+    expect(decideStart(A, fixtureGame, illegalReplacement.setup)).toEqual(
       Result.fail(lineupError()),
     )
     expect(decideCorrect([root, ...records], A, root.id, illegalReplacement))

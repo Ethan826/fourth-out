@@ -14,6 +14,7 @@ import {
   setupContent,
   show,
   type TestEntry,
+  fixtureGame,
 } from "../support/ledger.ts"
 import { permutations } from "../support/orders.ts"
 import {
@@ -87,6 +88,7 @@ describe("corrections", () => {
       correct("3@A", "2@A", "1@A", setupContent("new lineup")),
     ])
     expect(game.setup).toEqual({
+      game: fixtureGame,
       entry: ref("1@A"),
       version: ref("3@A"),
       setup: "new lineup",

@@ -16,6 +16,7 @@ import { EntryKind, RetractionCause } from "../../src/domain/ledger.ts"
 import type { PitchOutcome } from "../../src/domain/pitch.ts"
 import type { BatterResult } from "../../src/domain/plays.ts"
 import type { FieldingPosition } from "../../src/domain/positions.ts"
+import { fixtureGame } from "./ledger.ts"
 
 /** The encoded event of one kind. */
 export type EncodedOf<K extends EncodedGameEvent["_tag"]> = Extract<
@@ -134,10 +135,11 @@ export const out = (
 export const setupEntry = (
   at: string,
   setup: EncodedGameSetup,
+  game: string = fixtureGame,
 ): EncodedGameEntry => ({
   id: id(at),
   parents: [],
-  act: { _tag: EntryKind.enums.Setup, setup },
+  act: { _tag: EntryKind.enums.Setup, game, setup },
 })
 
 /** A record entry. */

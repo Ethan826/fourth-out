@@ -6,12 +6,14 @@
  * entries (coordinator ruling R2(6)).
  */
 import { Array as Arr, Option, Order, Result, pipe } from "effect"
-import { EntryIdOrder, type Entry, type EntryId } from "../domain/ledger.ts"
+import {
+  EntryIdOrder, type Entry, type EntryId, type SetupAct,
+} from "../domain/ledger.ts"
 import { setupOf } from "./fields.ts"
 import type { GroupedEntries } from "./fold.ts"
 import { conflictsIn } from "./identity.ts"
 import { knownEntries } from "./known.ts"
-import type { Version } from "./ledger-index.ts"
+import type { RootSetup } from "./ledger-index.ts"
 import { referenceRefusals } from "./references.ts"
 import { SetupMissing, type LedgerRefusal } from "./refusals.ts"
 import { shapeRefusals } from "./shape.ts"
@@ -27,11 +29,11 @@ type Refusals = Arr.NonEmptyReadonlyArray<LedgerRefusal>
  */
 class Sound<S, E> {
   readonly #entries: Arr.NonEmptyReadonlyArray<Entry<S, E>>
-  readonly #setup: Version<S>
+  readonly #setup: RootSetup<S>
 
   constructor(
     entries: Arr.NonEmptyReadonlyArray<Entry<S, E>>,
-    setup: Version<S>,
+    setup: RootSetup<S>,
   ) {
     this.#entries = entries
     this.#setup = setup
@@ -43,7 +45,7 @@ class Sound<S, E> {
   }
 
   /** The setup entry, the one root, and its original setup. */
-  get setup(): Version<S> {
+  get setup(): RootSetup<S> {
     return this.#setup
   }
 }
@@ -97,20 +99,21 @@ const sealed = <S, E>(
 const setupMissing = (): Refusals => [new SetupMissing()]
 
 /** The setup and its content, when `entry` is a setup with no parent. */
-const rootOf = <S, E>(entry: Entry<S, E>): Option.Option<Version<S>> =>
+const rootOf = <S, E>(entry: Entry<S, E>): Option.Option<RootSetup<S>> =>
   Arr.isReadonlyArrayEmpty(entry.parents)
     ? Option.map(setupOf(entry.act), versionAt(entry.id))
     : Option.none()
 
-/** The version `content` held by the entry `id`. */
+/** The identity and initial setup held by the root (section 5.2). */
 const versionAt =
   (id: EntryId) =>
-  <A>(content: A): Version<A> => ({ id, content })
+  <S>({ game, setup }: SetupAct<S>): RootSetup<S> =>
+    ({ id, game, content: setup })
 
 /** The sealed entries of `sorted`, when it has an entry, rooted at `setup`. */
 const soundWithRoot =
   <S, E>(sorted: ReadonlyArray<Entry<S, E>>) =>
-  (setup: Version<S>): Option.Option<SoundEntries<S, E>> =>
+  (setup: RootSetup<S>): Option.Option<SoundEntries<S, E>> =>
     Arr.isReadonlyArrayNonEmpty(sorted)
       ? Option.some(new Sound(sorted, setup))
       : Option.none()

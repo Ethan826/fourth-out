@@ -10,6 +10,7 @@ import {
   type Act,
   type EntryId,
   type RetractAct,
+  type SetupAct,
 } from "../domain/ledger.ts"
 
 /** The kind of an act, one of {@link EntryKind} (design section 5.3). */
@@ -50,10 +51,12 @@ export const retractionOf = <S, E>(
     [EntryKind.enums.Retract]: (found) => Option.some(found),
   })
 
-/** The setup a `setup` act holds; none for the other kinds. */
-export const setupOf = <S, E>(act: Act<S, E>): Option.Option<S> =>
+/** The original setup act (section 5.2), or none for the other kinds. */
+export const setupOf = <S, E>(
+  act: Act<S, E>,
+): Option.Option<SetupAct<S>> =>
   Match.valueTags(act, {
-    [EntryKind.enums.Setup]: (found) => Option.some(found.setup),
+    [EntryKind.enums.Setup]: Option.some,
     [EntryKind.enums.Record]: () => Option.none(),
     [EntryKind.enums.Correct]: () => Option.none(),
     [EntryKind.enums.Retract]: () => Option.none(),

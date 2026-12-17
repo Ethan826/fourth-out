@@ -8,6 +8,12 @@ import { Player } from "./players.ts"
 import { FieldingPosition } from "./positions.ts"
 import { strictParsing } from "./strict.ts"
 
+/** A game's randomly assigned, nonempty identifier (design section 5.2). */
+export const GameId = Schema.NonEmptyString.pipe(Schema.brand("GameId"))
+
+/** The persistent identity of a game across devices (design section 11.3). */
+export type GameId = typeof GameId.Type
+
 /** The two teams, named so that neither is the plate (section 9). */
 export const Team = Schema.Enum({
   VisitingTeam: "visitingTeam",

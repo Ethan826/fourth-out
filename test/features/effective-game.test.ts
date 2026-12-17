@@ -15,6 +15,7 @@ import {
   correct,
   eventsContent,
   eventsOf,
+  fixtureGame,
   gameOf,
   record,
   ref,
@@ -39,6 +40,7 @@ describe("the effective game", () => {
     const versions = [ref("2@A"), ref("4@A")]
     const expected = {
       setup: {
+        game: fixtureGame,
         entry: ref("1@A"),
         version: ref("6@B"),
         setup: "new lineup",

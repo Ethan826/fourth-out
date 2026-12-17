@@ -9,7 +9,7 @@ import { EntryKind, type EventsContent } from "../../src/domain/ledger.ts"
 import { decideRecord, decideStart } from "../../src/features/decide.ts"
 import { foldLedger } from "../../src/features/fold.ts"
 import { replay } from "../../src/features/replay.ts"
-import { ref } from "./ledger.ts"
+import { fixtureGame, ref } from "./ledger.ts"
 import { setupOf, typed } from "./step.ts"
 import { boxFourSetup } from "./worked/setup.ts"
 
@@ -34,7 +34,8 @@ export const success = <A, E>(result: Result.Result<A, E>): A =>
   })
 
 /** Start the game from the box-four lineup cards (design section 13.1). */
-export const opened = () => success(decideStart(A, setupOf(boxFourSetup)))
+export const opened = (game = fixtureGame) =>
+  success(decideStart(A, game, setupOf(boxFourSetup)))
 
 /** Build a nonempty event version from fixture events (design section 5.3). */
 export const replacement = (

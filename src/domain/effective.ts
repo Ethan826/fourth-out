@@ -4,6 +4,7 @@
  * them (design section 10).
  */
 import type { Array as Arr } from "effect"
+import type { GameId } from "./game.ts"
 import type { Entry, EntryId } from "./ledger.ts"
 
 /** Identifies one item in a record version (design section 6.8). */
@@ -34,6 +35,8 @@ export interface EffectiveEvent<E> {
 
 /** The effective setup from the fold (design section 6.1). */
 export interface EffectiveSetup<S> {
+  /** The game's nonempty identifier from its root act (section 5.2). */
+  readonly game: GameId
   /** The original setup entry. */
   readonly entry: EntryId
   /** The setup entry itself or its correction whose content is in force. */

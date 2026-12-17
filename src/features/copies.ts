@@ -57,6 +57,7 @@ const copyAct = <S, E>(act: Act<S, E>): Act<S, E> =>
   Match.valueTags(act, {
     [EntryKind.enums.Setup]: (found): Act<S, E> => ({
       _tag: EntryKind.enums.Setup,
+      game: found.game,
       setup: found.setup,
     }),
     [EntryKind.enums.Record]: (found): Act<S, E> => ({

@@ -31,7 +31,7 @@ import {
   start,
 } from "../../src/features/step.ts"
 import { legalCard, player, setupWith, slotsOf } from "../support/cards.ts"
-import { ref } from "../support/ledger.ts"
+import { fixtureGame, ref } from "../support/ledger.ts"
 import {
   ball,
   between,
@@ -66,6 +66,7 @@ describe("start: IllegalLineup copies the setup entry and the version", () => {
     }
     const setup = setupWith(legalCard("separate", "v"), repeated)
     const effective: EffectiveSetup<GameSetup> = {
+      game: fixtureGame,
       entry: ref("1@A"),
       version: ref("5@B"),
       setup,

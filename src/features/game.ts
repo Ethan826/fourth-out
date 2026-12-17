@@ -42,13 +42,15 @@ export const effectiveGame = <S, E>(
   ledger: CheckedLedger<S, E>,
 ): EffectiveGame<S, E> => {
   const index = indexOf(ledger)
+  const root = setupIn(index)
   const isInForce = inForceTable(ledger)
   const setupVersions = setupVersionsOf(ledger)
   const setup = currentVersion(setupVersions, isInForce)
   const entries = entriesIn(index)
   return {
     setup: {
-      entry: setupIn(index).id,
+      game: root.game,
+      entry: root.id,
       version: setup.id,
       setup: setup.content,
       versions: Arr.map(setupVersions, versionId),

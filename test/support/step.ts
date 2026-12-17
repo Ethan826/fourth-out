@@ -28,7 +28,7 @@ import {
 } from "../../src/domain/state.ts"
 import { start, step } from "../../src/features/step.ts"
 import { decoded } from "./issues.ts"
-import { ref } from "./ledger.ts"
+import { fixtureGame, ref } from "./ledger.ts"
 import { boxFourSetup } from "./worked/setup.ts"
 
 /** An event's reference "8@A#1", in its own version unless "(10@A)" follows. */
@@ -69,6 +69,7 @@ export const setupOf = (setup: EncodedGameSetup): GameSetup =>
 export const startOf = (setup: EncodedGameSetup = boxFourSetup): GameState =>
   Result.match(
     start({
+      game: fixtureGame,
       entry: ref("1@A"),
       version: ref("1@A"),
       setup: setupOf(setup),

@@ -4,6 +4,7 @@
 import { assert } from "@effect/vitest"
 import { Result } from "effect"
 import type { EffectiveGame } from "../../src/domain/effective.ts"
+import { GameId } from "../../src/domain/game.ts"
 import {
   Counter,
   DeviceId,
@@ -22,6 +23,9 @@ import {
 
 /** An entry whose setup and events are strings. */
 export type TestEntry = Entry<string, string>
+
+/** The fixed game identifier for fixtures of one ledger (section 5.2). */
+export const fixtureGame = GameId.make("fixture-game")
 
 /** The identifier written `counter@device`, such as "7@A". */
 export const ref = (text: string): EntryId => {
@@ -66,7 +70,7 @@ export const setup = (
 ): TestEntry => ({
   id: ref(at),
   parents: parents.map(ref),
-  act: { _tag: EntryKind.enums.Setup, setup: content },
+  act: { _tag: EntryKind.enums.Setup, game: fixtureGame, setup: content },
 })
 
 /** A record entry. */

@@ -83,8 +83,8 @@ const apply = (
   played: Replay | undefined,
 ): Decided =>
   Match.valueTags(act, {
-    [EntryKind.enums.Setup]: ({ setup }) =>
-      success(decideStart(id.device, setup)),
+    [EntryKind.enums.Setup]: ({ game, setup }) =>
+      success(decideStart(id.device, game, setup)),
     [EntryKind.enums.Record]: ({ anchor, events }) =>
       success(decideRecord(ledger, id.device, {
         events, place: place ?? placeFor(ledger[0], played, anchor),

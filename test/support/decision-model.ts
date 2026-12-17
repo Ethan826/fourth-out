@@ -118,10 +118,12 @@ const versionIds = (
 
 const modelSetup = (entries: Game["entries"], active: Active) => {
   const root = entries[0]
+  if (!isSetup(root.act)) return expect.unreachable("root is not a setup")
   const version = versionOf(entries, active, root)
   const content = contentOf(version)
   if (!isSetup(content)) return expect.unreachable("setup content changed kind")
   return {
+    game: root.act.game,
     entry: root.id, version: version.id, setup: content.setup,
     versions: versionIds(entries, root),
   }

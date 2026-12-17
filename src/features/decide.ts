@@ -5,7 +5,7 @@ import {
   type RecordIntent,
 } from "../domain/decisions.ts"
 import type { GameEvent } from "../domain/events.ts"
-import type { GameSetup } from "../domain/game.ts"
+import type { GameId, GameSetup } from "../domain/game.ts"
 import type { GameEntry } from "../domain/game-ledger.ts"
 import {
   Counter, EntryKind, RetractionCause,
@@ -37,17 +37,18 @@ export {
   LedgerDoesNotFold, type ActRefusal, type Decided,
 } from "./decision-checks.ts"
 
-/** Write the root if its lineup cards are legal (design section 8.10). */
+/** Write the named game's root if its lineup cards are legal (section 8.10). */
 export const decideStart = (
   device: DeviceId,
+  game: GameId,
   setup: GameSetup,
 ): Result.Result<Decided, IllegalLineup> => {
   const id = { device, counter: Counter.make(1) }
   const entry: GameEntry = {
-    id, parents: [], act: { _tag: EntryKind.enums.Setup, setup },
+    id, parents: [], act: { _tag: EntryKind.enums.Setup, game, setup },
   }
   return Match.valueTags(replay({
-    setup: { entry: id, version: id, setup, versions: [id] },
+    setup: { game, entry: id, version: id, setup, versions: [id] },
     events: [], head: id, entries: [entry],
   }), {
     [ReplayResult.enums.Replayed]: (played) =>

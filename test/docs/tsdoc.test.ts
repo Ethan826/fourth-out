@@ -41,8 +41,9 @@ declare const process: { cwd: () => string }
  * T06c adds 33 exports for replay, state queries and decisions and
  * removes none.
  * T06d replaces two exports with CountState and countStateAfter.
+ * T07a adds ten exports for game identity and ledger receipt.
  */
-const exportsAddedByT02 = 472
+const exportsAddedByT02 = 482
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

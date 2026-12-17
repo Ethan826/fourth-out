@@ -5,6 +5,7 @@
  * entries of structure.ts, so nothing outside the fold builds it.
  */
 import { Array as Arr, HashMap, Option, Record as Rec, pipe } from "effect"
+import type { GameId } from "../domain/game.ts"
 import {
   EntryKind,
   type Entry,
@@ -27,6 +28,12 @@ export interface Version<A> {
   readonly id: EntryId
   /** The setup or events stored by that entry for the subject. */
   readonly content: A
+}
+
+/** The original setup version and the identity it establishes (5.2). */
+export interface RootSetup<S> extends Version<S> {
+  /** The game's nonempty identifier from its root act (section 5.2). */
+  readonly game: GameId
 }
 
 /** Groups of identifiers under string keys. */
@@ -87,8 +94,9 @@ class Index<S, E> {
   }
 
   /** See {@link setupIn}. */
-  static setup<S, E>(index: Index<S, E>): Version<S> {
-    return copySetupVersion(index.#sound.setup)
+  static setup<S, E>(index: Index<S, E>): RootSetup<S> {
+    const root = index.#sound.setup
+    return { ...copySetupVersion(root), game: root.game }
   }
 
   /** See {@link entryOf}. */
@@ -168,8 +176,8 @@ export const keysIn = <S, E>(index: LedgerIndex<S, E>): ReadonlyArray<string> =>
 export const sizeOf = <S, E>(index: LedgerIndex<S, E>): number =>
   Index.size(index)
 
-/** A copy of the setup entry's identifier and its original setup. */
-export const setupIn = <S, E>(index: LedgerIndex<S, E>): Version<S> =>
+/** A copy of the original setup version and game identity (section 5.2). */
+export const setupIn = <S, E>(index: LedgerIndex<S, E>): RootSetup<S> =>
   Index.setup(index)
 
 /** A copy of the entry under `key`, if the ledger holds one. */

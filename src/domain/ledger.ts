@@ -5,6 +5,7 @@
  */
 import { Order, Schema } from "effect"
 import type { Array as Arr } from "effect"
+import { GameId } from "./game.ts"
 
 /** The four kinds of entry, design section 5.3. */
 export const EntryKind = Schema.Enum({
@@ -72,7 +73,7 @@ export const EntryId = Schema.Struct({
 /** An entry's identifier. Every reference between entries is one. */
 export type EntryId = typeof EntryId.Type
 
-/** The content of a `setup` entry, and a setup offered as a replacement. */
+/** The setup data of an original or replacement (design section 5.3). */
 export interface SetupContent<S> {
   readonly _tag: typeof EntryKind.enums.Setup
   /**
@@ -96,6 +97,12 @@ export interface EventsContent<E> {
  * the type arguments are (coordinator ruling F2).
  */
 export type Content<S, E> = SetupContent<S> | EventsContent<E>
+
+/** The act that establishes a game's identity and setup (section 5.2). */
+export interface SetupAct<S> extends SetupContent<S> {
+  /** The game's nonempty identifier, fixed at creation (section 5.2). */
+  readonly game: GameId
+}
 
 /** The act of recording events. */
 export interface RecordAct<E> extends EventsContent<E> {
@@ -125,7 +132,7 @@ export interface RetractAct {
 
 /** One of the four acts of design section 5.3, tagged by entry kind. */
 export type Act<S, E> =
-  | SetupContent<S>
+  | SetupAct<S>
   | RecordAct<E>
   | CorrectAct<S, E>
   | RetractAct
@@ -182,6 +189,8 @@ export const Act = <S extends Schema.Top, E extends Schema.Top>(
 ) =>
   Schema.Union([
     Schema.TaggedStruct(EntryKind.enums.Setup, {
+      /** The game's nonempty identifier, fixed at creation (section 5.2). */
+      game: GameId,
       /** The initial setup data for the game. */
       setup
     }),

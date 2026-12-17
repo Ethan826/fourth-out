@@ -7,9 +7,11 @@ import { ReplayOutcome } from "../../src/domain/replay.ts"
 import {
   decideRecord, decideRetract, decideUndo,
 } from "../../src/features/decide.ts"
-import { checkLedger, foldLedger } from "../../src/features/fold.ts"
+import { checkLedger, foldLedger, SetupMissing } from
+  "../../src/features/fold.ts"
 import { gameOrder } from "../../src/features/order.ts"
 import { LedgerRefusalTag } from "../../src/features/refusals.ts"
+import { receive, ReceivedDoesNotFold } from "../../src/features/receive.ts"
 import { currentState, replay } from "../../src/features/replay.ts"
 import {
   modelGame, sameId, type GameModel,
@@ -24,6 +26,7 @@ import {
   A, B, append, before, opened, replacement, success,
 } from "../support/decisions.ts"
 import { show } from "../support/ledger.ts"
+import { repeatedInPlace, shuffled } from "../support/orders.ts"
 import { comment } from "../support/plays.ts"
 
 const small = Arbitrary.schema(Schema.Int.check(Schema.isBetween({
@@ -50,6 +53,32 @@ it.prop("generated writes preserve the replay and undo laws on two devices",
   ([draws]) => { exerciseGame(draws.slice(0, 12), new Map(), true) },
   { arbitrary: { runs: 4 } },
 )
+
+it.prop("receiving any generated write prefix preserves the whole ledger",
+  [commands, small],
+  ([draws, seed]) => {
+    const { game } = exerciseGame(draws.slice(0, 12), new Map(), false)
+    const { entries } = game
+    const expected = Result.succeed(game)
+    const varied = variedLedger(entries, seed)
+    expect(receive([], varied)).toEqual(expected)
+    expect(receive(varied, [])).toEqual(Result.fail(new ReceivedDoesNotFold({
+      refusals: [new SetupMissing()],
+    })))
+    for (let length = 1; length <= entries.length; length += 1) {
+      const cut = entries.slice(0, length)
+      const variedCut = variedLedger(cut, seed + length)
+      expect(receive(cut, entries)).toEqual(expected)
+      expect(receive(entries, cut)).toEqual(expected)
+      expect(receive(variedCut, varied)).toEqual(expected)
+      expect(receive(varied, variedCut)).toEqual(expected)
+    }
+  },
+  { arbitrary: { runs: 4 } },
+)
+
+const variedLedger = (entries: ReadonlyArray<GameEntry>, seed: number) =>
+  shuffled(repeatedInPlace(entries, seed), seed)
 
 it.effect("fixed seeds reach the required cases through generated acts", () =>
   Effect.gen(function* () {

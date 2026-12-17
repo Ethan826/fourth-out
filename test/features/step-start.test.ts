@@ -7,7 +7,7 @@ import { Result } from "effect"
 import type { EffectiveSetup } from "../../src/domain/effective.ts"
 import { Team, type GameSetup, type Lineup } from "../../src/domain/game.ts"
 import { start } from "../../src/features/step.ts"
-import { ref } from "../support/ledger.ts"
+import { fixtureGame, ref } from "../support/ledger.ts"
 import { playerId, setupOf } from "../support/step.ts"
 import { boxFourSetup } from "../support/worked/setup.ts"
 
@@ -16,6 +16,7 @@ const setup = setupOf(boxFourSetup)
 
 /** A setup as `start` takes it, at `1@A`. */
 const effective = (game: GameSetup): EffectiveSetup<GameSetup> => ({
+  game: fixtureGame,
   entry: ref("1@A"),
   version: ref("1@A"),
   setup: game,
