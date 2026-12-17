@@ -17,11 +17,15 @@ Read this first in a new session, then "Delegation" and the skill
   (v2.4.0), Effect 4.2.1 here, and V01, which made every vocabulary a
   `Schema.Enum`.
 - Done on 2026-12-17: T06a, substitutions and the lineups during a game.
-- Next: T06b, extra innings, the placed runner, the end of a game and a
-  called game. The task is `docs/plans/2026-12-17-T06b-game-endings-task.md`.
-  Then T06c.
-- No session is open, and tarlatan's worktree was reset to `main` on
-  2026-12-17.
+- Done on 2026-12-17: T06b, extra innings, the placed runner and the end of a
+  game. The step now scores whole games.
+- Next: T06c, replay, the state at a point and the decide functions (the build
+  plan). No task is written yet. Start it from "Left by T06b" and "A
+  substitution heard about late".
+- No session is open. tarlatan's worktree still has T06b's changes
+  uncommitted, all of them in the commit "extra innings, the placed runner and
+  the end of a game". Before the next task review, confirm that and reset it to
+  `main`.
 - Ask for the push with the commits each time a task lands (2026-12-16).
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
@@ -281,17 +285,119 @@ From session `mxqe97fd-h4jmgb`.
 
 From session `mxre522e-m8w7jk`. T05's two leftovers are done in it.
 
-- For T06b: a pinch runner for the placed runner (section 13.6), and the two
-  `NotYetSupported` cases still in `step`.
 - For T08: the import meets `ReentryNotAllowed` in one real game
   (BOS201708250, Chris Young's turn at bat in the ninth).
 - For T08, found while writing T06b: in eight of the games the home club
   batted first (`info,htbf,true`), and "home team" in the rules and in the
   step is the team that bats last. Games before 2020 have no placed runner, so
   the import needs a rules profile for them. One tied game was called and never
-  resumed (PIT201609290), which the step refuses as `CalledGameTied`.
+  resumed (PIT201609290), which the step refuses as `CalledGameTied`. A
+  `radj` line for the player before the pitcher becomes a `placedRunner`
+  event.
 - The code and its tests cite this session's ruling R10 by number in a few
   comments. The session record has its text.
+
+## Left by T06b
+
+From session `mxrqv5f7-sg2ozk`.
+
+- For T06c (`mxrs7g37-oisjis:F1`, minor, overruled after the last review):
+  `test/features/step-late-games.test.ts` plays eight fixed seeds. Make it a
+  property that draws new games on each run, over the cards, the inning and the
+  score it starts from. Check the ending only in games that reach one, and the
+  oracle on every row, within one second. The coordinator's version, which
+  played 4,500 games with no difference, is
+  `~/Desktop/fourth-out-checks/runs/T06b/long-random.test.ts`.
+
+## A substitution heard about late
+
+The owner's question, 2026-12-17: the announcer mentions, later in the inning, a
+defensive change made at its start. The coordinator tried it on a folded ledger.
+A substitution anchored after the last event of the half before lands before the
+first pitch, and every later event replays with the new player. Plays keep
+fielding positions and not names, so the plays already scored become his.
+
+Still needed:
+
+- T06c: the decide functions that write the insert, and the replay that shows
+  its effect. Add this case to its tests.
+- If the replaced player has batted since, that batter play is refused as
+  `AssertedBatterMismatch`, and nothing after it has a state until the scorer
+  fixes it. The editor should offer the fix with the insert: "h4 batted in the
+  fourth. Was that the new player?"
+- A substitute whose name is not known yet. An identifier never depends on the
+  name, so the app can make one up, show "new center fielder", and correct the
+  name later without breaking a later event. What the app shows and how an
+  export treats such a player are undecided.
+
+## The count as one state machine, after T06c
+
+Agreed by the owner on 2026-12-17. The count and the pending result are one
+state, but `countAfter` and `pendingAfter` in `src/features/count.ts` each
+compute a part of it.
+
+- Split `EndsPlateAppearance` into a ball in play and a hit batter. Today
+  `pendingAfter` has to read the pitch outcome again to tell them apart.
+- Merge `AddStrike` and `AddStrikeAlways`, which do the same.
+- Write one function from the state and a `CountEffect` to the next state, and
+  test every transition. No behavior changes.
+
+Use `Schema` and `Match`, with no library. Effect 4.2.1 has no state machine
+module. `Array.mapAccum` takes a state and an item to the next state and an
+output, which is the shape of T06c's replay. `Graph.toMermaid` could draw the
+machine from its table. XState 5 (its own `transition` is pure) and
+effect-machine 0.32.2 (for Effect 4) are worth a look for the guided pad, where
+screens, timers and asynchronous work come in. Neither has been reviewed.
+
+## Situation stats, an idea for after T08
+
+Agreed by the owner on 2026-12-17 as an idea. `vision.md` does not mention it,
+so it needs a design and the owner's approval first.
+
+The app could show what usually happens in a situation like the present one.
+A pure function reduces a state to a key: the bases and outs (24), with the
+count (288), or with the inning, half and score difference for the chance of
+winning. The imported games run through the same `step`, so both sides mean the
+same by a situation. The results ship as a small table, and nothing in the
+scoring reads them.
+
+- A situation with few matches falls back to a coarser key, and the sample
+  size is always shown.
+- Seasons differ: the runner on second in extra innings began in 2020.
+- Retrosheet's notice goes wherever its data is distributed.
+- Runs expected by bases and outs, compared with a published table, would also
+  test the import.
+
+## Suggestions from the grammar and the state, an idea for the raw editor
+
+The owner's idea, 2026-12-17: heald, the parser library planned for T08, can
+say which tokens may come next, and the editor could fill in state from that.
+heald has no library code yet.
+
+heald knows the grammar and nothing about the game, by design. The step knows
+the game. Together:
+
+1. heald lists what may come next in a partly typed line.
+2. Where a choice completes a play, the step is tried on the present state, and
+   choices it refuses are dropped or shown with the reason. After
+   ball four, for example, only a walk is left.
+3. For the choices that remain, the editor shows the state each would give:
+   runners, outs and score, before the scorer commits. `vision.md` asks the raw
+   editor for this.
+
+The step is pure, so trying a play changes nothing. Most half-typed lines are
+not yet a play, so only the grammar can judge them. The guided
+pad could use the second and third steps without heald.
+
+Situation stats (above) could then put the likeliest choices first. The owner
+likes this one (2026-12-17). To settle in its design:
+
+- It needs a count of what happened next in each situation, as well as the runs
+  that followed. Both come from the same pass over the imported games.
+- In the raw editor the list can be in order of likelihood. On the guided pad,
+  buttons that move between pitches would cause wrong taps, so there the likely
+  ones are marked and stay where they are.
+- A rare choice is never hidden. Only the step's refusal takes a choice away.
 
 ## Skills v2.4.0 and TypeScript
 

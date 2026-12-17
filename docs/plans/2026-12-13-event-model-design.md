@@ -4,7 +4,7 @@ Status: approved by the owner on 2026-12-15, with the answers recorded at
 the start of section 16. Written under tasks T01 and T01b
 (`docs/plans/2026-12-13-event-model-design-task.md` and
 `docs/plans/2026-12-13-event-model-design-T01b-task.md`). The code of T02
-to T06a follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
+to T06b follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
 "Checks for the first code tranches"; where code and tests show this
 document wrong, fix both.
 
@@ -17,7 +17,7 @@ How to read the citations:
 - "OBR" is the Official Baseball Rules, 2026 Edition. The coordinator
   checked these numbers against that edition (ruling R17): 5.11(a) and
   5.11(b) (the designated hitter, and the starting pitcher as designated
-  hitter), 6.03(b) (batting out of turn), 7.01(a) (regulation and called
+  hitter), 6.03(b) (batting out of turn), 7.01(a), (d) and (e) (regulation and called
   games), 7.01(b)(2) and 7.01(b)(2)(C) (the extra-inning runner), 7.02(a)
   (suspended games), 9.15(b), 9.16(g) and 9.16(h). Every other rule number
   in this design is marked "not in ruling R17", and the coordinator
@@ -716,6 +716,7 @@ one meaning or because a type holds a rule better than a check:
 | `observedCount` | A count the scorer saw without the pitches that produced it (`vision.md`) | the count field when the pitches are missing or partial (section 8.8) |
 | `responsibilityOverride` | The scorer's explicit choice of the pitcher charged with a runner (ruling R13) | `presadj` [RN: Other records] |
 | `gameCalled` | The game ends early, with its reason (ruling R14) | unverified; no record in the note |
+| `placedRunner` | The team's choice of the player before its pitcher as the runner on second in an extra half-inning (section 8.5; T06b) | `radj` [RN: Other records] |
 | `comment` | Free text at a place in the game | `com`, unverified |
 | `battingOrderAdjustment` | Reserved. Batting out of turn (OBR rule 6.03(b)); the decide function and the step refuse it with `BattingOutOfTurnNotSupported` | `ladj` [RN: Other records] |
 
@@ -937,7 +938,8 @@ The step's rules:
   play `order` may be given or left out (ruling TR7), for all its outs
   and crossings or for none. When given, it is
   kept for display and later credit, with the same validity check, and
-  no run depends on it.
+  no run depends on it. On the last play of a game, section 8.5 limits the
+  crossings that count further.
 - The third out is the out whose place among the play's outs, added to
   the outs before the play, makes three. With `order`, its place is its
   `order` among the outs. Without `order`, which only a play with no
@@ -1424,6 +1426,7 @@ export writes them is the export tranche's (section 15).
   `presadj` record [RN: Other records]. The first core stores it and
   replays it into state, and the later credit tranche reads it.
 - `gameCalled { reason }`: section 8.5.
+- `placedRunner { player }`: section 8.5.
 - `comment { text }`: shown at its place; no effect on state.
 
 ## 8. Game state and the step
@@ -1438,11 +1441,11 @@ Every field is derived by replay. None is stored in the ledger.
 | `outs` | 0 to 2 while a half-inning is open |
 | `score` | runs for visitors and home |
 | `inningStartScore` | the score when the current inning's top half began, for the call rules of section 8.5 |
-| `bases` | for each base: empty, or a runner. A runner has the player; the `EventRef` of the event on which he reached, or `placed` for the extra-inning runner; the pitcher and the catcher in the game at that moment (Chadwick item 3; ruling 7); and any responsibility override |
+| `bases` | for each base: empty, or a runner. A runner has the player; the `EventRef` of the event on which he reached, or that he was placed, for the extra-inning runner; the pitcher and the catcher in the game at that moment (Chadwick item 3; ruling 7), or for a placed runner at the first pitch or play of the half, and neither until then; and any responsibility override |
 | `lineups` | for each team: batting slots, fielders by position (each a player or `vacant`), the DH status (`notUsed`, `active`, `ended`), the rule 5.11(b) starter and whether he may still pitch, the players displaced and the players who pitched in the team's open run of substitutions, the players who have left, and the slot each player has held in this game, for rule 5.10(a) (section 7.8) |
 | `due` | for each team, the batting slot due next |
 | `plateAppearance` | the open plate appearance: batter, its first event's `EventRef`, its count (section 8.3), its pending result (section 8.3), whether a pitch was recorded, whether the last event was a pitch, who was on each base at the last pitch, whether the batter may run on the third strike, each pitcher who pitched in it with the count when he entered, each batter who batted in it with the count when he entered |
-| `status` | in progress, or ended with the reason (regulation, walk-off, called) |
+| `status` | in progress, or ended with the reason (regulation, walk-off, called), and the cause of a call |
 
 The expected batter is the player in the batting team's `due` slot. The
 side at bat is the visitors in the top half and home in the bottom.
@@ -1683,14 +1686,26 @@ check is the one that holds.
   is ahead. It also ends as soon as the home team takes the lead in the
   bottom of the ninth or a later inning; runs after the winning run do
   not count, except that every runner scores on a home run out of the
-  park (OBR rule 7.01(a); the walk-off rule's own number, 7.01(e)(3), is
-  not in ruling R17). An event after the end is `EventAfterGameEnded`.
+  park (OBR rules 7.01(b)(1) and (e)). The exception needs the batter to
+  come home. If he is out, as for passing a runner, only the runs up to the
+  winning one count. Runners cross in their order on the bases, since the
+  step refuses any other.
+- A play that ends the game does all it would do, but the half does not
+  change over. So the inning and half stay the play's, the outs can be 3, and
+  the runners left on stay on their bases (owner, 2026-12-17). An event after
+  the end is `EventAfterGameEnded`, except a comment, which changes nothing
+  (owner, 2026-12-17).
 - Each half-inning from the tenth on starts with a runner on second:
   the player in the batting order just before the half's leadoff batter,
   or a pinch runner for him (OBR rule 7.01(b)(2); ruling 12). The step
   places him; nothing in the ledger does (ruling R13). His `bases` entry
-  has reached-by `placed`, and his pitcher is the one in the game when
-  the half began. Retrosheet records the same runner with `radj`, for
+  says that he was placed. His pitcher and catcher are those at the first
+  pitch or play of the half, since teams change pitchers between innings
+  (owner, 2026-12-17). When that player is the pitcher, the team may use the
+  player before him (OBR rule 7.01(b)(2)(B)). The scorer records the choice
+  as a `placedRunner` event before the first pitch or play, and any other use
+  is `PlacedRunnerNotAllowed { player }` (owner, 2026-12-17). In 2023, 4 of
+  1,108 placed runners were such a choice. Retrosheet records the same runner with `radj`, for
   example `radj,turnj001,2` [RN: Other records]; the importer
   (`importEventFile`, section 8.11) checks a `radj` line against the
   derived runner and refuses
@@ -1699,11 +1714,14 @@ check is the one that holds.
   that is not over must be suspended in the three cases of OBR rule
   7.02(a), and suspended games are outside the first core (ruling R2).
   So the step accepts the call only when none of the three applies, and
-  gives each its own refusal, checked in this order:
+  gives each its own refusal. Before them comes `CallBeforePlay { pending }`,
+  while the play of a finished plate appearance is still to be recorded
+  (owner, 2026-12-17). Then, in this order:
   1. `GameNotYetOfficial { inning, half, outs }`: the game is not yet a
-     regulation game under OBR rule 7.01(a) (rule 7.02(a)(1)). Each
-     condition of rule 7.01(a) for a regulation game becomes one step
-     case.
+     regulation game under OBR rule 7.01(d) (rule 7.02(a)(1)). It is one
+     once five innings are complete, or in the bottom of the fifth when the
+     home team is ahead or has tied the score in that half. The cause of the
+     call makes no difference.
   2. `CalledGameTied { score }`: the score is tied (rule 7.02(a)(2)).
   3. `CalledWithVisitorsLeadUnanswered { inning, half, inningStartScore,
      score }`: an inning is in progress, the visitors have tied or taken
@@ -1753,7 +1771,9 @@ refuses the setup and reports its identifiers instead.
 | `LineupInconsistent` | `team`, `reason` | the lineup relation broken at a pitch or play of the fielding team (section 7.8) |
 | `PitcherAsDesignatedHitterAfterStart` | `team`, `player` | after the start, a substitution that gives the DH role to the pitcher or to a player who pitched since the run of substitutions began; rule 5.11(b) applies only to the initial lineup card (section 7.8) |
 | `PlacedRunnerMismatch` | `stated`, `derived` | a `radj` line whose player differs from the placed runner, or a `radj` line where no runner is placed (`derived` none). Import only: `importEventFile` makes this check, and the step never does (sections 8.5 and 8.11) |
-| `EventAfterGameEnded` | none | section 8.5 |
+| `EventAfterGameEnded` | none | any event but a comment after the end (section 8.5) |
+| `PlacedRunnerNotAllowed` | `player` | a `placedRunner` event outside the one case rule 7.01(b)(2)(B) allows (section 8.5) |
+| `CallBeforePlay` | `pending` | a call after the last known pitch ended the plate appearance and before its play (section 8.5) |
 | `GameNotYetOfficial` | `inning`, `half`, `outs` | rule 7.02(a)(1), section 8.5 |
 | `CalledGameTied` | `score` | rule 7.02(a)(2), section 8.5 |
 | `CalledWithVisitorsLeadUnanswered` | `inning`, `half`, `inningStartScore`, `score` | rule 7.02(a)(3), section 8.5 |
@@ -2331,7 +2351,9 @@ typed raw line and a line of a pasted file get the same decision.
    - `statedPlacedRunner`: the radj check. The state after the last
      applied row must be at the start of a half-inning from the tenth
      on, with its placed runner on second (section 8.5), and the stated
-     player and base must equal them. Otherwise the refusal is
+     player and base must equal them. When the placed runner is the pitcher
+     and the stated player is the one before him, the import writes a
+     `placedRunner` event (T06b). Otherwise the refusal is
      `PlacedRunnerMismatch { stated, derived }`, where `derived` is none
      when the state has no placed runner. Nothing is written for a
      `radj` line that matches.
@@ -2345,7 +2367,7 @@ typed raw line and a line of a pasted file get the same decision.
 The import writes an outcome only when the line lists it or the play's
 `order` names it, and such an outcome is stated, with no marker that an
 import wrote it (ruling TR4). It never writes any other default, and
-never writes a placed runner (ruling R13). If a later correction
+writes a placed runner only for the team's choice of section 8.5. If a later correction
 upstream makes an imported stated outcome impossible, the step refuses
 that play at its own reference, as for any stated outcome (section
 13.4, fourth case). The ledger the import returns replays to the file's
@@ -2368,7 +2390,7 @@ and `"S"` as its own constants.
 | --- | --- | --- |
 | `EntryKind` | `src/domain/ledger.ts` | setup, record, correct, retract |
 | `RetractionCause` | `src/domain/ledger.ts` | scorer, undo |
-| `GameEventKind` | `src/domain/events.ts` | pitch, pickoffThrow, runnerPlay, batterPlay, substitution, observedCount, responsibilityOverride, gameCalled, comment, battingOrderAdjustment |
+| `GameEventKind` | `src/domain/events.ts` | pitch, pickoffThrow, runnerPlay, batterPlay, substitution, observedCount, responsibilityOverride, gameCalled, placedRunner, comment, battingOrderAdjustment |
 | `Team` | `src/domain/game.ts` | visitingTeam, homeTeam |
 | `Half` | `src/domain/game.ts` | top, bottom |
 | `Base` | `src/domain/bases.ts` | first, second, third |
@@ -2395,7 +2417,9 @@ and `"S"` as its own constants.
 | `RunMark` | `src/domain/plays.ts` | unearned, teamUnearned |
 | `RbiMark` | `src/domain/plays.ts` | credited, denied |
 | `RulesProfile` | `src/domain/game.ts` | mlbRegularSeason |
-| `GameEndReason` | `src/domain/game.ts` | regulation, walkOff, called |
+| `GameEndReason` | `src/domain/game-status.ts` | regulation, walkOff, called |
+| `GameStatusTag` | `src/domain/game-status.ts` | inProgress, gameEnded (section 8.1) |
+| `ReachedOnTag` | `src/domain/state.ts` | reachedOnPlay, placedOnBase (section 8.1) |
 | `CallReason` | `src/domain/game.ts` | weather, darkness, curfew, other (the scorer's stated reason; the list is a product choice, section 16) |
 | `ReplayOutcome` | `src/domain/replay.ts` | applied, refused, afterError |
 | `ReplayResult` | `src/domain/replay.ts` | replayed, setupRefused (section 8.7) |
@@ -2460,7 +2484,8 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | --- | --- | --- | --- |
 | `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKind`, `RetractionCause`, the total order on `EntryId` | domain |
 | `src/domain/players.ts` | Domain | `PlayerId` (a branded string), `Player` (a `PlayerId` and a name), section 7.8 | domain |
-| `src/domain/game.ts` | Domain | `GameSetup`, `Lineup`, `Team`, `Half`, `RulesProfile`, `GameEndReason`, `CallReason` | domain |
+| `src/domain/game.ts` | Domain | `GameSetup`, `Lineup`, `Team`, `Half`, `RulesProfile`, `CallReason` | domain |
+| `src/domain/game-status.ts` | Domain | `GameStatus`, `GameStatusTag`, `GameEndReason` | domain |
 | `src/domain/bases.ts` | Domain | `Base`, `PlateBase`, `RunnerOrigin`, `Destination`, `DestinationKind` | domain |
 | `src/domain/positions.ts` | Domain | `FieldingPosition`, `SubstitutionRoleTag` | domain |
 | `src/domain/pitch.ts` | Domain | `Pitch`, `PickoffThrow`, `PitchOutcome`, `CountEffect`, `countEffectOf`, `PendingResult`, `Count` | domain |
@@ -2663,6 +2688,7 @@ entry,8@B,7@B,record,7@B,called:weather
     of `observedCount`;
   - `override:<base>,<pitcher>`, a `Base` value and a `PlayerId`;
   - `called:` with a `CallReason` value;
+  - `placed:` with a `PlayerId`, the one encoding of `placedRunner`;
   - `comment:` with quoted text;
   - `sub:<side>,<slot>,<role>,<player>,"<name>"`: `<side>` a `Team`
     value; `<slot>` 1 to 9, or `none` for a pitcher with no batting
@@ -2925,7 +2951,7 @@ two.
 | Pitch prefix matching (ruling R12) | None published; ruling R12 states the rule | Invented, because the rule comes from ruling R12. The standard alternative is a diff of the old and new pitch strings (Myers, E. W., "An O(ND) Difference Algorithm and Its Variations," Algorithmica 1, 1986, pp. 251-266; not verified by the coordinator). It would rewrite recorded pitches, which ruling R12 forbids. |
 | Defaults for unstated outcomes | Retrosheet's convention [RN: Event advances], with the gaps of section 7.7 unverified; the award rules of OBR cited in section 7.7; not in ruling R17 | Adapted: written as a table checked by the `cwevent` comparison; a runner with no award stays, and the step refuses a play that then collides. The split of dead-ball awards (exact) from live-ball awards (a minimum) follows the cited rules; the refusal of a conflicting stated outcome is this design's. |
 | Lineup relations and DH transitions | OBR rules 5.11(a) and 5.11(b) (ruling R17) | Faithful to the rules as quoted in ruling R17; the transitions of rule 5.11(a) are named by content until the coordinator matches each to its subsection. |
-| Call refusals | OBR rules 7.01(a) and 7.02(a)(1) to (3) (ruling R17) | Faithful: one refusal per case of rule 7.02(a). |
+| Call refusals | OBR rules 7.01(d) and 7.02(a)(1) to (3) (ruling R17) | Faithful: one refusal per case of rule 7.02(a). |
 | Export promises: each written record re-imports to the same state, nothing is written altered, each event is accounted for once, and a missing state change makes the export incomplete (section 11.5) | None published; the owner's statements of the rule (coordinator, 2026-12-15, on review `mxpbsl33-drkg9x` F1; owner, 2026-12-15, on review `mxpck4b6-uc2nan`) | Invented, because no source states a round-trip promise for a lossy export. The standard alternative is a fixed list of plays the encoder cannot write, which misses any case nobody listed. How the projection is built, and its provenance, are the export tranche's (section 15). |
 | Differential check | Chadwick `contrib/regress/compare.py` (idea only) | Adapted: compares `cwevent`'s rows with this design's replay at the same points, with every allowed difference a named rule; the export tranche matches rows to records. |
 | Raw line quirks (later) | boxball-rs's quirk catalog (idea only; no license) | Deferred (section 15). |
@@ -3425,8 +3451,8 @@ are due.
 
 The placed runners come from the step: D9 precedes the leadoff batter
 D1, and B9 precedes Bumbry. No entry places them (ruling R13). Each has
-reached-by `placed` and, as pitcher, the one in the game when the half
-began. The pinch runner takes B9's place and keeps that record. B9 is
+no reach event and, as pitcher and catcher, those at the half's first pitch
+or play. The pinch runner takes B9's place and keeps that record. B9 is
 Baltimore's DH (section 13's setup), so PR becomes the DH and the DH
 status stays `active` (section 7.8). B9, displaced from slot 9 and with
 no position, leaves the game when Baltimore's run of substitutions ends
@@ -3440,9 +3466,9 @@ lines (`radj,<player>,2` [RN: Other records]), which import checks
 against the derived runner (section 8.11).
 The home run ends the game: the home team took the lead in an extra
 half-inning, and on a home run all runners score (the walk-off rule,
-OBR 7.01(e)(3); not in ruling R17). The pinch runner's `home` is a default
-award of section 7.7, since `61@A` states no runner outcome. Any event
-after `61@A` is `EventAfterGameEnded`.
+OBR 7.01(e)(3)). The pinch runner's `home` is a default
+award of section 7.7, since `61@A` states no runner outcome. Any event but a
+comment after `61@A` is `EventAfterGameEnded`.
 
 ### 13.7 Undo of a correction, and undo across a handoff
 
@@ -3494,7 +3520,7 @@ by whoever is due. That is five complete innings, Baltimore ahead 0-1,
 top of the sixth, D7 due.
 
 - `33@A`: `record`, anchor `32@A`, `[gameCalled weather]`. The game is
-  a regulation game under OBR rule 7.01(a). The score is untied, and
+  a regulation game under OBR rule 7.01(d). The score is untied, and
   the visitors did not take the lead in the open inning (`inningStartScore` 0-1,
   score 0-1), so none of the cases of rule 7.02(a) applies and the step
   accepts it.

@@ -13,8 +13,8 @@ file wins.
 Status (2026-12-17): the core event model is designed and approved
 (`docs/plans/2026-12-13-event-model-design.md`). The ledger with its fold
 (T02), the typed events and lineup cards (T03), and the step for pitches,
-runner plays and plate appearances (T04), for batter plays (T05) and for
-substitutions (T06a) are built. The order of the rest is in
+runner plays and plate appearances (T04), batter plays (T05), substitutions
+(T06a) and the end of a game (T06b) are built. The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
