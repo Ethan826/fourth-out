@@ -21,14 +21,18 @@ Read this first in a new session, then "Delegation" and the skill
   game. The step now scores whole games.
 - Done on 2026-12-17: T06c, replay, the state at a point and the decide
   functions. A program can keep a game with nothing outside the core but storage.
-- Next: "The count as one state machine, after T06c", below, and T07, the
-  handoff file (the build plan). Ask the owner which comes first. Neither has a
-  task yet.
-- No session is open. tarlatan's worktree still has T06c's changes
-  uncommitted, all of them in the commit "replay a game, read its state at a
-  point and decide each act". Before the next task review, confirm that and
-  reset it to `main`.
-- What a coordinator does in each round, as in T06a to T06c:
+- Done on 2026-12-17: T06d, the count and the pending result as one state.
+- Next: T07, the handoff file (the build plan). It has no task yet.
+- No session is open. tarlatan's worktree still has T06d's changes
+  uncommitted, all of them in the commit "work out the count and the pending
+  result in one step". Before the next task review, confirm that and reset it to
+  `main`.
+- Open each session with `--implementer codex --corrector codex --reviewer
+  claude` while live draws are paused. The defaults are the reverse, and roles
+  cannot change later. Before the first launch, `tl next` must say
+  `implement (codex)` and `review (claude, whole)`. T06d was first opened with the
+  defaults and abandoned before any launch.
+- What a coordinator does in each round, as in T06a to T06d:
   1. Launch each `tl` step in the background with its output in
      `~/Desktop/fourth-out-checks/runs/<task>/`. Confirm that it printed
      `Launching`, and that the first Codex rollout says `gpt-6.2-sol`. `implement`
@@ -39,7 +43,10 @@ Read this first in a new session, then "Delegation" and the skill
   3. Break rules one at a time in a copy of the tree. `mutants-1.py` in
      `runs/T06a` and `runs/T06b` are the models. Play long random games against
      the oracle: `runs/T06b/long-random.test.ts`. For the decide functions, use
-     `random-histories.test.ts` and `timing.test.ts` in `runs/T06c`.
+     `random-histories.test.ts` and `timing.test.ts` in `runs/T06c`. For a
+     refactor, play the same games on the old and new code, as
+     `compare-games.test.ts` in `runs/T06d` does. Make copies in new folders, so
+     that nothing has to be deleted.
   4. Record the results with `ruling add`, then review. Check each finding before
      it is passed on.
   5. `correct --findings` needs `# Findings` first, then `## Owner's notes`, then
@@ -327,19 +334,8 @@ From session `mxre522e-m8w7jk`. T05's two leftovers are done in it.
 
 From session `mxrqv5f7-sg2ozk`.
 
-Its one leftover, a property over new late games, was done in T06c.
-
-## Left by T06c
-
-From session `mxrugbkb-z39e9i`.
-
-- For the next task that changes `test/features/replay-decide.test.ts`
-  (`mxrwkqno-yxr70x:F1`, minor, overruled after the last review): no fixed test
-  inserts an event before the refused one in a game that already has a refused
-  event. Add it beside the record at the end, which is refused, from the same
-  ledger. Check the stored anchor, and that replay still flags the same event.
-  Generated games cover it today: they failed four times in four when the
-  coordinator broke it.
+Its one leftover, a property over new late games, was done in T06c. T06c's, a
+fixed test of an insert before a refused event, was done in T06d.
 
 ## A substitution heard about late
 
@@ -362,24 +358,12 @@ Still needed:
   name later without breaking a later event. What the app shows and how an
   export treats such a player are undecided.
 
-## The count as one state machine, after T06c
+## State machine libraries, for the guided pad
 
-Agreed by the owner on 2026-12-17. The count and the pending result are one
-state, but `countAfter` and `pendingAfter` in `src/features/count.ts` each
-compute a part of it.
-
-- Split `EndsPlateAppearance` into a ball in play and a hit batter. Today
-  `pendingAfter` has to read the pitch outcome again to tell them apart.
-- Merge `AddStrike` and `AddStrikeAlways`, which do the same.
-- Write one function from the state and a `CountEffect` to the next state, and
-  test every transition. No behavior changes.
-
-Use `Schema` and `Match`, with no library. Effect 4.2.1 has no state machine
-module. `Array.mapAccum` takes a state and an item to the next state and an
-output, which is the shape of T06c's replay. `Graph.toMermaid` could draw the
-machine from its table. XState 5 (its own `transition` is pure) and
+The count needed none (T06d). XState 5 (its own `transition` is pure) and
 effect-machine 0.32.2 (for Effect 4) are worth a look for the guided pad, where
 screens, timers and asynchronous work come in. Neither has been reviewed.
+`Graph.toMermaid` in Effect could draw a machine from its table.
 
 ## Situation stats, an idea for after T08
 

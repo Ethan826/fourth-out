@@ -14,6 +14,7 @@ inside out (design ruling 9).
 | T06a | Substitutions, and the lineups during a game | 7.8, 8.4 | The examples of section 7.8 and section 13.5 replay, and each designated hitter rule has a test |
 | T06b | Extra innings, the placed runner, the end of a game and a called game | 8.5 | Sections 13.6 and 13.8 replay |
 | T06c | Replay, the state at a point, and the decide functions | 8.2, 8.7, 8.10 | Every worked example of section 13 passes, apart from the steps that use a codec |
+| T06d | The count and the pending result as one state, with no change in behavior | 8.3 | Random games score the same before and after |
 | T07 | The handoff file | 11.3 | A game saved on one device reopens on another |
 | T08 | Retrosheet import, with heald as the parser, and the comparison with Chadwick over real games | 8.8, 8.11, 11.2, 11.4 | Each distinct difference from `cwevent` over the chosen seasons is explained |
 | T09 | Retrosheet export | 11.5 | The four promises hold over the same games |
