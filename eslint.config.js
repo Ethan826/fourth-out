@@ -17,6 +17,10 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    {
+      constant: "HandoffProblem", module: "src/domain/handoff-problem.ts",
+      names: ["brokenJson", "invalidEntry", "noncanonicalEntry"],
+    },
     { constant: "EntryKind", module: "src/domain/ledger.ts", names: ["setup", "record", "correct", "retract"] },
     { constant: "RetractionCause", module: "src/domain/ledger.ts", names: ["scorer", "undo"] },
     { constant: "ReferenceRole", module: "src/domain/ledger.ts", names: ["parent", "anchor", "target"] },

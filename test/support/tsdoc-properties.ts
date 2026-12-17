@@ -104,8 +104,10 @@ const walk = (node: ts.Node, visit: (node: ts.Node) => void): void => {
   ts.forEachChild(node, (child) => { walk(child, visit) })
 }
 
-/** Resolve local and imported field records using only the supplied trees. */
-const checkerFor = (files: ReadonlyArray<ts.SourceFile>): ts.TypeChecker => {
+/** Resolves local and imported types using only the supplied trees. */
+export const checkerFor = (
+  files: ReadonlyArray<ts.SourceFile>,
+): ts.TypeChecker => {
   const fromRoot = (path: string) => path.startsWith("/") ? path : `/${path}`
   const indexed = new Map(files.map((file) => [fromRoot(file.fileName), file]))
   const host: ts.CompilerHost = {

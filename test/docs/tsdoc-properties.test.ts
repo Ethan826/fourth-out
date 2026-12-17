@@ -17,8 +17,8 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
     "case.ts",
   ).findings.map((finding) => finding.message)
 
-/** The covered properties through T07a, including game identity and receipt. */
-const propertyMinimum = 352
+/** The covered properties through T07b, including handoff refusals. */
+const propertyMinimum = 364
 
 const propertyShapes: ReadonlyArray<readonly [string, string, string]> = [
   ["interface", "export interface Case { FIELD }", "value: number"],

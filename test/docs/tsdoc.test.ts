@@ -42,8 +42,9 @@ declare const process: { cwd: () => string }
  * removes none.
  * T06d replaces two exports with CountState and countStateAfter.
  * T07a adds ten exports for game identity and ledger receipt.
+ * T07b adds 18 exports for the handoff codec, its refusals and vocabulary.
  */
-const exportsAddedByT02 = 482
+const exportsAddedByT02 = 500
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>
