@@ -4,7 +4,7 @@ Status: approved by the owner on 2026-12-15, with the answers recorded at
 the start of section 16. Written under tasks T01 and T01b
 (`docs/plans/2026-12-13-event-model-design-task.md` and
 `docs/plans/2026-12-13-event-model-design-T01b-task.md`). The code of T02
-to T06b follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
+to T06c follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
 "Checks for the first code tranches"; where code and tests show this
 document wrong, fix both.
 
@@ -1856,9 +1856,14 @@ the union of three refusals:
   a reference from an older fold.
 
 Otherwise it returns the `after` state of the event's `applied` row,
-or `initial` for none. Nothing else in the core returns a state
-from a replay, so every view of a game whose setup is refused shows the
-refusal and no state.
+or `initial` for none.
+
+The editors work from one state, which `currentState(replay)` gives: the
+state after the last event, or the one before the refused event. With no
+event applied it is `initial`. For a refused setup it is
+`StateOfRefusedSetup`. Nothing else in the core returns a state from a
+replay, so every view of a game whose setup is refused shows the refusal and
+no state.
 
 Nothing in Domain or Format names `Replay`. Format consumes only the
 Domain `ExportProjection` that Features computes from it (section 11.5;
@@ -1870,8 +1875,8 @@ reference,
 so the scorecard shows it at its place with no state (ruling 10;
 `vision.md`, "flag the affected play at its place in the scorecard").
 Replay never skips the refused event and never applies part of it. The
-current state for the editors is the state before the refused event,
-and the raw editor's prefill comes from it.
+current state for the editors is the state before the refused event
+(`currentState`), and the raw editor's prefill comes from it.
 
 ### 8.8 Checking a raw line
 
@@ -2186,20 +2191,58 @@ Features also decides what each act writes. All are pure:
 
 ```ts
 // sketch: src/features/decide.ts
-export const decideRecord: (ledger: Ledger, device: DeviceId, intent: RecordIntent)
-  => Result.Result<Option.Option<Entry>, ActRefusal>   // append, insert before, insert after; none when nothing is added
-export const decideCorrect: (ledger: Ledger, device: DeviceId, target: EntryId, content: Content)
-  => Result.Result<Entry, ActRefusal>
-export const decideRetract: (ledger: Ledger, device: DeviceId, target: EntryId)
-  => Result.Result<Entry, ActRefusal>
-export const decideUndo: (ledger: Ledger, device: DeviceId)
-  => Result.Result<Entry, ActRefusal>
+export interface Decided { readonly entry: GameEntry; readonly replay: Replay }
+export const decideStart: (device: DeviceId, setup: GameSetup)
+  => Result.Result<Decided, IllegalLineup>
+export const decideRecord: (entries: Iterable<GameEntry>, device: DeviceId, intent: RecordIntent)
+  => Result.Result<Decided, ActRefusal>   // append, insert before, insert after
+export const decideCorrect: (entries: Iterable<GameEntry>, device: DeviceId, named: EntryId, replacement: Content)
+  => Result.Result<Decided, ActRefusal>
+export const decideRetract: (entries: Iterable<GameEntry>, device: DeviceId, named: EntryId)
+  => Result.Result<Decided, ActRefusal>
+export const decideUndo: (entries: Iterable<GameEntry>, device: DeviceId)
+  => Result.Result<Decided, ActRefusal>
+// T07
 export const receive: (local: Ledger, received: Ledger)
   => Result.Result<Ledger, DifferentGames>
 ```
 
+T06c built these, apart from `receive` and the raw line. The owner approved
+four changes to the first design on 2026-12-17:
+
+- A decide function returns the entry with the replay of the game that holds
+  it. The function needs that replay for its own checks, and an editor shows
+  from it what an act would do, a play it breaks included, before the scorer
+  commits.
+- `decideStart` writes the first entry of a game, with counter 1 and no
+  parent.
+- A correction of an entry after the first refused event is refused as
+  `RecordAfterError`, like a new record there, since nothing says whether its
+  events are legal. The scorer can always correct the refused event, insert
+  before it, retract or undo.
+- An act that names an entry the ledger lacks is `EntryNotInLedger { named }`.
+
+An act answers for its own events only. If the step refuses one of them at its
+place, nothing is written. If the act makes a later event impossible, it is
+accepted and replay flags that event (ruling 10). A correction of the setup is
+refused only as `IllegalLineup`, whatever it does to later events. A retraction
+and an undo have no events of their own, so no inconsistency refuses them.
+
+`decideCorrect` takes the subject or any correction of it, and the stored target
+is the version in force. Both the entry named and its subject must be in force.
+Otherwise it is `CorrectionOfRetracted`, whose `target` is the entry named if
+that one is out of force, and the subject if not.
+
+When an act breaks several rules, the first of these is reported:
+`LedgerDoesNotFold`, `CounterExhausted`, `EntryNotInLedger`, the refusals of the
+fold in the order of section 6.9, `RecordAfterSetupRefused` or `IllegalLineup`,
+then the act's own events.
+
 Each new entry takes `parents` = the one head and `counter` = the
-highest counter in the ledger plus one (section 5.1). `RecordIntent`
+highest counter in the ledger plus one (section 5.1). Counters are safe
+integers, so an act on a ledger that holds the largest one is refused as
+`CounterExhausted { highest }`. The raw line below is T08's, and so is how an
+act that writes nothing is returned. `RecordIntent`
 holds either the events the guided pad built or a raw line, with its
 place. For a raw line, `decideRecord` runs `lineContext` and `checkLine`
 itself (section 8.8), so the raw editor and the file import (section
@@ -2216,11 +2259,14 @@ X, or the setup when X is first (section 6.7; ruling R20). A change
 inside a multi-event entry goes through `decideCorrect` with the
 entry's full new event list (ruling R31); `RecordIntent` has no case
 for a place inside an entry. `ActRefusal` is
-the union of `CorrectionOfRetracted`, `RetractionOfRetracted`,
+the union of `LedgerDoesNotFold { refusals }` (no act may be added; `refusals`
+is the fold's whole list), `CounterExhausted`, `EntryNotInLedger`,
+`CorrectionOfRetracted`, `RetractionOfRetracted`, `ReplacementKindMismatch`,
+`AnchorNotEvent`,
 `TargetKindMismatch` (a retraction of the setup, for example),
-`NothingToUndo`, `ForkedLedger` (the ledger does not fold, so no act may
-be added), `RecordAfterError` and `RecordAfterSetupRefused` (section
-8.8; a `record` act in a game whose setup `start` refuses), `IllegalLineup`
+`NothingToUndo`, `RecordAfterError` and `RecordAfterSetupRefused` (section
+8.8; a `record` act, or a correction of one, in a game whose setup `start`
+refuses), `IllegalLineup`
 (a setup or a setup correction that `start` refuses), the line refusals of
 section 8.8 for an act entered as a raw line, and the step's
 inconsistency for an act whose own events are refused at their place.
@@ -2423,6 +2469,7 @@ and `"S"` as its own constants.
 | `CallReason` | `src/domain/game.ts` | weather, darkness, curfew, other (the scorer's stated reason; the list is a product choice, section 16) |
 | `ReplayOutcome` | `src/domain/replay.ts` | applied, refused, afterError |
 | `ReplayResult` | `src/domain/replay.ts` | replayed, setupRefused (section 8.7) |
+| `RecordPlace` | `src/domain/decisions.ts` | atEnd, beforeEntry, afterEntry (section 8.10) |
 
 The refusal tags of sections 6.9, 8.6 and 8.8 are a closed vocabulary
 too. They are the `_tag` values of tagged error classes, each defined
@@ -2494,6 +2541,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/domain/effective.ts` | Domain | `EventRef`, `EffectiveGame`, `EffectiveEvent`, `EffectiveSetup` (the fold's output types; `start` takes `EffectiveSetup`, section 8.2) | domain |
 | `src/domain/state.ts` | Domain | `GameState`, `RunnerOnBase`, `PlateAppearanceState`, `Applied` (the step's success, section 8.2) | domain |
 | `src/domain/replay.ts` | Domain | `ReplayRow<Refusal>`, a row parameterized by the refusal type; `ReplayOf<SetupRefusal, Refusal>`, the replay result with its setup-failure case; `ReplayOutcome`, `ReplayResult` (section 8.7) | domain |
+| `src/domain/decisions.ts` | Domain | `RecordPlace`, `RecordIntent`, and the refusals of section 8.10 that need no Features type | domain |
 | `src/domain/raw-line.ts` | Domain | `RawPlayLine` (stated context plus decoded content), `StatedPlay`, `PitchSequenceItem`, `PitchSequenceItemKind`, `DecodedEventFile`, `DecodedRecord`, `DecodedRecordKind` (sections 8.8 and 8.11) | domain |
 | `src/domain/export.ts` | Domain | `ExportProjection`, `ExportRecord`, `LeftOut`, `ExportResult`, `ExportResultKind`, `LeftOutReason` (section 11.5) | domain |
 | `src/features/fold.ts` | Features | `foldLedger`, `LedgerRefusal` and its members | domain |
@@ -2502,10 +2550,10 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/count.ts` | Features | `countAfter`, `checkStatedCount` | domain |
 | `src/features/defaults.ts` | Features | `resolvePlay` (stated outcomes plus defaults) | domain |
 | `src/features/step.ts` | Features | `start`, `step`, `Inconsistency` and its members | domain |
-| `src/features/replay.ts` | Features | `replay`, `stateAt` and `NoStateAt` with its members (section 8.7), and `Replay`, the concrete result: `ReplayOf<IllegalLineup, Inconsistency>` (section 8.7) | domain |
+| `src/features/replay.ts` | Features | `replay`, `stateAt`, `currentState` and `NoStateAt` with its members (section 8.7), and `Replay`, the concrete result: `ReplayOf<IllegalLineup, Inconsistency>` (section 8.7) | domain |
 | `src/features/line.ts` | Features | `lineContext`, `checkLine`, `normalizePlay`, `LineContext`, `LineRefusal` and its members, `PlayOrderNotDerivable` (section 8.11) | domain |
 | `src/features/import.ts` | Features | `importEventFile`, `ImportRefusal` (section 8.11) | domain |
-| `src/features/decide.ts` | Features | `decideRecord`, `decideCorrect`, `decideRetract`, `decideUndo`, `receive`, `ActRefusal` | domain |
+| `src/features/decide.ts` | Features | `decideStart`, `decideRecord`, `decideCorrect`, `decideRetract`, `decideUndo`, `Decided`, `ActRefusal`, and `receive` from T07; its checks are in `decision-checks.ts` | domain |
 | `src/features/export.ts` | Features | `projectForExport`, `ExportRefusal` | domain |
 | `src/format/retrosheet/pitches.ts` | Format | decode and encode the pitches field | domain |
 | `src/format/retrosheet/event.ts` | Format | decode and encode the event field | domain |
@@ -4006,7 +4054,7 @@ The questions as they were asked:
 
 1. What does the scorer do after a fork? The core reports `Fork` and
    never picks a side (ruling 5), and no act can be added to a forked
-   ledger (`ForkedLedger`). Options: (a) the app shows both branches,
+   ledger (`LedgerDoesNotFold`, section 8.10). Options: (a) the app shows both branches,
    the scorer keeps one ledger file whole and re-enters the other
    branch's acts by hand; (b) add a "resolve fork" entry with two
    parents that retracts one branch, which is a format change and a

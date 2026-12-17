@@ -19,12 +19,16 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-17: T06a, substitutions and the lineups during a game.
 - Done on 2026-12-17: T06b, extra innings, the placed runner and the end of a
   game. The step now scores whole games.
-- Now: T06c, replay, the state at a point and the decide functions. The owner
-  approved the task, `docs/plans/2026-12-17-T06c-replay-decide-task.md`, with its
-  four changes to the design, on 2026-12-17, and its tarlatan session was opened
-  that day. `tl next` says where it stands. If no attempt is recorded, the first
-  step is `implement --waive`.
-- What a coordinator does in each round, as in T06a and T06b:
+- Done on 2026-12-17: T06c, replay, the state at a point and the decide
+  functions. A program can keep a game with nothing outside the core but storage.
+- Next: "The count as one state machine, after T06c", below, and T07, the
+  handoff file (the build plan). Ask the owner which comes first. Neither has a
+  task yet.
+- No session is open. tarlatan's worktree still has T06c's changes
+  uncommitted, all of them in the commit "replay a game, read its state at a
+  point and decide each act". Before the next task review, confirm that and
+  reset it to `main`.
+- What a coordinator does in each round, as in T06a to T06c:
   1. Launch each `tl` step in the background with its output in
      `~/Desktop/fourth-out-checks/runs/<task>/`. Confirm that it printed
      `Launching`, and that the first Codex rollout says `gpt-6.2-sol`. `implement`
@@ -34,14 +38,14 @@ Read this first in a new session, then "Delegation" and the skill
      `bun run engine`, and time the tests.
   3. Break rules one at a time in a copy of the tree. `mutants-1.py` in
      `runs/T06a` and `runs/T06b` are the models. Play long random games against
-     the oracle: `runs/T06b/long-random.test.ts`.
+     the oracle: `runs/T06b/long-random.test.ts`. For the decide functions, use
+     `random-histories.test.ts` and `timing.test.ts` in `runs/T06c`.
   4. Record the results with `ruling add`, then review. Check each finding before
      it is passed on.
   5. `correct --findings` needs `# Findings` first, then `## Owner's notes`, then
      the draft's findings unchanged.
   6. A review with only minor findings, after a whole-tree review, gets no further
      round. Overrule each with a note, and record it here.
-- For T06c also measure the two times its task sets.
 - Landing: close the session, apply the worktree's patch, compare every file, run
   `verify` and `engine`, and commit. Check with `tl account`. Then correct the
   design, add the session record, and commit those. Ask the owner before closing,
@@ -323,13 +327,19 @@ From session `mxre522e-m8w7jk`. T05's two leftovers are done in it.
 
 From session `mxrqv5f7-sg2ozk`.
 
-- For T06c (`mxrs7g37-oisjis:F1`, minor, overruled after the last review):
-  `test/features/step-late-games.test.ts` plays eight fixed seeds. Make it a
-  property that draws new games on each run, over the cards, the inning and the
-  score it starts from. Check the ending only in games that reach one, and the
-  oracle on every row, within one second. The coordinator's version, which
-  played 4,500 games with no difference, is
-  `~/Desktop/fourth-out-checks/runs/T06b/long-random.test.ts`.
+Its one leftover, a property over new late games, was done in T06c.
+
+## Left by T06c
+
+From session `mxrugbkb-z39e9i`.
+
+- For the next task that changes `test/features/replay-decide.test.ts`
+  (`mxrwkqno-yxr70x:F1`, minor, overruled after the last review): no fixed test
+  inserts an event before the refused one in a game that already has a refused
+  event. Add it beside the record at the end, which is refused, from the same
+  ledger. Check the stored anchor, and that replay still flags the same event.
+  Generated games cover it today: they failed four times in four when the
+  coordinator broke it.
 
 ## A substitution heard about late
 
@@ -341,8 +351,8 @@ fielding positions and not names, so the plays already scored become his.
 
 Still needed:
 
-- T06c: the decide functions that write the insert, and the replay that shows
-  its effect. Add this case to its tests.
+- Done in T06c: the insert, the replay that shows its effect, and this case in
+  `test/features/decide-substitution.test.ts`.
 - If the replaced player has batted since, that batter play is refused as
   `AssertedBatterMismatch`, and nothing after it has a state until the scorer
   fixes it. The editor should offer the fix with the insert: "h4 batted in the
