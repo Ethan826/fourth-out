@@ -4,7 +4,7 @@ Status: approved by the owner on 2026-12-15, with the answers recorded at
 the start of section 16. Written under tasks T01 and T01b
 (`docs/plans/2026-12-13-event-model-design-task.md` and
 `docs/plans/2026-12-13-event-model-design-T01b-task.md`). The code of T02
-to T06d follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
+to T07a follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
 "Checks for the first code tranches"; where code and tests show this
 document wrong, fix both.
 
@@ -219,8 +219,11 @@ parents by name (`MultipleParents`, section 6.3), because under the
 baton no device can see two heads. "The parent" below means the one
 member of `parents`.
 
-The ledger file has a header with the format version (section 5.6) and
-the game identifier, which is the setup entry's identifier.
+The ledger file has a header with the format version (section 5.6). A game
+is named by its `GameId`, which the setup act holds (section 5.3). It is not
+the setup entry's identifier: every game a device begins has the setup
+identifier `(device, 1)`, so two games begun on one device would share that
+name (T07a, owner, 2026-12-17).
 
 No entry has a wall-clock time. Order comes only from references
 (ruling 1). An entry has no position, index or count of events
@@ -231,7 +234,7 @@ L2).
 
 | Kind | Fields | What it does |
 | --- | --- | --- |
-| `setup` | `setup: GameSetup` | Starts the game. Root of write order and of game order (ruling R14). |
+| `setup` | `game: GameId`, `setup: GameSetup` | Starts the game and names it. Root of write order and of game order (ruling R14). `game` is a random nonempty string that Runtime makes; a correction's replacement holds a `GameSetup` only, so no act can change which game a ledger is. |
 | `record` | `anchor: EntryId`, `events: NonEmptyArray<GameEvent>` | Adds events to the game. The events follow the anchor entry in game order, in list order. |
 | `correct` | `target: EntryId`, `replacement: GameSetup` or `NonEmptyArray<GameEvent>` | Gives a new version of the content of a `setup` or `record` entry. |
 | `retract` | `target: EntryId`, `cause: scorer` or `undo` | Takes a `record`, `correct` or `retract` entry out of force. |
@@ -369,7 +372,7 @@ the full diagnostic the same under any permutation (ruling R15).
 
 | Field | Meaning |
 | --- | --- |
-| `setup` | An `EffectiveSetup`: `entry`, the setup entry's identifier; `version`, the identifier of the version in force (the setup itself or a correction of it); `setup`, that version's `GameSetup`; and `versions`, the identifiers of every version of it |
+| `setup` | An `EffectiveSetup`: `game`, the game's identifier from the setup act; `entry`, the setup entry's identifier; `version`, the identifier of the version in force (the setup itself or a correction of it); `setup`, that version's `GameSetup`; and `versions`, the identifiers of every version of it |
 | `events` | The effective events in game order. Each has its `EventRef` (`entry`, `version`, `item`), the event, and the identifiers of every version of its entry, original first |
 | `head` | The newest entry in write order, which the next act names as parent |
 | `entries` | The canonical set, for views that show history (ruling 2: views read the fold's output and never the raw ledger) |
@@ -459,9 +462,9 @@ entries and with any entry repeated (claim L3):
   parents, and `2@B`, a `record` with parent `1@B` and anchor `1@B`.
   The full diagnostic is `[MultipleRoots { roots: [1@A, 1@B] }]`. Both
   setups are listed, and neither is reported as `SetupNotRoot`, because
-  neither has a parent. (A `receive` of two such ledgers is refused
-  earlier as `DifferentGames`; D2 is a ledger that reached the fold
-  some other way.)
+  neither has a parent. (A `receive` of two such ledgers, if their game
+  identifiers differ, is refused earlier as `DifferentGames`; D2 is a
+  ledger that reached the fold some other way.)
 
 ### 6.4 Phase 3: each act as of its writing
 
@@ -645,8 +648,8 @@ gives the test case for each.
 
 Outside the fold, Format refuses `NewerFormatVersion { found,
 supported }` (section 11.3), and combining two ledgers refuses
-`DifferentGames { local, received }` when their setup identifiers
-differ (section 11.3). The step's inconsistencies are in section 8.6.
+`DifferentGames { local, received }` when their game identifiers differ
+(section 8.10). The step's inconsistencies are in section 8.6.
 
 ### 6.10 Where a later merge would go
 
@@ -2202,12 +2205,22 @@ export const decideRetract: (entries: Iterable<GameEntry>, device: DeviceId, nam
   => Result.Result<Decided, ActRefusal>
 export const decideUndo: (entries: Iterable<GameEntry>, device: DeviceId)
   => Result.Result<Decided, ActRefusal>
-// T07
-export const receive: (local: Ledger, received: Ledger)
-  => Result.Result<Ledger, DifferentGames>
+// sketch: src/features/receive.ts (T07a)
+export const receive: (local: Iterable<GameEntry>, received: Iterable<GameEntry>)
+  => Result.Result<Game, ReceiveRefusal>
 ```
 
-T06c built these, apart from `receive` and the raw line. The owner approved
+`receive` joins a ledger from another device with the one held here (T07a).
+It gives the folded game of both, whose `entries` are what to store, or the
+first of these refusals, each with the fold's whole diagnostic where it has
+one: `ReceivedDoesNotFold { refusals }`; then, when the local ledger is empty,
+the received game; `LocalDoesNotFold { refusals }`; `DifferentGames { local,
+received }`, two `GameId`s; and `LedgersDoNotJoin { refusals }`, usually a
+fork, which section 16 leaves to the app. An older copy, or the same copy
+again, is not a refusal. Each collection is read at most once, the received
+one first. `decideStart` takes the game's identifier after the device.
+
+T06c built these, apart from `receive` (T07a) and the raw line. The owner approved
 four changes to the first design on 2026-12-17:
 
 - A decide function returns the entry with the replay of the game that holds
@@ -2534,7 +2547,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | --- | --- | --- | --- |
 | `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKind`, `RetractionCause`, the total order on `EntryId` | domain |
 | `src/domain/players.ts` | Domain | `PlayerId` (a branded string), `Player` (a `PlayerId` and a name), section 7.8 | domain |
-| `src/domain/game.ts` | Domain | `GameSetup`, `Lineup`, `Team`, `Half`, `RulesProfile`, `CallReason` | domain |
+| `src/domain/game.ts` | Domain | `GameId`, `GameSetup`, `Lineup`, `Team`, `Half`, `RulesProfile`, `CallReason` | domain |
 | `src/domain/game-status.ts` | Domain | `GameStatus`, `GameStatusTag`, `GameEndReason` | domain |
 | `src/domain/bases.ts` | Domain | `Base`, `PlateBase`, `RunnerOrigin`, `Destination`, `DestinationKind` | domain |
 | `src/domain/positions.ts` | Domain | `FieldingPosition`, `SubstitutionRoleTag` | domain |
@@ -2556,7 +2569,8 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/replay.ts` | Features | `replay`, `stateAt`, `currentState` and `NoStateAt` with its members (section 8.7), and `Replay`, the concrete result: `ReplayOf<IllegalLineup, Inconsistency>` (section 8.7) | domain |
 | `src/features/line.ts` | Features | `lineContext`, `checkLine`, `normalizePlay`, `LineContext`, `LineRefusal` and its members, `PlayOrderNotDerivable` (section 8.11) | domain |
 | `src/features/import.ts` | Features | `importEventFile`, `ImportRefusal` (section 8.11) | domain |
-| `src/features/decide.ts` | Features | `decideStart`, `decideRecord`, `decideCorrect`, `decideRetract`, `decideUndo`, `Decided`, `ActRefusal`, and `receive` from T07; its checks are in `decision-checks.ts` | domain |
+| `src/features/decide.ts` | Features | `decideStart`, `decideRecord`, `decideCorrect`, `decideRetract`, `decideUndo`, `Decided`, `ActRefusal`; its checks are in `decision-checks.ts` | domain |
+| `src/features/receive.ts` | Features | `receive`, `ReceiveRefusal` and its four members (section 8.10; T07a) | domain |
 | `src/features/export.ts` | Features | `projectForExport`, `ExportRefusal` | domain |
 | `src/format/retrosheet/pitches.ts` | Format | decode and encode the pitches field | domain |
 | `src/format/retrosheet/event.ts` | Format | decode and encode the event field | domain |
@@ -2670,8 +2684,10 @@ entry,8@B,7@B,record,7@B,called:weather
 
 - Line 1 is the format name and version. A larger version than the
   reader knows is `NewerFormatVersion`.
-- Line 2 is the game identifier, the setup's identifier. `receive`
+- Line 2 is the game identifier, the `GameId` of the setup act. `receive`
   refuses two ledgers whose game identifiers differ (`DifferentGames`).
+  T07b replaces this outline with JSON Lines, where the setup entry's own
+  line holds it.
 - Each `entry` line gives identifier, parents (`-` for none; two or
   more joined by `+`, such as `5@A+6@B`, which the first core's fold
   refuses as `MultipleParents` but the codec reads and writes), kind,
@@ -3925,7 +3941,7 @@ and a second generator that breaks them on purpose.
 | C3 | Recorded pitches are a prefix and never rewritten or written twice. | Unit tests: section 13.1's line passes and writes three pitches and the walk; `play,1,1,murre001,30,B.III,IW` against the recorded `I.` is `PitchPrefixMismatch`; the three lines of section 13.5 give, in turn, two new pitches and the walk, `PitchesShortOfCount { stated: 3-0, derived: 1-0 }`, and `PitchPrefixMismatch`. Property P15: for a generated open plate appearance and a generated whole line that extends it, the events written are exactly the items after the recorded ones, and the effective pitches afterwards equal the line's. | A diff-based merge would replace the recorded intentional ball. A rule that appended the whole line would write `B B` twice in section 13.5. A `checkLine` given only the state could not tell `I.` from `B.`. |
 | H1 | A handoff round trip keeps the whole ledger. | Property P12: `decodeLedger(encodeLedger(L))` equals `L` as a set, every field and every extension. The generator covers every field of every event kind of section 7. It covers every field of `GameSetup` too, in `setup` entries and in setup corrections. Those fields are the rules profile, each team's identifier and name, every batting slot, every fielding position, and `designatedHitter`. It generates all three kinds of lineup of section 7.8: no DH, a separate DH, and the rule 5.11(b) card that lists one player twice. The replayed count of the open plate appearance is equal too. The generator gives every batter play a `batter`, and includes plays whose `order` holds an outcome the Retrosheet text leaves implicit, such as the batter's out on `63`. Section 13.3, section 13.11's ledger, and the outline of section 11.3 (a superseded version, an asserted batter, an `order`, a `called` item) are fixed cases. Property P20, beside P12: for every field of every event kind, of the entry envelope and of `GameSetup`, and for every value of each closed vocabulary that field uses, two ledgers that differ only in that field, or only in that value, encode to different text. P20 enumerates the pairs, a base ledger per event kind with each field set in turn to each of its values, and samples none of them. A fixed case (review `mxpck4b6-uc2nan`, F1): two ledgers of `1@A` to `7@A` of section 13.1, then `8@A` `[pitch unknown]` and `9@A` with a batter play asserting `murre001`, differ only in its result. With `intentionalWalk` the line is `play:IW ~batter=murre001`; with `intentionalWalkSignaled` it is `play:IW ~batter=murre001 ~result=intentionalWalkSignaled`. Both ledgers replay with every row applied, and each decodes to its own result. | A round trip of section 13.3 that wrote only effective events would lose the original version of `4@A` with the target of `5@A`. A handoff that wrote `play:` in Retrosheet syntax alone would lose the outline's `order`, and play Q of section 13.9 would come back as P. It would also write both walks of the fixed case as `play:IW`, so the signaled walk would come back as a pitched one. Replay accepts both after `pitch unknown`, so no refusal would show the loss. A generator of separate-DH setups only would pass a codec that writes the DH as Retrosheet position 10 and decodes a rule 5.11(b) card as two players, or drops the rules profile. A round-trip generator that drew results at random might never put the two walks after an unknown pitch. P20's enumeration does. |
 | H2 | A newer format version is refused. | Unit test: header version 2 gives `NewerFormatVersion { found: 2, supported: 1 }`. | A file of version 2 whose body also has an unknown entry kind must give the version refusal. A reader that parsed the body first would report a syntax error. |
-| H3 | Ledgers of two games are never combined. | Unit test: `receive` of ledgers with different setup identifiers gives `DifferentGames` with both. | A union without the check would report `SetupNotRoot` or `Fork`, the wrong refusal. |
+| H3 | Ledgers of two games are never combined. | Unit test: `receive` of ledgers with different game identifiers gives `DifferentGames` with both, among them two games begun on one device with the same lineups (T07a). | A union without the check would report `SetupNotRoot` or `Fork`, the wrong refusal. |
 | C4 | Each line refusal of section 8.8 fires on its own case. | One unit test each for `ContextMismatch`, `BatterNotExpected`, `PitchPrefixMismatch`, `RunnerPlayNotRecorded`, `CountMismatch`, `PitchesShortOfCount`, `IntentionalWalkSignalUnreadable`, `RecordAfterError` and `BattingOutOfTurnNotSupported`, with its fields asserted. An `NP` line whose pitches field repeats the recorded items exactly succeeds with no events, and `decideRecord` with it returns none and writes nothing (ruling TR6). | A raw line with the wrong batter reported as `ContextMismatch` fails, and so does `31,BBCX` reported as `CountMismatch`. |
 | C5 | A signaled intentional walk awards first at any count below four balls and three strikes. The pitches before it stay, with their count. Its `V`s add no pitch to the record. | Section 13.1's last trace as a test, every row asserted, and the walk's `before` count 1-1. Step tests: `intentionalWalkSignaled` at 0-0 with no pitch, at 3-2, and at an unknown count are applied; at 4-0 it is `PlayInconsistentWithPitch { pending: fourthBall }`, and after an in-play pitch at 1-1 it is `PlayInconsistentWithPitch { pending: ballInPlay }`; a pitched `intentionalWalk` at 1-1 is `WalkWithoutFourBalls`. The three lines of section 8.8's signaled-walk list, each with the events it writes, and `??,BCVVV,IW` refused as `IntentionalWalkSignalUnreadable`. The trace's export is `exportComplete` and re-imports to its rows, the walk at 1-1 included. A ledger with `pitch unknown`, then `batterPlay intentionalWalkSignaled`, is applied with no flag and kept by a handoff round trip as the signaled walk (claim H1); its export is `exportIncomplete`, with the walk in `leftOut` with `reimportRefused` (section 11.5), and no line of the exported file has count `??` with an `IW` after a run of `V`. | A step with one rule for both intentional walks either refuses the 1-1 award or accepts a pitched intentional walk at 1-1. An exporter that wrote the unknown-count walk as `??,UVVVV,IW` (or any line with `??` and a `V` run) would produce a line its own importer refuses. One that dropped the walk without listing it would fail property P16. One that left the walk out and reported the file complete fails promise 4 of section 11.5. A reader that wrote every `V` as an automatic ball would record 4-1 for the trace, and a later correction of the ball to a strike would then leave the stored balls wrong. A reader that took every `V` of the run as the award would read `21,BCVVV,IW` at 1-1, not 2-1. |
 | F1 | The Retrosheet event codec round-trips the subset. | Property P13: for generated play records in the subset, decode of encode is the identity. | An encoder that dropped `(NR)` passes on plays without marks. The generator covers every mark and parameter of section 7.5. |

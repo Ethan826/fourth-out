@@ -24,21 +24,20 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-17: T06d, the count and the pending result as one state.
 - Done on 2026-12-17: T06e, a comment on every property (the owner's rule, now in
   AGENTS.md "Documentation").
-- Next: T07a, then T07b. The owner approved both on 2026-12-17 with every design
-  change they list: a random game identifier on the setup act, `receive` checking
-  both ledgers, and the file as JSON Lines with exact lines, a count on the last
-  line and three allowed transport changes. Commit both tasks, have Codex review
-  each, then run T07a and T07b in that order.
-- No session is open. tarlatan's worktree still has T06e's changes uncommitted,
-  all of them in the commit "a comment on every property, and a gate that
-  requires one". Before the next task review, confirm that and reset it to
-  `main`.
+- Done on 2026-12-17: T07a, a game's own identifier and `receive`.
+- Next: T07b, the handoff file, approved by the owner on 2026-12-17 with every
+  design change it lists (JSON Lines, exact lines, a count on the last line,
+  three allowed transport changes). Its task is committed; it needs Codex's task
+  review against T07a's code, then its session.
+- No session is open. tarlatan's worktree still has T07a's changes uncommitted,
+  all of them in the commit "a game identifier of its own, and receiving a
+  ledger". Before the next task review, confirm that and reset it to `main`.
 - Open each session with `--implementer codex --corrector codex --reviewer
   claude` while live draws are paused. The defaults are the reverse, and roles
   cannot change later. Before the first launch, `tl next` must say
   `implement (codex)` and `review (claude, whole)`. T06d was first opened with the
   defaults and abandoned before any launch.
-- What a coordinator does in each round, as in T06a to T06e:
+- What a coordinator does in each round, as in T06a to T07a:
   1. Launch each `tl` step in the background with its output in
      `~/Desktop/fourth-out-checks/runs/<task>/`. Confirm that it printed
      `Launching`, and that the first Codex rollout says `gpt-6.2-sol`. `implement`
