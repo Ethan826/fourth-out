@@ -15,7 +15,7 @@ Status (2026-12-17): the core event model is designed and approved
 (T02), the typed events and lineup cards (T03), and the step for pitches,
 runner plays and plate appearances (T04), batter plays (T05), substitutions
 (T06a) and the end of a game (T06b), and replay with the decide functions (T06c)
-are built, and the count is one state (T06d). The order of the rest is in
+are built, and the count is one state (T06d). Every property has its own comment (T06e). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
@@ -142,9 +142,15 @@ Retrosheet's required notice wherever its data is distributed.
 
 Every exported declaration in `src/` has a TSDoc comment that says what it
 is or does, its units and edge cases where they matter, and the rule it
-implements. `test/docs/tsdoc.test.ts` fails on an export without one and
-on a scan that finds fewer exports than its minimum; raise the minimum
-when a change adds exports.
+implements. So does every property, at the property (owner, 2026-12-17):
+what it holds, its unit or range, and when it is none or empty. The type's
+own comment says what the whole is. This covers the properties of exported
+interfaces and object types and the fields of every `Schema.Struct`,
+`Schema.TaggedStruct`, `Schema.Class` and record of schema fields; it leaves
+out `_tag`, the members of a `Schema.Enum` and lookup tables.
+`test/docs/tsdoc.test.ts` and `test/docs/tsdoc-properties.test.ts` fail on
+an export or a property without one, and on a scan that finds fewer than
+its minimum; raise the minimums when a change adds exports or properties.
 
 ## Records
 

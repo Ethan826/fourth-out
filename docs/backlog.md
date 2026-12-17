@@ -22,17 +22,23 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-17: T06c, replay, the state at a point and the decide
   functions. A program can keep a game with nothing outside the core but storage.
 - Done on 2026-12-17: T06d, the count and the pending result as one state.
-- Next: T07, the handoff file (the build plan). It has no task yet.
-- No session is open. tarlatan's worktree still has T06d's changes
-  uncommitted, all of them in the commit "work out the count and the pending
-  result in one step". Before the next task review, confirm that and reset it to
+- Done on 2026-12-17: T06e, a comment on every property (the owner's rule, now in
+  AGENTS.md "Documentation").
+- Next: T07a, then T07b. The owner approved both on 2026-12-17 with every design
+  change they list: a random game identifier on the setup act, `receive` checking
+  both ledgers, and the file as JSON Lines with exact lines, a count on the last
+  line and three allowed transport changes. Commit both tasks, have Codex review
+  each, then run T07a and T07b in that order.
+- No session is open. tarlatan's worktree still has T06e's changes uncommitted,
+  all of them in the commit "a comment on every property, and a gate that
+  requires one". Before the next task review, confirm that and reset it to
   `main`.
 - Open each session with `--implementer codex --corrector codex --reviewer
   claude` while live draws are paused. The defaults are the reverse, and roles
   cannot change later. Before the first launch, `tl next` must say
   `implement (codex)` and `review (claude, whole)`. T06d was first opened with the
   defaults and abandoned before any launch.
-- What a coordinator does in each round, as in T06a to T06d:
+- What a coordinator does in each round, as in T06a to T06e:
   1. Launch each `tl` step in the background with its output in
      `~/Desktop/fourth-out-checks/runs/<task>/`. Confirm that it printed
      `Launching`, and that the first Codex rollout says `gpt-6.2-sol`. `implement`
@@ -46,7 +52,11 @@ Read this first in a new session, then "Delegation" and the skill
      `random-histories.test.ts` and `timing.test.ts` in `runs/T06c`. For a
      refactor, play the same games on the old and new code, as
      `compare-games.test.ts` in `runs/T06d` does. Make copies in new folders, so
-     that nothing has to be deleted.
+     that nothing has to be deleted. For a change to comments only, compare the
+     tokens of `src/` (`tokens.ts` in `runs/T06e`) and count with a script of
+     your own (`inventory.ts` there).
+  - Shell: zsh does not split a variable into words, and macOS bash 3.2 has no
+    `mapfile`. Read a list of paths with `while IFS= read -r` into a bash array.
   4. Record the results with `ruling add`, then review. Check each finding before
      it is passed on.
   5. `correct --findings` needs `# Findings` first, then `## Owner's notes`, then
@@ -336,6 +346,18 @@ From session `mxrqv5f7-sg2ozk`.
 
 Its one leftover, a property over new late games, was done in T06c. T06c's, a
 fixed test of an insert before a refused event, was done in T06d.
+
+## Left by T06e
+
+From session `mxs29tlo-ekdhgg`.
+
+- The property scan skips method signatures and index signatures. `src/` has
+  none today. If one is added, decide whether it needs a comment, and extend the
+  scan with a test.
+- The vendored reference gate in the skill `readable-functional-code` checks
+  exports only. The property rule belongs there too, and in the skill's text, so
+  that other projects get it. That is a change to the skills repository, and it
+  needs the owner's OK.
 
 ## A substitution heard about late
 
