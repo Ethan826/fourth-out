@@ -2,15 +2,17 @@
 // written in the form a decoder receives, with every vocabulary value
 // taken from its constant. Fixtures decode what these build.
 import {
-  Bases,
-  DestinationKinds,
-  type Base,
+  Base,
+  DestinationKind,
   type PlateBase,
 } from "../../src/domain/bases.ts"
-import { GameEventKinds, type EncodedGameEvent } from "../../src/domain/events.ts"
+import {
+  GameEventKind,
+  type EncodedGameEvent,
+} from "../../src/domain/events.ts"
 import type { EncodedGameSetup } from "../../src/domain/game.ts"
 import type { EncodedGameEntry } from "../../src/domain/game-ledger.ts"
-import { EntryKinds, RetractionCauses } from "../../src/domain/ledger.ts"
+import { EntryKind, RetractionCause } from "../../src/domain/ledger.ts"
 import type { PitchOutcome } from "../../src/domain/pitch.ts"
 import type { BatterResult } from "../../src/domain/plays.ts"
 import type { FieldingPosition } from "../../src/domain/positions.ts"
@@ -22,14 +24,14 @@ export type EncodedOf<K extends EncodedGameEvent["_tag"]> = Extract<
 >
 
 /** An encoded batter play. */
-export type EncodedBatterPlay = EncodedOf<typeof GameEventKinds.BatterPlay>
+export type EncodedBatterPlay = EncodedOf<typeof GameEventKind.enums.BatterPlay>
 
 /** An encoded runner play. */
-export type EncodedRunnerPlay = EncodedOf<typeof GameEventKinds.RunnerPlay>
+export type EncodedRunnerPlay = EncodedOf<typeof GameEventKind.enums.RunnerPlay>
 
 /** An encoded runner outcome. */
 export type EncodedOutcome = NonNullable<
-  EncodedBatterPlay["runners"][typeof Bases.First]
+  EncodedBatterPlay["runners"][typeof Base.enums.First]
 >
 
 /** An encoded runner-play part. */
@@ -52,8 +54,8 @@ export const id = (text: string) => {
 export const pitch = (
   outcome: PitchOutcome,
   markers: { catcherBlocked?: boolean; runnerGoing?: boolean } = {},
-): EncodedOf<typeof GameEventKinds.Pitch> => ({
-  _tag: GameEventKinds.Pitch,
+): EncodedOf<typeof GameEventKind.enums.Pitch> => ({
+  _tag: GameEventKind.enums.Pitch,
   outcome,
   catcherBlocked: markers.catcherBlocked ?? false,
   runnerGoing: markers.runnerGoing ?? false,
@@ -70,7 +72,7 @@ export const batterPlay = (
   marks: [],
   runners: {},
   ...more,
-  _tag: GameEventKinds.BatterPlay,
+  _tag: GameEventKind.enums.BatterPlay,
   result,
   assertedBatter: batter,
 })
@@ -81,7 +83,7 @@ export const runnerPlay = (
   timing: EncodedRunnerPlay["timing"],
   runners: EncodedRunnerPlay["runners"] = {},
 ): EncodedRunnerPlay => ({
-  _tag: GameEventKinds.RunnerPlay,
+  _tag: GameEventKind.enums.RunnerPlay,
   parts,
   timing,
   runners,
@@ -101,7 +103,7 @@ export const credit = (
 
 /** An outcome: safe at a base. */
 export const reached = (base: Base): EncodedOutcome => ({
-  _tag: DestinationKinds.Reached,
+  _tag: DestinationKind.enums.Reached,
   base,
   credits: [],
 })
@@ -109,8 +111,8 @@ export const reached = (base: Base): EncodedOutcome => ({
 /** An outcome: across the plate, with an order if given. */
 export const home = (order?: number): EncodedOutcome =>
   order === undefined
-    ? { _tag: DestinationKinds.Home, credits: [] }
-    : { _tag: DestinationKinds.Home, credits: [], order }
+    ? { _tag: DestinationKind.enums.Home, credits: [] }
+    : { _tag: DestinationKind.enums.Home, credits: [], order }
 
 /** An outcome: out at a place, with its credits, an order and the force flag. */
 export const out = (
@@ -121,7 +123,7 @@ export const out = (
     forceRemovedAtOut?: true
   } = {},
 ): EncodedOutcome => ({
-  _tag: DestinationKinds.Out,
+  _tag: DestinationKind.enums.Out,
   at,
   credits: more.credits ?? [],
   ...(more.order === undefined ? {} : { order: more.order }),
@@ -135,7 +137,7 @@ export const setupEntry = (
 ): EncodedGameEntry => ({
   id: id(at),
   parents: [],
-  act: { _tag: EntryKinds.Setup, setup },
+  act: { _tag: EntryKind.enums.Setup, setup },
 })
 
 /** A record entry. */
@@ -147,7 +149,7 @@ export const recordEntry = (
 ): EncodedGameEntry => ({
   id: id(at),
   parents: [id(parent)],
-  act: { _tag: EntryKinds.Record, anchor: id(anchor), events },
+  act: { _tag: EntryKind.enums.Record, anchor: id(anchor), events },
 })
 
 /** A correction of a record, with its full new event list. */
@@ -160,9 +162,9 @@ export const correctEntry = (
   id: id(at),
   parents: [id(parent)],
   act: {
-    _tag: EntryKinds.Correct,
+    _tag: EntryKind.enums.Correct,
     target: id(target),
-    replacement: { _tag: EntryKinds.Record, events },
+    replacement: { _tag: EntryKind.enums.Record, events },
   },
 })
 
@@ -176,9 +178,9 @@ export const retractEntry = (
   id: id(at),
   parents: [id(parent)],
   act: {
-    _tag: EntryKinds.Retract,
+    _tag: EntryKind.enums.Retract,
     target: id(target),
-    cause: undo ? RetractionCauses.Undo : RetractionCauses.Scorer,
+    cause: undo ? RetractionCause.enums.Undo : RetractionCause.enums.Scorer,
   },
 })
 

@@ -5,10 +5,10 @@
 // asserts the whole path of every issue.
 import { describe, expect, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
-import { Bases } from "../../src/domain/bases.ts"
+import { Base } from "../../src/domain/bases.ts"
 import { decodeGameEvent } from "../../src/domain/events.ts"
 import { decodeGameSetup, IllegalLineupReason } from "../../src/domain/game.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
 import {
   batterPlayControl,
   eventControls,
@@ -30,12 +30,12 @@ describe("an unknown value in a field of each vocabulary", () => {
     expect(refused(input)).toEqual([path])
   })
 
-  it("RulesProfiles, by the setup decoder", () => {
+  it("RulesProfile, by the setup decoder", () => {
     const setup = { ...separateDesignatedHitter, rulesProfile: "mlbPostseason" }
     expect(refusedAt(decodeGameSetup(setup))).toEqual([["rulesProfile"]])
   })
 
-  it("IllegalLineupReasons, which no event holds, by its own schema", () => {
+  it("IllegalLineupReason, which no event holds, by its own schema", () => {
     const decode = Schema.decodeUnknownResult(IllegalLineupReason)
     expect(refusedAt(decode("positionUnfilled"))).toEqual([[]])
   })
@@ -54,7 +54,11 @@ describe("a value spelled another way", () => {
   })
 
   it("a value with a space after it", () => {
-    expect(refused({ ...pitchControl, outcome: `${PitchOutcomes.Ball} ` })).toEqual([["outcome"]])
-    expect(refused({ ...pickoffThrowControl, base: `${Bases.First} ` })).toEqual([["base"]])
+    expect(
+      refused({ ...pitchControl, outcome: `${PitchOutcome.enums.Ball} ` }),
+    ).toEqual([["outcome"]])
+    expect(
+      refused({ ...pickoffThrowControl, base: `${Base.enums.First} ` }),
+    ).toEqual([["base"]])
   })
 })

@@ -5,11 +5,10 @@ import { Result } from "effect"
 import type { EncodedGameSetup, GameSetup } from "../../src/domain/game.ts"
 import {
   decodeGameSetup,
-  RulesProfiles,
-  Teams,
-  type Team,
+  RulesProfile,
+  Team,
 } from "../../src/domain/game.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 
 /** An encoded card. */
 export type Card = EncodedGameSetup["lineups"][Team]
@@ -24,21 +23,21 @@ export type LineupKind = "none" | "separate" | "pitcherAsHitter"
 export const player = (id: string, name = id): Player => ({ id, name })
 
 /** The positions, pitcher first, in the vocabulary's order. */
-export const positions = Object.values(FieldingPositions)
+export const positions = Object.values(FieldingPosition.enums)
 
 /** Fielders from nine players, in the order of `positions`. */
 export const fieldersOf = (players: ReadonlyArray<Player>): Card["fielders"] => {
   const at = (index: number) => players[index] ?? player("missing")
   return {
-    [FieldingPositions.Pitcher]: at(0),
-    [FieldingPositions.Catcher]: at(1),
-    [FieldingPositions.FirstBase]: at(2),
-    [FieldingPositions.SecondBase]: at(3),
-    [FieldingPositions.ThirdBase]: at(4),
-    [FieldingPositions.Shortstop]: at(5),
-    [FieldingPositions.LeftField]: at(6),
-    [FieldingPositions.CenterField]: at(7),
-    [FieldingPositions.RightField]: at(8),
+    [FieldingPosition.enums.Pitcher]: at(0),
+    [FieldingPosition.enums.Catcher]: at(1),
+    [FieldingPosition.enums.FirstBase]: at(2),
+    [FieldingPosition.enums.SecondBase]: at(3),
+    [FieldingPosition.enums.ThirdBase]: at(4),
+    [FieldingPosition.enums.Shortstop]: at(5),
+    [FieldingPosition.enums.LeftField]: at(6),
+    [FieldingPosition.enums.CenterField]: at(7),
+    [FieldingPosition.enums.RightField]: at(8),
   }
 }
 
@@ -76,12 +75,15 @@ export const legalCard = (kind: LineupKind, prefix: string): Card => {
 export const setupWith = (visitors: Card, home: Card): GameSetup =>
   Result.match(
     decodeGameSetup({
-      rulesProfile: RulesProfiles.MlbRegularSeason,
+      rulesProfile: RulesProfile.enums.MlbRegularSeason,
       teams: {
-        [Teams.VisitingTeam]: { id: "V", name: "Visitors" },
-        [Teams.HomeTeam]: { id: "H", name: "Home" },
+        [Team.enums.VisitingTeam]: { id: "V", name: "Visitors" },
+        [Team.enums.HomeTeam]: { id: "H", name: "Home" },
       },
-      lineups: { [Teams.VisitingTeam]: visitors, [Teams.HomeTeam]: home },
+      lineups: {
+        [Team.enums.VisitingTeam]: visitors,
+        [Team.enums.HomeTeam]: home,
+      },
     }),
     {
       onSuccess: (setup) => setup,

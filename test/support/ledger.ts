@@ -8,11 +8,10 @@ import {
   Counter,
   DeviceId,
   EntryId,
-  EntryKinds,
-  RetractionCauses,
+  EntryKind,
+  RetractionCause,
   type Content,
   type Entry,
-  type RetractionCause,
 } from "../../src/domain/ledger.ts"
 import {
   checkLedger,
@@ -39,7 +38,7 @@ export const show = (id: EntryId): string =>
 
 /** A setup offered as content or replacement. */
 export const setupContent = (setup: string): Content<string, string> => ({
-  _tag: EntryKinds.Setup,
+  _tag: EntryKind.enums.Setup,
   setup,
 })
 
@@ -48,7 +47,7 @@ export const eventsContent = (
   first: string,
   ...rest: ReadonlyArray<string>
 ): Content<string, string> => ({
-  _tag: EntryKinds.Record,
+  _tag: EntryKind.enums.Record,
   events: [first, ...rest],
 })
 
@@ -67,7 +66,7 @@ export const setup = (
 ): TestEntry => ({
   id: ref(at),
   parents: parents.map(ref),
-  act: { _tag: EntryKinds.Setup, setup: content },
+  act: { _tag: EntryKind.enums.Setup, setup: content },
 })
 
 /** A record entry. */
@@ -79,7 +78,7 @@ export const record = (
 ): TestEntry => ({
   id: ref(at),
   parents: parentList(parents),
-  act: { _tag: EntryKinds.Record, anchor: ref(anchor), events },
+  act: { _tag: EntryKind.enums.Record, anchor: ref(anchor), events },
 })
 
 /** A correct entry. */
@@ -91,7 +90,7 @@ export const correct = (
 ): TestEntry => ({
   id: ref(at),
   parents: parentList(parents),
-  act: { _tag: EntryKinds.Correct, target: ref(target), replacement },
+  act: { _tag: EntryKind.enums.Correct, target: ref(target), replacement },
 })
 
 /** A retract entry, cause scorer unless given. */
@@ -99,16 +98,16 @@ export const retract = (
   at: string,
   parents: Parents,
   target: string,
-  cause: RetractionCause = RetractionCauses.Scorer,
+  cause: RetractionCause = RetractionCause.enums.Scorer,
 ): TestEntry => ({
   id: ref(at),
   parents: parentList(parents),
-  act: { _tag: EntryKinds.Retract, target: ref(target), cause },
+  act: { _tag: EntryKind.enums.Retract, target: ref(target), cause },
 })
 
 /** An undo: a retract entry with cause undo. */
 export const undo = (at: string, parents: Parents, target: string) =>
-  retract(at, parents, target, RetractionCauses.Undo)
+  retract(at, parents, target, RetractionCause.enums.Undo)
 
 /** The refusals of a fold, or none when it succeeds. */
 export const refusalsOf = (

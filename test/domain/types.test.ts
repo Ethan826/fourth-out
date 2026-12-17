@@ -6,12 +6,12 @@
 import { describe, expect, it } from "@effect/vitest"
 import type { Brand, HashSet, Option } from "effect"
 import type {
-  Bases,
-  DestinationKinds,
-  PlateBases,
-  RunnerOrigins,
+  Base,
+  DestinationKind,
+  PlateBase,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
-import type { GameEvent, GameEventKinds } from "../../src/domain/events.ts"
+import type { GameEvent, GameEventKind } from "../../src/domain/events.ts"
 import type { GameSetup, Lineup, Team } from "../../src/domain/game.ts"
 import type {
   BatterPlayOutcomes,
@@ -22,7 +22,7 @@ import type { Player } from "../../src/domain/players.ts"
 import type {
   BattedBallType,
   PlayMark,
-  RunnerPlayKinds,
+  RunnerPlayKind,
 } from "../../src/domain/plays.ts"
 import type { FieldingPosition } from "../../src/domain/positions.ts"
 import type { RunnerPlayPart } from "../../src/domain/runner-parts.ts"
@@ -36,9 +36,9 @@ type Has<T, K extends PropertyKey> = K extends keyof T ? true : false
 /** The member of a tagged union with tag `K`. */
 type Tagged<U, K> = Extract<U, { readonly _tag: K }>
 
-type Reached = Tagged<RunnerOutcome, typeof DestinationKinds.Reached>
-type Home = Tagged<RunnerOutcome, typeof DestinationKinds.Home>
-type Out = Tagged<RunnerOutcome, typeof DestinationKinds.Out>
+type Reached = Tagged<RunnerOutcome, typeof DestinationKind.enums.Reached>
+type Home = Tagged<RunnerOutcome, typeof DestinationKind.enums.Home>
+type Out = Tagged<RunnerOutcome, typeof DestinationKind.enums.Out>
 
 const forceOnlyOnOut: [false, false, true] = [
   false satisfies Has<Reached, "forceRemovedAtOut">,
@@ -61,35 +61,54 @@ const marksOnlyOnHome: [false, true, false, false, true, false] = [
 ]
 
 type Part<K> = Tagged<RunnerPlayPart, K>
-type StealTarget = typeof Bases.Second | typeof Bases.Third | typeof PlateBases.HomePlate
-type PickoffBase = typeof Bases.First | typeof Bases.Second | typeof Bases.Third
+type StealTarget =
+  | typeof Base.enums.Second
+  | typeof Base.enums.Third
+  | typeof PlateBase.enums.HomePlate
+type PickoffBase =
+  typeof Base.enums.First | typeof Base.enums.Second | typeof Base.enums.Third
 
 const basesOfParts: [true, true, true, true] = [
-  true satisfies Equals<Part<typeof RunnerPlayKinds.StolenBase>["base"], StealTarget>,
-  true satisfies Equals<Part<typeof RunnerPlayKinds.CaughtStealing>["base"], StealTarget>,
-  true satisfies Equals<Part<typeof RunnerPlayKinds.PickoffCaughtStealing>["base"], StealTarget>,
-  true satisfies Equals<Part<typeof RunnerPlayKinds.Pickoff>["base"], PickoffBase>,
+  true satisfies Equals<
+    Part<typeof RunnerPlayKind.enums.StolenBase>["base"],
+    StealTarget
+  >,
+  true satisfies Equals<
+    Part<typeof RunnerPlayKind.enums.CaughtStealing>["base"],
+    StealTarget
+  >,
+  true satisfies Equals<
+    Part<typeof RunnerPlayKind.enums.PickoffCaughtStealing>["base"],
+    StealTarget
+  >,
+  true satisfies Equals<
+    Part<typeof RunnerPlayKind.enums.Pickoff>["base"],
+    PickoffBase
+  >,
 ]
 const noBaseOnOtherParts: [false, false, false, false, false] = [
-  false satisfies Has<Part<typeof RunnerPlayKinds.Balk>, "base">,
-  false satisfies Has<Part<typeof RunnerPlayKinds.DefensiveIndifference>, "base">,
-  false satisfies Has<Part<typeof RunnerPlayKinds.OtherAdvance>, "base">,
-  false satisfies Has<Part<typeof RunnerPlayKinds.PassedBall>, "base">,
-  false satisfies Has<Part<typeof RunnerPlayKinds.WildPitch>, "base">,
+  false satisfies Has<Part<typeof RunnerPlayKind.enums.Balk>, "base">,
+  false satisfies Has<
+    Part<typeof RunnerPlayKind.enums.DefensiveIndifference>,
+    "base"
+  >,
+  false satisfies Has<Part<typeof RunnerPlayKind.enums.OtherAdvance>, "base">,
+  false satisfies Has<Part<typeof RunnerPlayKind.enums.PassedBall>, "base">,
+  false satisfies Has<Part<typeof RunnerPlayKind.enums.WildPitch>, "base">,
 ]
 
 const batterOnlyOnBatterPlays: [false, true] = [
-  false satisfies Has<RunnerPlayOutcomes, typeof RunnerOrigins.Batter>,
-  true satisfies Has<BatterPlayOutcomes, typeof RunnerOrigins.Batter>,
+  false satisfies Has<RunnerPlayOutcomes, typeof RunnerOrigin.enums.Batter>,
+  true satisfies Has<BatterPlayOutcomes, typeof RunnerOrigin.enums.Batter>,
 ]
 const oneOutcomePerRunner: Equals<
-  RunnerPlayOutcomes[typeof Bases.First],
+  RunnerPlayOutcomes[typeof Base.enums.First],
   Option.Option<RunnerOutcome>
 > = true
 
 const adjustmentHasOnlyItsTag: Equals<
-  Tagged<GameEvent, typeof GameEventKinds.BattingOrderAdjustment>,
-  { readonly _tag: typeof GameEventKinds.BattingOrderAdjustment }
+  Tagged<GameEvent, typeof GameEventKind.enums.BattingOrderAdjustment>,
+  { readonly _tag: typeof GameEventKind.enums.BattingOrderAdjustment }
 > = true
 
 const nineSlots: Equals<
@@ -107,9 +126,9 @@ type Assignable<A, B> = [A] extends [B] ? true : false
 /** The value an `Option` holds. */
 type Value<T> = T extends Option.Option<infer A> ? A : never
 
-type Substitution = Tagged<GameEvent, typeof GameEventKinds.Substitution>
-type ObservedCount = Tagged<GameEvent, typeof GameEventKinds.ObservedCount>
-type BatterPlay = Tagged<GameEvent, typeof GameEventKinds.BatterPlay>
+type Substitution = Tagged<GameEvent, typeof GameEventKind.enums.Substitution>
+type ObservedCount = Tagged<GameEvent, typeof GameEventKind.enums.ObservedCount>
+type BatterPlay = Tagged<GameEvent, typeof GameEventKind.enums.BatterPlay>
 type BattedBall = Value<BatterPlay["battedBall"]>
 type TeamInfo = GameSetup["teams"][Team]
 

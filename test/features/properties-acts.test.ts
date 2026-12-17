@@ -3,7 +3,7 @@
 // second implementation of sections 6.5 to 6.8 gives the same events.
 import { assert, describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { EntryKinds, type EntryId } from "../../src/domain/ledger.ts"
+import { EntryKind, type EntryId } from "../../src/domain/ledger.ts"
 import { anchorOf } from "../../src/features/fields.ts"
 import { inForce } from "../../src/features/force.ts"
 import { gameOrder } from "../../src/features/order.ts"
@@ -59,7 +59,10 @@ const undoableAct = (writer: Writer, device: string, step: number): Writer => {
       })
     case 3:
       return Option.match(
-        pick(live.filter((entry) => !isKind(entry, EntryKinds.Retract)), step),
+        pick(
+          live.filter((entry) => !isKind(entry, EntryKind.enums.Retract)),
+          step,
+        ),
         {
           onNone: atEnd,
           onSome: (entry) =>
@@ -75,7 +78,10 @@ const undoableAct = (writer: Writer, device: string, step: number): Writer => {
       )
     case 4:
       return Option.match(
-        pick(live.filter((entry) => !isKind(entry, EntryKinds.Setup)), step),
+        pick(
+          live.filter((entry) => !isKind(entry, EntryKind.enums.Setup)),
+          step,
+        ),
         {
           onNone: atEnd,
           onSome: (entry) => retractAct(writer, device, show(entry.id)),

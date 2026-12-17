@@ -3,27 +3,30 @@
 // him, so that third outs with crossings are often legal. Places are
 // numbers: 0 the batter, 1 to 3 the bases, 4 home, an out its negative.
 import {
-  Bases,
-  PlateBases,
-  RunnerOrigins,
-  type Base,
+  Base,
+  PlateBase,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import type { Plain } from "../features/step-oracle.ts"
 import { oneOf, shuffled, type Choose } from "./choices.ts"
 import { home, out, reached } from "./plays.ts"
 
-const baseList: ReadonlyArray<Base> = [Bases.First, Bases.Second, Bases.Third]
+const baseList: ReadonlyArray<Base> = [
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
+]
 
 /** A base by number, 1 to 3. */
-const baseAt = (place: number): Base => baseList[place - 1] ?? Bases.First
+const baseAt = (place: number): Base => baseList[place - 1] ?? Base.enums.First
 
 /** A place an out is made, by number, 1 to 4. */
 const plateAt = (place: number) =>
-  place >= 4 ? PlateBases.HomePlate : baseAt(place)
+  place >= 4 ? PlateBase.enums.HomePlate : baseAt(place)
 
 /** The key of an origin by number: 0 the batter. */
 const originKey = (origin: number): string =>
-  origin === 0 ? RunnerOrigins.Batter : baseAt(origin)
+  origin === 0 ? RunnerOrigin.enums.Batter : baseAt(origin)
 
 /**
  * Each runner's place, the lead runner first: safe at or behind the

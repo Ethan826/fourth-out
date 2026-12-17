@@ -4,10 +4,10 @@
 // refused one; and what travels with a runner from base to base.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { Bases } from "../../src/domain/bases.ts"
+import { Base } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
-import { Halves } from "../../src/domain/game.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
+import { Half } from "../../src/domain/game.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { NoPitchForRunnerPlay, step } from "../../src/features/step.ts"
 import { expectRefusal } from "../support/refusal-cases.ts"
 import {
@@ -37,18 +37,20 @@ import {
   view,
 } from "../support/step.ts"
 
-const onFirst = { bases: { [Bases.First]: "d5" } }
+const onFirst = { bases: { [Base.enums.First]: "d5" } }
 
 /** The passed ball under test, on the pitch before it. */
-const passed = onPitch([passedBall], { [Bases.First]: reached(Bases.Second) })
+const passed = onPitch([passedBall], {
+  [Base.enums.First]: reached(Base.enums.Second),
+})
 
 /** A runner play between pitches that holds the runner on first. */
-const stealHeld = between([stolenBase(Bases.Second)], {
-  [Bases.First]: reached(Bases.First),
+const stealHeld = between([stolenBase(Base.enums.Second)], {
+  [Base.enums.First]: reached(Base.enums.First),
 })
 
 /** The relief pitcher charged with a runner. */
-const relief = override(Bases.First, "relief1")
+const relief = override(Base.enums.First, "relief1")
 
 describe("ruling R1, item 3: an onPitch play needs a pitch just before", () => {
   it.each<readonly [string, ReadonlyArray<EncodedGameEvent>]>([
@@ -62,8 +64,8 @@ describe("ruling R1, item 3: an onPitch play needs a pitch just before", () => {
 
   it.each<readonly [string, ReadonlyArray<EncodedGameEvent>]>([
     ["with no event before it", []],
-    ["after a no-pitch", [ball, thrown(PitchOutcomes.NoPitch)]],
-    ["after a pickoff throw in between", [ball, throwTo(Bases.First)]],
+    ["after a no-pitch", [ball, thrown(PitchOutcome.enums.NoPitch)]],
+    ["after a pickoff throw in between", [ball, throwTo(Base.enums.First)]],
     ["after another runner play in between", [ball, onPitch([wildPitch])]],
     ["after a runner play between pitches", [ball, stealHeld]],
   ])("is refused %s", (_, before) => {
@@ -86,12 +88,12 @@ describe("ruling R1, item 7: the plate appearance's first reference", () => {
 
   it.each<readonly [string, EncodedGameEvent]>([
     ["a pitch", ball],
-    ["a no-pitch", thrown(PitchOutcomes.NoPitch)],
+    ["a no-pitch", thrown(PitchOutcome.enums.NoPitch)],
     ["an observed count", observed(1, 1)],
     ["a comment", comment("")],
     ["a responsibility override", relief],
-    ["a pickoff throw", throwTo(Bases.First)],
-    ["a runner play", between([stolenBase(Bases.Second)])],
+    ["a pickoff throw", throwTo(Base.enums.First)],
+    ["a runner play", between([stolenBase(Base.enums.Second)])],
   ])("is set by %s, and a later pitch keeps it", (_, opener) => {
     const opened = played(onFirst, opener)
     const pitched = played(onFirst, opener, ball, ball)
@@ -122,7 +124,9 @@ describe("what travels with a runner", () => {
   it("his reach, pitcher, catcher and override go with him", () => {
     const walked = played({}, walk("d1"))
     const charged = played({}, walk("d1"), relief)
-    const wild = onPitch([wildPitch], { [Bases.First]: reached(Bases.Third) })
+    const wild = onPitch([wildPitch], {
+      [Base.enums.First]: reached(Base.enums.Third),
+    })
     const moved = lastApplied({}, walk("d1"), relief, ball, wild).after
     const expected = {
       player: playerId("d1"),
@@ -131,13 +135,13 @@ describe("what travels with a runner", () => {
       catcher: playerId("b7"),
     }
     const chargedTo = Option.some(playerId("relief1"))
-    expect(walked.bases[Bases.First]).toEqual(
+    expect(walked.bases[Base.enums.First]).toEqual(
       Option.some({ ...expected, responsiblePitcher: Option.none() }),
     )
-    expect(charged.bases[Bases.First]).toEqual(
+    expect(charged.bases[Base.enums.First]).toEqual(
       Option.some({ ...expected, responsiblePitcher: chargedTo }),
     )
-    expect(moved.bases[Bases.Third]).toEqual(
+    expect(moved.bases[Base.enums.Third]).toEqual(
       Option.some({ ...expected, responsiblePitcher: chargedTo }),
     )
     expect(view(moved).bases).toBe("- - d1")
@@ -145,15 +149,17 @@ describe("what travels with a runner", () => {
 
   it("in the bottom half, a corrected reach and the visitors' battery", () => {
     const reach = "4@B#2 (9@C)"
-    const wild = onPitch([wildPitch], { [Bases.First]: reached(Bases.Third) })
+    const wild = onPitch([wildPitch], {
+      [Base.enums.First]: reached(Base.enums.Third),
+    })
     const moved = after(
-      seeded({ half: Halves.Bottom }),
+      seeded({ half: Half.enums.Bottom }),
       at(reach, walk("bumba001")),
       at("5@B#1 (11@C)", relief),
       at("6@B#3", ball),
       at("7@B#1", wild),
     )
-    expect(moved.bases[Bases.Third]).toEqual(
+    expect(moved.bases[Base.enums.Third]).toEqual(
       Option.some({
         player: playerId("bumba001"),
         reachedOn: eventRef(reach),

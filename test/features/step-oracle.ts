@@ -13,15 +13,15 @@
 // orders and third out in ./step-oracle-outs.ts.
 import { Option, Predicate } from "effect"
 import {
-  GameEventKinds,
+  GameEventKind,
   type BatterPlay,
   type GameEvent,
   type RunnerPlay,
 } from "../../src/domain/events.ts"
 import {
-  BatterResults,
-  RunnerPlayKinds,
-  RunnerPlayTimings,
+  BatterResult,
+  RunnerPlayKind,
+  RunnerPlayTiming,
 } from "../../src/domain/plays.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
 import {
@@ -57,7 +57,7 @@ export {
   type Plain,
 } from "./step-oracle-state.ts"
 
-const R = BatterResults
+const R = BatterResult.enums
 
 /** The results each ending admits; "" admits every result. */
 const admits: Readonly<Record<Exclude<Ended, "">, ReadonlyArray<string>>> = {
@@ -89,7 +89,7 @@ const countRefuses = (state: Plain, result: string): boolean => {
 
 /** Whether a part is a balk. */
 const isBalk = (part: { readonly _tag: string }) =>
-  Predicate.isTagged(part, RunnerPlayKinds.Balk)
+  Predicate.isTagged(part, RunnerPlayKind.enums.Balk)
 
 /** The outcomes a play states, the batter first. */
 const statedOf = (runners: {
@@ -169,7 +169,7 @@ const runnerPlayed = (
   event: typeof RunnerPlay.Type,
 ): Plain | undefined => {
   const stated = [undefined, ...statedOf(event.runners)]
-  const onPitch = event.timing === RunnerPlayTimings.OnPitch
+  const onPitch = event.timing === RunnerPlayTiming.enums.OnPitch
   if (onPitch && !state.pitchLast) return undefined
   const rule: AwardRule = event.parts.some(isBalk)
     ? { kind: "onBalk", runner: (origin) => origin + 1 }
@@ -197,7 +197,7 @@ export const oracleStep = (
   event: GameEvent,
 ): Plain | undefined => {
   if (state.inning > 9 || (state.inning === 9 && !state.top)) return undefined
-  const Kinds = GameEventKinds
+  const Kinds = GameEventKind.enums
   const plain = { ...state, play: undefined }
   if (Predicate.isTagged(event, Kinds.Pitch)) {
     return pitched(plain, event.outcome)

@@ -14,22 +14,19 @@ import {
   pipe,
 } from "effect"
 import {
-  IllegalLineupReasons,
-  Teams,
+  IllegalLineupReason,
+  Team,
   type GameSetup,
-  type IllegalLineupReason,
   type Lineup,
-  type Team,
 } from "../domain/game.ts"
 import type { Player, PlayerId } from "../domain/players.ts"
 import {
-  FieldingPositions,
-  type FieldingPosition,
+  FieldingPosition,
 } from "../domain/positions.ts"
 
 /**
  * A lineup card that breaks a relation of design section 7.8: the team
- * and the first broken relation in the order of `IllegalLineupReasons`.
+ * and the first broken relation in the order of `IllegalLineupReason`.
  * T06 adds the entry identifiers of `IllegalLineup` (coordinator ruling 5).
  */
 export class IllegalLineupCard extends Data.TaggedError("IllegalLineupCard")<{
@@ -41,7 +38,10 @@ export class IllegalLineupCard extends Data.TaggedError("IllegalLineupCard")<{
 type Relation = readonly [IllegalLineupReason, boolean]
 
 /** The teams in the order their cards are checked: visitors first (ruling 5). */
-const teamOrder: ReadonlyArray<Team> = [Teams.VisitingTeam, Teams.HomeTeam]
+const teamOrder: ReadonlyArray<Team> = [
+  Team.enums.VisitingTeam,
+  Team.enums.HomeTeam,
+]
 
 /** A player's identifier; players are compared by it alone (claim V2). */
 const idOf = (player: Player): PlayerId => player.id
@@ -60,11 +60,13 @@ const repeats = (ids: ReadonlyArray<PlayerId>): boolean =>
   Arr.length(Arr.dedupe(ids)) < Arr.length(ids)
 
 /** The nine positions, read from the vocabulary rather than a card. */
-const positions: ReadonlyArray<FieldingPosition> = Rec.values(FieldingPositions)
+const positions: ReadonlyArray<FieldingPosition> = Rec.values(
+  FieldingPosition.enums,
+)
 
 /** Whether a position is other than pitcher. */
 const isNotPitcherPosition = (position: FieldingPosition): boolean =>
-  position !== FieldingPositions.Pitcher
+  position !== FieldingPosition.enums.Pitcher
 
 /**
  * The players at some positions of a card, read by those keys alone, so
@@ -87,7 +89,7 @@ const nonPitcherIds = (lineup: Lineup): ReadonlyArray<PlayerId> =>
 /** The relations of a card with no designated hitter: B = F. */
 const withoutDesignatedHitter = (lineup: Lineup): ReadonlyArray<Relation> => [
   [
-    IllegalLineupReasons.BattersAreNotFielders,
+    IllegalLineupReason.enums.BattersAreNotFielders,
     !sameSet(Arr.map(lineup.slots, idOf), fielderIds(lineup)),
   ],
 ]
@@ -100,7 +102,7 @@ const withoutDesignatedHitter = (lineup: Lineup): ReadonlyArray<Relation> => [
 const withDesignatedHitter =
   (lineup: Lineup) =>
   (slot: number): ReadonlyArray<Relation> => {
-    const pitcher = lineup.fielders[FieldingPositions.Pitcher].id
+    const pitcher = lineup.fielders[FieldingPosition.enums.Pitcher].id
     const isOtherSlot = (_: Player, index: number) => index !== slot - 1
     const otherBatters = Arr.map(Arr.filter(lineup.slots, isOtherSlot), idOf)
     const designated = Option.map(Arr.get(lineup.slots, slot - 1), idOf)
@@ -109,24 +111,27 @@ const withDesignatedHitter =
     const isNotPitcher = (id: PlayerId) => id !== pitcher
     return [
       [
-        IllegalLineupReasons.DesignatedHitterFields,
+        IllegalLineupReason.enums.DesignatedHitterFields,
         Option.exists(designated, fieldsElsewhere),
       ],
-      [IllegalLineupReasons.PitcherBats, Arr.contains(otherBatters, pitcher)],
       [
-        IllegalLineupReasons.BattingAndFieldingDiffer,
+        IllegalLineupReason.enums.PitcherBats,
+        Arr.contains(otherBatters, pitcher),
+      ],
+      [
+        IllegalLineupReason.enums.BattingAndFieldingDiffer,
         !sameSet(otherBatters, Arr.filter(fielderIds(lineup), isNotPitcher)),
       ],
     ]
   }
 
 /**
- * Every relation of a card in the order of `IllegalLineupReasons`: nine
+ * Every relation of a card in the order of `IllegalLineupReason`: nine
  * different batters, then the relations of its kind of lineup.
  */
 const relationsOf = (lineup: Lineup): ReadonlyArray<Relation> => [
   [
-    IllegalLineupReasons.DuplicateBatter,
+    IllegalLineupReason.enums.DuplicateBatter,
     repeats(Arr.map(lineup.slots, idOf)),
   ],
   ...Option.match(lineup.designatedHitterSlot, {
@@ -164,7 +169,7 @@ const faultOf =
  * succeeds with the setup exactly when both cards meet the relations,
  * and otherwise fails with one broken relation: the visitors' card
  * before the home card, and on one card the first reason in the order
- * of `IllegalLineupReasons` (coordinator ruling 5).
+ * of `IllegalLineupReason` (coordinator ruling 5).
  */
 export const checkLineupCards = (
   setup: GameSetup,

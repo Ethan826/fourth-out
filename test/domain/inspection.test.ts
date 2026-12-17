@@ -8,13 +8,13 @@
 // know is reported, and fails the test.
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Predicate, Record as Rec, Schema, SchemaAST } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import { GameEvent } from "../../src/domain/events.ts"
 import { GameEntry } from "../../src/domain/game-ledger.ts"
-import { GameSetup, Teams } from "../../src/domain/game.ts"
+import { GameSetup, Team } from "../../src/domain/game.ts"
 import { EntryId } from "../../src/domain/ledger.ts"
 import { PlayerId } from "../../src/domain/players.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 
 /** What the walk found at a path. */
 type Kind = "player" | "entry" | "number" | "string" | "unrecognized"
@@ -64,6 +64,11 @@ const walk = (ast: SchemaAST.AST, path: string): ReadonlyArray<Found> => {
   // pass unseen; string and boolean literals are vocabulary or flags.
   if (SchemaAST.isLiteral(ast)) return typeof ast.literal === "number" ? [`number ${path}`] : []
   if (SchemaAST.isBoolean(ast)) return []
+  if (SchemaAST.isEnum(ast)) {
+    return ast.enums.flatMap(([, member]): ReadonlyArray<Found> =>
+      typeof member === "number" ? [`number ${path}`] : [],
+    )
+  }
   if (SchemaAST.isObjects(ast)) {
     return [
       ...ast.propertySignatures
@@ -103,12 +108,16 @@ const sorted = (paths: ReadonlyArray<string>) => [...new Set(paths)].sort()
 /** A card's player paths, under `prefix`. */
 const cardPlayers = (prefix: string) => [
   `${prefix}.slots[].id`,
-  ...Rec.values(FieldingPositions).map((position) => `${prefix}.fielders.${position}.id`),
+  ...Rec.values(FieldingPosition.enums).map(
+    (position) => `${prefix}.fielders.${position}.id`,
+  ),
 ]
 
 /** The player paths of a setup, under `prefix`. */
 const setupPlayers = (prefix: string) =>
-  Rec.values(Teams).flatMap((team) => cardPlayers(`${prefix}.lineups.${team}`))
+  Rec.values(Team.enums).flatMap((team) =>
+    cardPlayers(`${prefix}.lineups.${team}`),
+  )
 
 /** The player paths of an event, under `prefix`. */
 const eventPlayers = (prefix: string) => [
@@ -151,6 +160,11 @@ describe("the walk", () => {
     expect(findings(GameEvent, "unrecognized")).toEqual([])
     expect(findings(GameSetup, "unrecognized")).toEqual([])
   })
+
+  it("reports a numeric enum member and accepts string members", () => {
+    const mixed = Schema.Enum({ Word: "a", Size: 1 })
+    expect(walk(mixed.ast, ".enum")).toEqual(["number .enum"])
+  })
 })
 
 describe("claim V2: one type identifies every player", () => {
@@ -178,11 +192,11 @@ describe("claim V2: one type identifies every player", () => {
     )
     expect(findings(GameSetup, "string")).toEqual(
       sorted([
-        ...Rec.values(Teams).flatMap((team) => [
+        ...Rec.values(Team.enums).flatMap((team) => [
           `.teams.${team}.id`,
           `.teams.${team}.name`,
           `.lineups.${team}.slots[].name`,
-          ...Rec.values(FieldingPositions).map(
+          ...Rec.values(FieldingPosition.enums).map(
             (position) => `.lineups.${team}.fielders.${position}.name`,
           ),
         ]),
@@ -196,11 +210,11 @@ const eventNumbers = (prefix: string) => [
   `${prefix}|substitution.slot`,
   `${prefix}|observedCount.balls`,
   `${prefix}|observedCount.strikes`,
-  ...Rec.values(Bases).flatMap((base) => [
+  ...Rec.values(Base.enums).flatMap((base) => [
     `${prefix}|runnerPlay.runners.${base}|home.order`,
     `${prefix}|runnerPlay.runners.${base}|out.order`,
   ]),
-  ...Rec.values(RunnerOrigins).flatMap((origin) => [
+  ...Rec.values(RunnerOrigin.enums).flatMap((origin) => [
     `${prefix}|batterPlay.runners.${origin}|home.order`,
     `${prefix}|batterPlay.runners.${origin}|out.order`,
   ]),
@@ -208,7 +222,9 @@ const eventNumbers = (prefix: string) => [
 
 /** The numbers of a setup: each card's designated hitter's slot. */
 const setupNumbers = (prefix: string) =>
-  Rec.values(Teams).map((team) => `${prefix}.lineups.${team}.designatedHitterSlot`)
+  Rec.values(Team.enums).map(
+    (team) => `${prefix}.lineups.${team}.designatedHitterSlot`,
+  )
 
 describe("claim L1: references are identifiers, and no number is a position", () => {
   it("every field that names an entry is an EntryId", () => {

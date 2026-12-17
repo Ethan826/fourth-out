@@ -10,10 +10,10 @@
 // at first with no flag is accepted on any bases and outs. Codes: "H" a
 // run that counts, "h" a crossing that does not.
 import { describe, expect, it } from "@effect/vitest"
-import { Bases, PlateBases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
-import { ThirdOutKinds } from "../../src/domain/plays.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
+import { ThirdOutKind } from "../../src/domain/plays.ts"
 import { BatterMayNotRun } from "../../src/features/step.ts"
 import type { EncodedOutcome } from "../support/encoded.ts"
 import {
@@ -32,8 +32,8 @@ import { expectRefusal } from "../support/refusal-cases.ts"
 import { codesOf, thirdOut, thirdOutOf } from "../support/resolved.ts"
 import { lastApplied, view } from "../support/step.ts"
 
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 const removed = { forceRemovedAtOut: true } as const
 
 /** Three called strikes, recorded. */
@@ -51,7 +51,9 @@ describe("A: a strikeout's batter who became a runner", () => {
   it("out at second after the run: a time play, the run counts", () => {
     const applied = lastApplied(seed, scoring(out(Second, { order: 2 })))
     expect(codesOf(applied)).toEqual({ [B]: "X2", [Third]: "H" })
-    expect(thirdOutOf(applied)).toEqual(thirdOut(B, ThirdOutKinds.TimePlay))
+    expect(thirdOutOf(applied)).toEqual(
+      thirdOut(B, ThirdOutKind.enums.TimePlay),
+    )
     expect(view(applied.after)).toMatchObject({ inn: "B1", score: "1-0" })
   })
 
@@ -59,7 +61,9 @@ describe("A: a strikeout's batter who became a runner", () => {
     const batter = out(First, { order: 2, ...removed })
     const applied = lastApplied(seed, scoring(batter))
     expect(codesOf(applied)).toEqual({ [B]: "X1", [Third]: "H" })
-    expect(thirdOutOf(applied)).toEqual(thirdOut(B, ThirdOutKinds.TimePlay))
+    expect(thirdOutOf(applied)).toEqual(
+      thirdOut(B, ThirdOutKind.enums.TimePlay),
+    )
     expect(view(applied.after).score).toBe("1-0")
   })
 
@@ -67,7 +71,7 @@ describe("A: a strikeout's batter who became a runner", () => {
     const applied = lastApplied(seed, scoring(out(First, { order: 2 })))
     expect(codesOf(applied)).toEqual({ [B]: "X1", [Third]: "h" })
     expect(thirdOutOf(applied)).toEqual(
-      thirdOut(B, ThirdOutKinds.BatterBeforeFirst),
+      thirdOut(B, ThirdOutKind.enums.BatterBeforeFirst),
     )
     expect(view(applied.after).score).toBe("0-0")
   })
@@ -167,7 +171,7 @@ describe("B: with no recorded third strike, the state before the play", () => {
   it("an unknown pitch at one out, then a second out: accepted", () => {
     const applied = lastApplied(
       { outs: 1, bases: { [First]: "d5", [Second]: "d6" } },
-      thrown(PitchOutcomes.Unknown),
+      thrown(PitchOutcome.enums.Unknown),
       between([pickoff(Second)]),
       struckOut(reached(First), { [First]: reached(Second) }),
     )
@@ -177,14 +181,14 @@ describe("B: with no recorded third strike, the state before the play", () => {
 
 describe("B: a foul bunt, a foul tip or an automatic strike", () => {
   const lastPitches: ReadonlyArray<readonly [string, EncodedGameEvent]> = [
-    ["a foul bunt", thrown(PitchOutcomes.FoulBunt)],
-    ["a foul tip", thrown(PitchOutcomes.FoulTip)],
-    ["a foul tip on a bunt", thrown(PitchOutcomes.FoulTipOnBunt)],
-    ["an automatic strike", thrown(PitchOutcomes.AutomaticStrike)],
+    ["a foul bunt", thrown(PitchOutcome.enums.FoulBunt)],
+    ["a foul tip", thrown(PitchOutcome.enums.FoulTip)],
+    ["a foul tip on a bunt", thrown(PitchOutcome.enums.FoulTipOnBunt)],
+    ["an automatic strike", thrown(PitchOutcome.enums.AutomaticStrike)],
   ]
 
   it("an automatic strike, first empty, nothing stated: accepted", () => {
-    const last = thrown(PitchOutcomes.AutomaticStrike)
+    const last = thrown(PitchOutcome.enums.AutomaticStrike)
     const applied = lastApplied({}, strike, strike, last, strikeout("d1"))
     expect(codesOf(applied)[B]).toBe("X1")
     expect(view(applied.after)).toMatchObject({ out: 1, bases: "- - -" })
@@ -198,7 +202,7 @@ describe("B: a foul bunt, a foul tip or an automatic strike", () => {
     })
   })
 
-  it.each([PitchOutcomes.SwingingStrike, PitchOutcomes.CalledStrike])(
+  it.each([PitchOutcome.enums.SwingingStrike, PitchOutcome.enums.CalledStrike])(
     "a third strike %s, first empty: accepted",
     (outcome) => {
       const safe = struckOut(reached(First))
@@ -227,7 +231,7 @@ describe("C: out at first with no flag, on any bases and outs", () => {
   it("out at home plate makes him a runner: refused on first occupied", () => {
     expectRefusal({
       seed: { bases: loaded },
-      events: [struckOut(out(PlateBases.HomePlate))],
+      events: [struckOut(out(PlateBase.enums.HomePlate))],
       refusal: (event) => new BatterMayNotRun({ event }),
     })
   })

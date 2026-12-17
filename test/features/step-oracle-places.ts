@@ -4,9 +4,9 @@
 // src/features. Places are numbers: 0 the batter, 1 to 3 the bases, 4
 // home; an out at a place is its negative.
 import { Predicate } from "effect"
-import { Bases, DestinationKinds, PlateBases } from "../../src/domain/bases.ts"
+import { Base, DestinationKind, PlateBase } from "../../src/domain/bases.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
-import { RunnerPlayKinds } from "../../src/domain/plays.ts"
+import { RunnerPlayKind } from "../../src/domain/plays.ts"
 import type { RunnerPlayPart } from "../../src/domain/runner-parts.ts"
 import { atBat, side, type Plain } from "./step-oracle-state.ts"
 
@@ -30,24 +30,24 @@ export type Places = ReadonlyArray<number | undefined>
 
 /** A place as a number, from a base. */
 export const placeOf = (base: string): number =>
-  base === Bases.First
+  base === Base.enums.First
     ? 1
-    : base === Bases.Second
+    : base === Base.enums.Second
       ? 2
-      : base === Bases.Third
+      : base === Base.enums.Third
         ? 3
         : 4
 
 /** A stated outcome as a number. */
 export const statedPlace = (outcome: RunnerOutcome): number => {
-  if (Predicate.isTagged(outcome, DestinationKinds.Reached)) {
+  if (Predicate.isTagged(outcome, DestinationKind.enums.Reached)) {
     return placeOf(outcome.base)
   }
-  if (Predicate.isTagged(outcome, DestinationKinds.Home)) return 4
+  if (Predicate.isTagged(outcome, DestinationKind.enums.Home)) return 4
   return -placeOf(
-    Predicate.isTagged(outcome, DestinationKinds.Out)
+    Predicate.isTagged(outcome, DestinationKind.enums.Out)
       ? outcome.at
-      : PlateBases.HomePlate,
+      : PlateBase.enums.HomePlate,
   )
 }
 
@@ -55,7 +55,7 @@ export const statedPlace = (outcome: RunnerOutcome): number => {
 const partSays = (
   part: RunnerPlayPart,
 ): readonly [number, number] | undefined => {
-  const Kinds = RunnerPlayKinds
+  const Kinds = RunnerPlayKind.enums
   if (Predicate.isTagged(part, Kinds.StolenBase)) {
     return [placeOf(part.base) - 1, placeOf(part.base)]
   }

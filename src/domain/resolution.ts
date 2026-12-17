@@ -6,7 +6,7 @@
 import type { Option } from "effect"
 import type {
   Base,
-  DestinationKinds,
+  DestinationKind,
   PlateBase,
   RunnerOrigin,
 } from "./bases.ts"
@@ -21,9 +21,9 @@ import type { ThirdOutKind } from "./plays.ts"
  * refusal reports a stated and an awarded destination in this form.
  */
 export type Destination =
-  | { readonly _tag: typeof DestinationKinds.Reached; readonly base: Base }
-  | { readonly _tag: typeof DestinationKinds.Home }
-  | { readonly _tag: typeof DestinationKinds.Out; readonly at: PlateBase }
+  | { readonly _tag: typeof DestinationKind.enums.Reached; readonly base: Base }
+  | { readonly _tag: typeof DestinationKind.enums.Home }
+  | { readonly _tag: typeof DestinationKind.enums.Out; readonly at: PlateBase }
 
 /**
  * A resolved destination: a {@link Destination} whose crossing of the
@@ -31,12 +31,12 @@ export type Destination =
  * who stays is `reached` at the base he began on.
  */
 export type ResolvedDestination =
-  | { readonly _tag: typeof DestinationKinds.Reached; readonly base: Base }
+  | { readonly _tag: typeof DestinationKind.enums.Reached; readonly base: Base }
   | {
-      readonly _tag: typeof DestinationKinds.Home
+      readonly _tag: typeof DestinationKind.enums.Home
       readonly counted: boolean
     }
-  | { readonly _tag: typeof DestinationKinds.Out; readonly at: PlateBase }
+  | { readonly _tag: typeof DestinationKind.enums.Out; readonly at: PlateBase }
 
 /**
  * One runner's resolved outcome: the runner, where he ends, and the
@@ -74,7 +74,7 @@ export interface ResolvedPlay {
  * The third out a play makes (design sections 7.6 and 8.2; task ruling
  * 8). `origin` is its runner: the out ordered last when the play states
  * an order, the only out when the play has one, and none otherwise.
- * `kind` is a value of `ThirdOutKinds`, none when the play states no
+ * `kind` is a value of `ThirdOutKind`, none when the play states no
  * order and the orders its outs could have give different kinds.
  */
 export interface ThirdOut {

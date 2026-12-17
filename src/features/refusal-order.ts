@@ -4,35 +4,27 @@
  * of its fields, then by role, parent before anchor before target
  * (design section 6.1; coordinator ruling F3).
  */
-import {
-  Array as Arr,
-  Equal,
-  Match,
-  Option,
-  Order,
-  Predicate,
-  Record as Rec,
-} from "effect"
+import { Array as Arr, Match, Option, Order } from "effect"
 import {
   EntryIdOrder,
-  ReferenceRoles,
+  ReferenceRole,
   type EntryId,
-  type ReferenceRole,
 } from "../domain/ledger.ts"
-import { LedgerRefusalTags, type LedgerRefusal } from "./refusals.ts"
+import { memberOrder } from "../domain/vocabulary.ts"
+import { LedgerRefusalTag, type LedgerRefusal } from "./refusals.ts"
 
 /** What a refusal is sorted by: kind, identifiers, then role. */
 interface SortKey {
-  readonly kind: number
+  readonly kind: LedgerRefusalTag
   readonly identifiers: ReadonlyArray<ReadonlyArray<EntryId>>
-  readonly role: number
+  readonly role: Option.Option<ReferenceRole>
 }
 
 /** The order on sort keys: kind, then identifiers, then role. */
 const SortKeyOrder: Order.Order<SortKey> = Order.Struct({
-  kind: Order.Number,
+  kind: memberOrder(LedgerRefusalTag),
   identifiers: Arr.makeOrder(Arr.makeOrder(EntryIdOrder)),
-  role: Order.Number,
+  role: Option.makeOrder(memberOrder(ReferenceRole)),
 })
 
 /**
@@ -42,76 +34,75 @@ const SortKeyOrder: Order.Order<SortKey> = Order.Struct({
 export const LedgerRefusalOrder: Order.Order<LedgerRefusal> = Order.mapInput(
   SortKeyOrder,
   (refusal: LedgerRefusal): SortKey => ({
-    kind: kindRank(refusal),
+    kind: kindOf(refusal),
     identifiers: identifiersOf(refusal),
     role: roleOf(refusal),
   }),
 )
 
-/** Where a refusal's kind stands in the table of design section 6.9. */
-const kindRank = (refusal: LedgerRefusal): number =>
-  Option.getOrElse(
-    Arr.findFirstIndex(Rec.values(LedgerRefusalTags), isTagOf(refusal)),
-    () => 0,
-  )
+const tag = LedgerRefusalTag.enums
 
-/** Whether `refusal` carries the tag given. */
-const isTagOf =
-  (refusal: LedgerRefusal) =>
-  (tag: string): boolean =>
-    Predicate.isTagged(refusal, tag)
-
-/** Where `role` stands in {@link ReferenceRoles}: parent, anchor, target. */
-const roleRank = (role: ReferenceRole): number =>
-  Option.getOrElse(
-    Arr.findFirstIndex(Rec.values(ReferenceRoles), Equal.equals(role)),
-    () => 0,
-  )
+/**
+ * The refusal's tag, as named in the diagnostic vocabulary of design
+ * section 6.9. This is a table rather than a read of the refusal's own
+ * tag because the lint bans that read and asks for `Match.tag` or a
+ * guard. `Match.valueTags` is exhaustive, so a refusal added to
+ * refusals.ts without a row here does not compile.
+ */
+const kindOf = (refusal: LedgerRefusal): LedgerRefusalTag =>
+  Match.valueTags(refusal, {
+    [tag.IdentifierConflict]: () => tag.IdentifierConflict,
+    [tag.MissingReference]: () => tag.MissingReference,
+    [tag.ReferenceCycle]: () => tag.ReferenceCycle,
+    [tag.ReferenceNotEarlier]: () => tag.ReferenceNotEarlier,
+    [tag.MultipleParents]: () => tag.MultipleParents,
+    [tag.SetupMissing]: () => tag.SetupMissing,
+    [tag.MultipleRoots]: () => tag.MultipleRoots,
+    [tag.SetupNotRoot]: () => tag.SetupNotRoot,
+    [tag.MissingParent]: () => tag.MissingParent,
+    [tag.Fork]: () => tag.Fork,
+    [tag.AnchorNotEvent]: () => tag.AnchorNotEvent,
+    [tag.TargetKindMismatch]: () => tag.TargetKindMismatch,
+    [tag.CorrectionOfRetracted]: () => tag.CorrectionOfRetracted,
+    [tag.ReplacementKindMismatch]: () => tag.ReplacementKindMismatch,
+    [tag.RetractionOfRetracted]: () => tag.RetractionOfRetracted,
+    [tag.UndoNotLatest]: () => tag.UndoNotLatest,
+  })
 
 /** The identifiers a refusal reports, field by field in table order. */
 const identifiersOf = (
   refusal: LedgerRefusal,
 ): ReadonlyArray<ReadonlyArray<EntryId>> =>
   Match.valueTags(refusal, {
-    IdentifierConflict: (found) => [[found.id]],
-    MissingReference: (found) => [[found.entry], [found.missing]],
-    ReferenceCycle: (found) => [found.entries],
-    ReferenceNotEarlier: (found) => [[found.entry], [found.reference]],
-    MultipleParents: (found) => [[found.entry], found.parents],
-    SetupMissing: () => [],
-    MultipleRoots: (found) => [found.roots],
-    SetupNotRoot: (found) => [[found.entry]],
-    MissingParent: (found) => [[found.entry]],
-    Fork: (found) => [[found.parent], found.children],
-    AnchorNotEvent: (found) => [[found.entry], [found.anchor]],
-    TargetKindMismatch: (found) => [[found.entry], [found.target]],
-    CorrectionOfRetracted: (found) => [[found.entry], [found.target]],
-    ReplacementKindMismatch: (found) => [[found.entry], [found.target]],
-    RetractionOfRetracted: (found) => [[found.entry], [found.target]],
-    UndoNotLatest: (found) => [
+    [tag.IdentifierConflict]: (found) => [[found.id]],
+    [tag.MissingReference]: (found) => [[found.entry], [found.missing]],
+    [tag.ReferenceCycle]: (found) => [found.entries],
+    [tag.ReferenceNotEarlier]: (found) => [[found.entry], [found.reference]],
+    [tag.MultipleParents]: (found) => [[found.entry], found.parents],
+    [tag.SetupMissing]: () => [],
+    [tag.MultipleRoots]: (found) => [found.roots],
+    [tag.SetupNotRoot]: (found) => [[found.entry]],
+    [tag.MissingParent]: (found) => [[found.entry]],
+    [tag.Fork]: (found) => [[found.parent], found.children],
+    [tag.AnchorNotEvent]: (found) => [[found.entry], [found.anchor]],
+    [tag.TargetKindMismatch]: (found) => [[found.entry], [found.target]],
+    [tag.CorrectionOfRetracted]: (found) => [[found.entry], [found.target]],
+    [tag.ReplacementKindMismatch]: (found) => [[found.entry], [found.target]],
+    [tag.RetractionOfRetracted]: (found) => [[found.entry], [found.target]],
+    [tag.UndoNotLatest]: (found) => [
       [found.entry],
       [found.target],
       Option.toArray(found.expected),
     ],
   })
 
-/** The rank of the role a refusal reports; 0 when it reports none. */
-const roleOf = (refusal: LedgerRefusal): number =>
-  Match.valueTags(refusal, {
-    MissingReference: (found) => roleRank(found.role),
-    ReferenceNotEarlier: (found) => roleRank(found.role),
-    IdentifierConflict: () => 0,
-    ReferenceCycle: () => 0,
-    MultipleParents: () => 0,
-    SetupMissing: () => 0,
-    MultipleRoots: () => 0,
-    SetupNotRoot: () => 0,
-    MissingParent: () => 0,
-    Fork: () => 0,
-    AnchorNotEvent: () => 0,
-    TargetKindMismatch: () => 0,
-    CorrectionOfRetracted: () => 0,
-    ReplacementKindMismatch: () => 0,
-    RetractionOfRetracted: () => 0,
-    UndoNotLatest: () => 0,
-  })
+/** The reference role, when the refusal reports one. */
+const roleOf = (refusal: LedgerRefusal): Option.Option<ReferenceRole> =>
+  Match.value(refusal).pipe(
+    Match.tag(
+      tag.MissingReference,
+      tag.ReferenceNotEarlier,
+      (found) => Option.some(found.role),
+    ),
+    Match.orElse(() => Option.none()),
+  )

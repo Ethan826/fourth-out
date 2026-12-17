@@ -5,11 +5,11 @@
  * and three outs end the half-inning.
  */
 import { Array as Arr, Option, Record as Rec, pipe } from "effect"
-import { Bases, RunnerOrigins, type Base } from "../domain/bases.ts"
+import { Base, RunnerOrigin } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
-import { Halves } from "../domain/game.ts"
-import { PendingResults } from "../domain/pitch.ts"
-import { BatterResults, type BatterResult } from "../domain/plays.ts"
+import { Half } from "../domain/game.ts"
+import { PendingResult } from "../domain/pitch.ts"
+import { BatterResult } from "../domain/plays.ts"
 import type {
   ResolvedOutcome,
   ResolvedOutcomes,
@@ -62,7 +62,7 @@ export const afterBatterPlay = (
   outcomes: ResolvedOutcomes,
   result: BatterResult,
 ): GameState =>
-  result === BatterResults.FoulFlyError
+  result === BatterResult.enums.FoulFlyError
     ? halfEndedIfOver(stillAtBat(moved(state, ref, outcomes), ref))
     : pipe(moved(state, ref, outcomes), nextBatterUp, halfEndedIfOver)
 
@@ -96,8 +96,9 @@ const runnerFrom = (
     responsiblePitcher: Option.none(),
   })
   return {
-    [RunnerOrigins.Batter]: Option.map(outcomes[RunnerOrigins.Batter], (each) =>
-      batterAsRunner(each.runner),
+    [RunnerOrigin.enums.Batter]: Option.map(
+      outcomes[RunnerOrigin.enums.Batter],
+      (each) => batterAsRunner(each.runner),
     ),
     ...state.bases,
   }
@@ -123,9 +124,9 @@ const basesAfter = (
       (origin) => runners[origin],
     )
   return {
-    [Bases.First]: endsOn(Bases.First),
-    [Bases.Second]: endsOn(Bases.Second),
-    [Bases.Third]: endsOn(Bases.Third),
+    [Base.enums.First]: endsOn(Base.enums.First),
+    [Base.enums.Second]: endsOn(Base.enums.Second),
+    [Base.enums.Third]: endsOn(Base.enums.Third),
   }
 }
 
@@ -149,7 +150,7 @@ const stillAtBat = (state: GameState, ref: EventRef): GameState => ({
   ...state,
   plateAppearance: {
     ...afterThrowOrRunnerPlay(state.plateAppearance, ref),
-    pending: PendingResults.Open,
+    pending: PendingResult.enums.Open,
   },
 })
 
@@ -173,11 +174,11 @@ const nextBatterUp = (state: GameState): GameState => {
  * his team's next half (OBR rule 5.04(a)(3); coordinator ruling 5).
  */
 const halfEnded = (state: GameState): GameState => {
-  const bottomEnded = state.half === Halves.Bottom
+  const bottomEnded = state.half === Half.enums.Bottom
   const next: GameState = {
     ...state,
     inning: bottomEnded ? state.inning + 1 : state.inning,
-    half: bottomEnded ? Halves.Top : Halves.Bottom,
+    half: bottomEnded ? Half.enums.Top : Half.enums.Bottom,
     outs: 0,
     inningStartScore: bottomEnded ? state.score : state.inningStartScore,
     bases: Rec.map(state.bases, () => Option.none()),

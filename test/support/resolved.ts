@@ -4,11 +4,10 @@
 import { assert } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  PlateBases,
-  RunnerOrigins,
-  type RunnerOrigin,
+  Base,
+  DestinationKind,
+  PlateBase,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
 import type { ThirdOutKind } from "../../src/domain/plays.ts"
@@ -21,21 +20,21 @@ import type { Inconsistency } from "../../src/features/step.ts"
 
 /** The origins, the batter first. */
 export const originList: ReadonlyArray<RunnerOrigin> = [
-  RunnerOrigins.Batter,
-  Bases.First,
-  Bases.Second,
-  Bases.Third,
+  RunnerOrigin.enums.Batter,
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
 ]
 
 /** A place as a code: "1" to "3" for the bases, "H" for home plate. */
 const placeCode = (place: string): string =>
-  place === Bases.First
+  place === Base.enums.First
     ? "1"
-    : place === Bases.Second
+    : place === Base.enums.Second
       ? "2"
-      : place === Bases.Third
+      : place === Base.enums.Third
         ? "3"
-        : place === PlateBases.HomePlate
+        : place === PlateBase.enums.HomePlate
           ? "H"
           : "?"
 
@@ -44,13 +43,13 @@ const placeCode = (place: string): string =>
  * that counts, "h" a crossing that does not, "X1" to "XH" out there.
  */
 export const code = (destination: ResolvedDestination): string => {
-  if (Predicate.isTagged(destination, DestinationKinds.Reached)) {
+  if (Predicate.isTagged(destination, DestinationKind.enums.Reached)) {
     return placeCode(destination.base)
   }
-  if (Predicate.isTagged(destination, DestinationKinds.Home)) {
+  if (Predicate.isTagged(destination, DestinationKind.enums.Home)) {
     return destination.counted ? "H" : "h"
   }
-  const place = Predicate.isTagged(destination, DestinationKinds.Out)
+  const place = Predicate.isTagged(destination, DestinationKind.enums.Out)
     ? destination.at
     : ""
   return `X${placeCode(place)}`

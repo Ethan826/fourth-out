@@ -6,9 +6,9 @@
 // origins only (ruling R3, item F3).
 import { assert, describe, expect, it } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
-import { Bases, RunnerOrigins, type Base } from "../../src/domain/bases.ts"
-import { GameEventKinds, type GameEvent } from "../../src/domain/events.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import { reachedAt } from "../../src/features/places.ts"
 import { OutcomeConflictsWithAward, step } from "../../src/features/step.ts"
 import type { EncodedBatterPlay } from "../support/encoded.ts"
@@ -36,11 +36,11 @@ import {
 type Runners = EncodedBatterPlay["runners"]
 
 const hitByPitch = (batter: string, runners: Runners) =>
-  play(BatterResults.HitByPitch, batter, { runners })
+  play(BatterResult.enums.HitByPitch, batter, { runners })
 
-const onFirst: Seed = { bases: { [Bases.First]: "d5" } }
-const onSecond: Seed = { bases: { [Bases.Second]: "d6" } }
-const onThird: Seed = { bases: { [Bases.Third]: "d7" } }
+const onFirst: Seed = { bases: { [Base.enums.First]: "d5" } }
+const onSecond: Seed = { bases: { [Base.enums.Second]: "d6" } }
+const onThird: Seed = { bases: { [Base.enums.Third]: "d7" } }
 
 /** The state after a walk by d1 that states `runners`. */
 const walked = (seed: Seed, runners: Runners) =>
@@ -55,7 +55,9 @@ describe("walks: only forced runners move", () => {
   })
 
   it("first and third: first to second, third stays", () => {
-    const seed = { bases: { [Bases.First]: "d5", [Bases.Third]: "d7" } }
+    const seed = {
+      bases: { [Base.enums.First]: "d5", [Base.enums.Third]: "d7" },
+    }
     expect(view(played(seed, walk("d1")))).toMatchObject({
       bases: "d1 d5 d7",
       score: "0-0",
@@ -64,7 +66,11 @@ describe("walks: only forced runners move", () => {
 
   it("loaded: each forced runner advances, and one run scores", () => {
     const seed = {
-      bases: { [Bases.First]: "d5", [Bases.Second]: "d6", [Bases.Third]: "d7" },
+      bases: {
+        [Base.enums.First]: "d5",
+        [Base.enums.Second]: "d6",
+        [Base.enums.Third]: "d7",
+      },
     }
     expect(view(played(seed, walk("d1")))).toMatchObject({
       bases: "d1 d5 d6",
@@ -73,21 +79,23 @@ describe("walks: only forced runners move", () => {
   })
 
   it("a runner who goes beyond his base on a walk: W.1-3", () => {
-    const state = walked(onFirst, { [Bases.First]: reached(Bases.Third) })
+    const state = walked(onFirst, {
+      [Base.enums.First]: reached(Base.enums.Third),
+    })
     expect(view(state)).toMatchObject({ bases: "d1 - d5" })
   })
 
   it("a forced runner stated short of the award is refused", () => {
-    const runners = { [Bases.Second]: reached(Bases.Second) }
+    const runners = { [Base.enums.Second]: reached(Base.enums.Second) }
     expectRefusal({
-      seed: { bases: { [Bases.First]: "d5", [Bases.Second]: "d6" } },
+      seed: { bases: { [Base.enums.First]: "d5", [Base.enums.Second]: "d6" } },
       events: [walk("d1", { runners })],
       refusal: (event) =>
         new OutcomeConflictsWithAward({
           event,
-          origin: Bases.Second,
-          stated: reachedAt(Bases.Second),
-          awarded: reachedAt(Bases.Third),
+          origin: Base.enums.Second,
+          stated: reachedAt(Base.enums.Second),
+          awarded: reachedAt(Base.enums.Third),
         }),
     })
   })
@@ -96,50 +104,52 @@ describe("walks: only forced runners move", () => {
 describe("an unforced runner on a live-ball walk has no award", () => {
   it("the batter out going to second, the runner back to first", () => {
     const state = walked(onSecond, {
-      [Bases.Second]: reached(Bases.First),
-      [RunnerOrigins.Batter]: out(Bases.Second),
+      [Base.enums.Second]: reached(Base.enums.First),
+      [RunnerOrigin.enums.Batter]: out(Base.enums.Second),
     })
     expect(view(state)).toMatchObject({ out: 1, bases: "d6 - -", due: "d2" })
   })
 
   it("a runner on third stated back to second on a walk", () => {
-    const state = walked(onThird, { [Bases.Third]: reached(Bases.Second) })
+    const state = walked(onThird, {
+      [Base.enums.Third]: reached(Base.enums.Second),
+    })
     expect(view(state)).toMatchObject({ bases: "d1 d7 -", score: "0-0" })
   })
 
   it("an unforced runner put out at his own base on a walk", () => {
-    const state = walked(onThird, { [Bases.Third]: out(Bases.Third) })
+    const state = walked(onThird, { [Base.enums.Third]: out(Base.enums.Third) })
     expect(view(state)).toMatchObject({ out: 1, bases: "d1 - -" })
   })
 })
 
 describe("a dead-ball award is exact", () => {
   it("HP.1-3 is refused", () => {
-    const runners = { [Bases.First]: reached(Bases.Third) }
+    const runners = { [Base.enums.First]: reached(Base.enums.Third) }
     expectRefusal({
       seed: onFirst,
       events: [hitByPitch("d1", runners)],
       refusal: (event) =>
         new OutcomeConflictsWithAward({
           event,
-          origin: Bases.First,
-          stated: reachedAt(Bases.Third),
-          awarded: reachedAt(Bases.Second),
+          origin: Base.enums.First,
+          stated: reachedAt(Base.enums.Third),
+          awarded: reachedAt(Base.enums.Second),
         }),
     })
   })
 
   it("an unforced runner's award on a hit batter is to stay", () => {
-    const runners = { [Bases.Second]: reached(Bases.Third) }
+    const runners = { [Base.enums.Second]: reached(Base.enums.Third) }
     expectRefusal({
       seed: onSecond,
       events: [hitByPitch("d1", runners)],
       refusal: (event) =>
         new OutcomeConflictsWithAward({
           event,
-          origin: Bases.Second,
-          stated: reachedAt(Bases.Third),
-          awarded: reachedAt(Bases.Second),
+          origin: Base.enums.Second,
+          stated: reachedAt(Base.enums.Third),
+          awarded: reachedAt(Base.enums.Second),
         }),
     })
   })
@@ -150,11 +160,11 @@ describe("a dead-ball award is exact", () => {
  * structural type allows without a cast.
  */
 const withUndeclared = (event: GameEvent, extra: object): GameEvent => {
-  if (Predicate.isTagged(event, GameEventKinds.BatterPlay)) {
+  if (Predicate.isTagged(event, GameEventKind.enums.BatterPlay)) {
     const runners = { ...event.runners, ...extra }
     return { ...event, runners }
   }
-  if (Predicate.isTagged(event, GameEventKinds.RunnerPlay)) {
+  if (Predicate.isTagged(event, GameEventKind.enums.RunnerPlay)) {
     const runners = { ...event.runners, ...extra }
     return { ...event, runners }
   }
@@ -170,9 +180,9 @@ const stepped = (bases: Partial<Record<Base, string>>, event: GameEvent) =>
   })
 
 describe("ruling R3, item F3: only the declared origins are read", () => {
-  const first = { [Bases.First]: "d5" }
+  const first = { [Base.enums.First]: "d5" }
   const forced = walk("d1", {
-    runners: { [Bases.First]: reached(Bases.Second) },
+    runners: { [Base.enums.First]: reached(Base.enums.Second) },
   })
 
   it("a walk with an undeclared null key gives the walk's state", () => {
@@ -185,25 +195,25 @@ describe("ruling R3, item F3: only the declared origins are read", () => {
 
   it("an error on an undeclared key does not let a balk's runner go on", () => {
     const withErrorOnSecond = typed(
-      between([balk], { [Bases.Second]: withError(home()) }),
+      between([balk], { [Base.enums.Second]: withError(home()) }),
     )
     const errorOutcome = Predicate.isTagged(
       withErrorOnSecond,
-      GameEventKinds.RunnerPlay,
+      GameEventKind.enums.RunnerPlay,
     )
-      ? withErrorOnSecond.runners[Bases.Second]
+      ? withErrorOnSecond.runners[Base.enums.Second]
       : Option.none()
     const plain = typed(
-      between([balk], { [Bases.First]: reached(Bases.Third) }),
+      between([balk], { [Base.enums.First]: reached(Base.enums.Third) }),
     )
     const event = withUndeclared(plain, { fourth: errorOutcome })
     expect(stepped(first, event)).toEqual(
       Result.fail(
         new OutcomeConflictsWithAward({
           event: eventRef("2@A#0"),
-          origin: Bases.First,
-          stated: reachedAt(Bases.Third),
-          awarded: reachedAt(Bases.Second),
+          origin: Base.enums.First,
+          stated: reachedAt(Base.enums.Third),
+          awarded: reachedAt(Base.enums.Second),
         }),
       ),
     )

@@ -9,12 +9,12 @@
 // out at a place its negative.
 import { Option, Predicate } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  RunnerOrigins,
+  Base,
+  DestinationKind,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
-import { PlayMarks, ThirdOutKinds } from "../../src/domain/plays.ts"
+import { PlayMark, ThirdOutKind } from "../../src/domain/plays.ts"
 import type { Places } from "./step-oracle-places.ts"
 
 /** What the reading needs about a play. */
@@ -41,10 +41,10 @@ export interface Reading {
 
 /** The origins by number. */
 const originNames: ReadonlyArray<string> = [
-  RunnerOrigins.Batter,
-  Bases.First,
-  Bases.Second,
-  Bases.Third,
+  RunnerOrigin.enums.Batter,
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
 ]
 
 /** Every order of a list. */
@@ -66,7 +66,7 @@ const orderOf = (outcome: RunnerOutcome | undefined): number | undefined =>
 /** Whether a stated outcome is an out with the force removed. */
 const removedOf = (outcome: RunnerOutcome | undefined): boolean =>
   outcome !== undefined &&
-  Predicate.isTagged(outcome, DestinationKinds.Out) &&
+  Predicate.isTagged(outcome, DestinationKind.enums.Out) &&
   Option.isSome(outcome.forceRemovedAtOut)
 
 /** A place as a code. */
@@ -126,8 +126,8 @@ export const readOuts = (facts: Facts): Reading | undefined => {
     sequence.map((origin, index) => {
       if (origin === 0) {
         return !batterRuns || (batter === -1 && !removed(0))
-          ? ThirdOutKinds.BatterBeforeFirst
-          : ThirdOutKinds.TimePlay
+          ? ThirdOutKind.enums.BatterBeforeFirst
+          : ThirdOutKind.enums.TimePlay
       }
       const place = -(places[origin] ?? 0)
       const trailingOutFirst = sequence
@@ -137,8 +137,8 @@ export const readOuts = (facts: Facts): Reading | undefined => {
         place <= origin + 1 &&
         !removed(origin) &&
         !trailingOutFirst
-        ? ThirdOutKinds.Force
-        : ThirdOutKinds.TimePlay
+        ? ThirdOutKind.enums.Force
+        : ThirdOutKind.enums.TimePlay
     })
   const sequences = anyOrder
     ? [[...outs].sort((a, b) => (order(a) ?? 0) - (order(b) ?? 0))]
@@ -154,21 +154,21 @@ export const readOuts = (facts: Facts): Reading | undefined => {
     : undefined
   const has = (mark: string) => facts.marks.includes(mark)
   const doubles = [
-    PlayMarks.DoublePlay,
-    PlayMarks.GroundedIntoDoublePlay,
-    PlayMarks.LinedIntoDoublePlay,
+    PlayMark.enums.DoublePlay,
+    PlayMark.enums.GroundedIntoDoublePlay,
+    PlayMark.enums.LinedIntoDoublePlay,
   ]
   if (doubles.some(has) && outs.length < 2) return undefined
-  if (has(PlayMarks.TriplePlay) && outs.length < 3) return undefined
+  if (has(PlayMark.enums.TriplePlay) && outs.length < 3) return undefined
   const forceOpen = third !== undefined && third.kind === undefined
   const someForce = sequences.some((each) =>
-    kinds(each).includes(ThirdOutKinds.Force),
+    kinds(each).includes(ThirdOutKind.enums.Force),
   )
-  if (has(PlayMarks.ForceOut) && !forceOpen && !someForce) return undefined
+  if (has(PlayMark.enums.ForceOut) && !forceOpen && !someForce) return undefined
   const counts = [0, 1, 2, 3].map(
     (origin) =>
       third === undefined ||
-      (third.kind === ThirdOutKinds.TimePlay &&
+      (third.kind === ThirdOutKind.enums.TimePlay &&
         (order(origin) ?? 0) < (third.order ?? 0)),
   )
   const codes: Record<string, string> = {}

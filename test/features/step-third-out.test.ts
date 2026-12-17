@@ -6,17 +6,17 @@
 // and the two of PlayOrderInvalid.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import type { EncodedGameEntry } from "../../src/domain/game-ledger.ts"
-import { ThirdOutKinds } from "../../src/domain/plays.ts"
+import { ThirdOutKind } from "../../src/domain/plays.ts"
 import type { ThirdOut } from "../../src/domain/resolution.ts"
 import * as s9 from "../support/worked/section-13-9.ts"
 import { expectRows, rowsOf, type Expected } from "../support/step-rows.ts"
 import { codesOf, thirdOut, thirdOutOf } from "../support/resolved.ts"
 
-const B = RunnerOrigins.Batter
-const { First, Third } = Bases
-const { Force, BatterBeforeFirst, TimePlay } = ThirdOutKinds
+const B = RunnerOrigin.enums.Batter
+const { First, Third } = Base.enums
+const { Force, BatterBeforeFirst, TimePlay } = ThirdOutKind.enums
 
 /** Prefix Y's rows, `2@A#0` to `5@A#0`. */
 const rowsY: ReadonlyArray<Expected> = [

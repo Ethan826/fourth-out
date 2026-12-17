@@ -5,7 +5,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import type { EffectiveSetup } from "../../src/domain/effective.ts"
-import { Teams, type GameSetup, type Lineup } from "../../src/domain/game.ts"
+import { Team, type GameSetup, type Lineup } from "../../src/domain/game.ts"
 import { start } from "../../src/features/step.ts"
 import { ref } from "../support/ledger.ts"
 import { playerId, setupOf } from "../support/step.ts"
@@ -24,7 +24,7 @@ const effective = (game: GameSetup): EffectiveSetup<GameSetup> => ({
 
 /** Detroit's card, with `fielders` given. */
 const visitorsWith = (fielders: Lineup["fielders"]): Lineup => ({
-  ...setup.lineups[Teams.VisitingTeam],
+  ...setup.lineups[Team.enums.VisitingTeam],
   fielders,
 })
 
@@ -38,11 +38,11 @@ const withLineups = (lineups: GameSetup["lineups"]): GameSetup => ({
 const withVisitingFielders = (fielders: Lineup["fielders"]): GameSetup =>
   withLineups({
     ...setup.lineups,
-    [Teams.VisitingTeam]: visitorsWith(fielders),
+    [Team.enums.VisitingTeam]: visitorsWith(fielders),
   })
 
 /** Baltimore's pitcher, who is not on Detroit's card. */
-const stranger = { ...setup.lineups[Teams.HomeTeam].fielders.pitcher }
+const stranger = { ...setup.lineups[Team.enums.HomeTeam].fielders.pitcher }
 
 /** D7, Detroit's designated hitter, who fields at no position. */
 const designated = { id: playerId("d7"), name: "D7" }
@@ -56,7 +56,7 @@ describe("start reads only the declared keys (ruling R6)", () => {
 
   it("ignores an undeclared null key on a card's fielders", () => {
     const fielders = {
-      ...setup.lineups[Teams.VisitingTeam].fielders,
+      ...setup.lineups[Team.enums.VisitingTeam].fielders,
       annotation: null,
     }
     const game = withVisitingFielders(fielders)
@@ -66,7 +66,7 @@ describe("start reads only the declared keys (ruling R6)", () => {
   it("ignores an undeclared lineup that holds a real card", () => {
     const lineups = {
       ...setup.lineups,
-      neutral: setup.lineups[Teams.HomeTeam],
+      neutral: setup.lineups[Team.enums.HomeTeam],
     }
     const game = withLineups(lineups)
     expect(start(effective(game))).toEqual(start(effective(setup)))
@@ -74,7 +74,7 @@ describe("start reads only the declared keys (ruling R6)", () => {
 
   it("ignores an undeclared fielder who is a real player", () => {
     const fielders = {
-      ...setup.lineups[Teams.VisitingTeam].fielders,
+      ...setup.lineups[Team.enums.VisitingTeam].fielders,
       designatedHitter: stranger,
     }
     const game = withVisitingFielders(fielders)
@@ -85,7 +85,7 @@ describe("start reads only the declared keys (ruling R6)", () => {
 
   it("ignores an undeclared fielder who is the card's own hitter", () => {
     const fielders = {
-      ...setup.lineups[Teams.VisitingTeam].fielders,
+      ...setup.lineups[Team.enums.VisitingTeam].fielders,
       designatedHitter: designated,
     }
     const game = withVisitingFielders(fielders)

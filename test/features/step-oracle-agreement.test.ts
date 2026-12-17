@@ -4,9 +4,9 @@
 // runner's stated destination on a live-ball walk.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import { step } from "../../src/features/step.ts"
 import { orders } from "../support/games.ts"
 import {
@@ -25,9 +25,9 @@ import { oracleStep, oracleView, opening, type Plain } from "./step-oracle.ts"
 const plainOf = (seed: Seed): Plain => ({
   ...opening,
   bases: [
-    seed.bases?.[Bases.First],
-    seed.bases?.[Bases.Second],
-    seed.bases?.[Bases.Third],
+    seed.bases?.[Base.enums.First],
+    seed.bases?.[Base.enums.Second],
+    seed.bases?.[Base.enums.Third],
   ],
 })
 
@@ -51,10 +51,10 @@ const bothAfter = (seed: Seed, events: ReadonlyArray<EncodedGameEvent>) => {
   }
 }
 
-const onSecond: Seed = { bases: { [Bases.Second]: "d6" } }
-const onThird: Seed = { bases: { [Bases.Third]: "d7" } }
+const onSecond: Seed = { bases: { [Base.enums.Second]: "d6" } }
+const onThird: Seed = { bases: { [Base.enums.Third]: "d7" } }
 const hitByPitch = (runners: object) =>
-  play(BatterResults.HitByPitch, "d1", { runners })
+  play(BatterResult.enums.HitByPitch, "d1", { runners })
 
 describe("the plain scorer agrees with the step (ruling R3)", () => {
   it.each<readonly [string, Seed, ReadonlyArray<EncodedGameEvent>]>([
@@ -67,8 +67,8 @@ describe("the plain scorer agrees with the step (ruling R3)", () => {
       [
         walk("d1", {
           runners: {
-            [Bases.Second]: reached(Bases.First),
-            [RunnerOrigins.Batter]: out(Bases.Second),
+            [Base.enums.Second]: reached(Base.enums.First),
+            [RunnerOrigin.enums.Batter]: out(Base.enums.Second),
           },
         }),
       ],
@@ -76,12 +76,16 @@ describe("the plain scorer agrees with the step (ruling R3)", () => {
     [
       "a walk, the runner on third back to second",
       onThird,
-      [walk("d1", { runners: { [Bases.Third]: reached(Bases.Second) } })],
+      [
+        walk("d1", {
+          runners: { [Base.enums.Third]: reached(Base.enums.Second) },
+        }),
+      ],
     ],
     [
       "a hit batter, the unforced runner on second to third",
       onSecond,
-      [hitByPitch({ [Bases.Second]: reached(Bases.Third) })],
+      [hitByPitch({ [Base.enums.Second]: reached(Base.enums.Third) })],
     ],
   ])("%s", (_, seed, events) => {
     const { step: stepped, oracle } = bothAfter(seed, events)

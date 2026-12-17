@@ -7,17 +7,13 @@
 import { Array as Arr, Option } from "effect"
 import type { EventRef } from "../domain/effective.ts"
 import {
-  PendingResults,
-  PitchOutcomes,
+  PendingResult,
+  PitchOutcome,
   type KnownCount,
-  type PendingResult,
-  type PitchOutcome,
 } from "../domain/pitch.ts"
 import {
-  BatterResults,
-  RunnerPlayTimings,
-  type BatterResult,
-  type RunnerPlayTiming,
+  BatterResult,
+  RunnerPlayTiming,
 } from "../domain/plays.ts"
 import type { PlateAppearanceState } from "../domain/state.ts"
 import type { BatterPlay } from "../domain/events.ts"
@@ -42,23 +38,23 @@ type BatterPlayEvent = typeof BatterPlay.Type
 
 /** The results that every pending result but `open` admits (8.3). */
 const admitted: Readonly<Record<PendingResult, ReadonlyArray<BatterResult>>> = {
-  [PendingResults.Open]: [],
-  [PendingResults.FourthBall]: [
-    BatterResults.Walk,
-    BatterResults.IntentionalWalk,
+  [PendingResult.enums.Open]: [],
+  [PendingResult.enums.FourthBall]: [
+    BatterResult.enums.Walk,
+    BatterResult.enums.IntentionalWalk,
   ],
-  [PendingResults.ThirdStrike]: [BatterResults.Strikeout],
-  [PendingResults.BallInPlay]: [
-    BatterResults.FieldedOut,
-    BatterResults.Single,
-    BatterResults.Double,
-    BatterResults.Triple,
-    BatterResults.HomeRun,
-    BatterResults.GroundRuleDouble,
-    BatterResults.ReachedOnError,
-    BatterResults.FieldersChoice,
+  [PendingResult.enums.ThirdStrike]: [BatterResult.enums.Strikeout],
+  [PendingResult.enums.BallInPlay]: [
+    BatterResult.enums.FieldedOut,
+    BatterResult.enums.Single,
+    BatterResult.enums.Double,
+    BatterResult.enums.Triple,
+    BatterResult.enums.HomeRun,
+    BatterResult.enums.GroundRuleDouble,
+    BatterResult.enums.ReachedOnError,
+    BatterResult.enums.FieldersChoice,
   ],
-  [PendingResults.PitchHitBatter]: [BatterResults.HitByPitch],
+  [PendingResult.enums.PitchHitBatter]: [BatterResult.enums.HitByPitch],
 }
 
 /** The plate appearance with its first event set, if none was yet. */
@@ -87,7 +83,7 @@ export const afterPitch = (
   outcome: PitchOutcome,
   atPitch: PitchMoment,
 ): PlateAppearanceState => {
-  const pitched = outcome !== PitchOutcomes.NoPitch
+  const pitched = outcome !== PitchOutcome.enums.NoPitch
   return {
     ...noted(plate, ref),
     count: countAfter(plate.count, outcome),
@@ -121,7 +117,7 @@ export const afterObservedCount = (
 ): PlateAppearanceState => ({
   ...noted(plate, ref),
   count: Option.some({ balls: count.balls, strikes: count.strikes }),
-  pending: PendingResults.Open,
+  pending: PendingResult.enums.Open,
   mayRunOnThirdStrike: Option.none(),
 })
 
@@ -142,7 +138,7 @@ export const pitchAfterEnd = (
   plate: PlateAppearanceState,
   ref: EventRef,
 ): Option.Option<Inconsistency> =>
-  plate.pending === PendingResults.Open
+  plate.pending === PendingResult.enums.Open
     ? Option.none()
     : Option.some(
         new PitchAfterPlateAppearanceEnded({
@@ -161,7 +157,7 @@ export const noPitchBefore = (
   ref: EventRef,
   timing: RunnerPlayTiming,
 ): Option.Option<Inconsistency> =>
-  timing === RunnerPlayTimings.OnPitch && !plate.afterPitch
+  timing === RunnerPlayTiming.enums.OnPitch && !plate.afterPitch
     ? Option.some(new NoPitchForRunnerPlay({ event: ref }))
     : Option.none()
 
@@ -190,7 +186,7 @@ export const inconsistentWithPitch = (
   ref: EventRef,
   play: BatterPlayEvent,
 ): Option.Option<Inconsistency> =>
-  plate.pending === PendingResults.Open ||
+  plate.pending === PendingResult.enums.Open ||
   Arr.contains(admitted[plate.pending], play.result)
     ? Option.none()
     : Option.some(
@@ -227,7 +223,7 @@ const shortOf =
   (count: KnownCount): Option.Option<Inconsistency> =>
     needsFourBalls(result) && count.balls < ballsForWalk
       ? Option.some(new WalkWithoutFourBalls({ event: ref, count }))
-      : result === BatterResults.Strikeout &&
+      : result === BatterResult.enums.Strikeout &&
           count.strikes < strikesForStrikeout
         ? Option.some(new StrikeoutWithoutThreeStrikes({ event: ref, count }))
         : Option.none()
@@ -243,4 +239,5 @@ const momentOf = ({
 
 /** Whether a result is a walk that needs four balls (8.3). */
 const needsFourBalls = (result: BatterResult): boolean =>
-  result === BatterResults.Walk || result === BatterResults.IntentionalWalk
+  result === BatterResult.enums.Walk ||
+  result === BatterResult.enums.IntentionalWalk

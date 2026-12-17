@@ -9,8 +9,8 @@
 // (coordinator ruling R8, F1), and (p) a mark. The earlier pairs are in
 // ./step-order.test.ts.
 import { describe, it } from "@effect/vitest"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { BatterResults, PlayMarks } from "../../src/domain/plays.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { BatterResult, PlayMark } from "../../src/domain/plays.ts"
 import {
   BalkAlongsideBatterPlay,
   BatterMayNotRun,
@@ -35,13 +35,13 @@ import {
   strikeout,
 } from "../support/plays.ts"
 
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 const removed = { forceRemovedAtOut: true } as const
 
 /** A foul-fly error with the batter stated on first. */
 const foulFlyError = (batter: string, more: object = {}) =>
-  play(BatterResults.FoulFlyError, batter, {
+  play(BatterResult.enums.FoulFlyError, batter, {
     runners: { [B]: reached(First) },
     ...more,
   })
@@ -110,7 +110,7 @@ const pairs: ReadonlyArray<Case> = [
     name: "(n) a missing order before (o) a repeated one",
     seed: { bases: { [First]: "d5", [Third]: "d7" } },
     events: [
-      play(BatterResults.FieldedOut, "d1", {
+      play(BatterResult.enums.FieldedOut, "d1", {
         runners: {
           [First]: out(Second, { order: 1 }),
           [Third]: home(1),
@@ -123,8 +123,8 @@ const pairs: ReadonlyArray<Case> = [
     name: "(o) an order above the count before (p) a double play mark",
     seed: {},
     events: [
-      play(BatterResults.FieldedOut, "d1", {
-        marks: [PlayMarks.DoublePlay],
+      play(BatterResult.enums.FieldedOut, "d1", {
+        marks: [PlayMark.enums.DoublePlay],
         runners: { [B]: out(First, { order: 2 }) },
       }),
     ],
@@ -134,7 +134,7 @@ const pairs: ReadonlyArray<Case> = [
     name: "(o) an order above the count before a crossing out of order",
     seed: { bases: { [Second]: "d6", [Third]: "d7" } },
     events: [
-      play(BatterResults.Single, "d1", {
+      play(BatterResult.enums.Single, "d1", {
         runners: { [Second]: home(1), [Third]: home(3) },
       }),
     ],
@@ -144,8 +144,8 @@ const pairs: ReadonlyArray<Case> = [
     name: "a crossing out of order before (p) a double play mark",
     seed: { bases: { [Second]: "d6", [Third]: "d7" } },
     events: [
-      play(BatterResults.FieldedOut, "d1", {
-        marks: [PlayMarks.DoublePlay],
+      play(BatterResult.enums.FieldedOut, "d1", {
+        marks: [PlayMark.enums.DoublePlay],
         runners: {
           [B]: out(First, { order: 2 }),
           [Second]: home(1),

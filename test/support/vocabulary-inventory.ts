@@ -1,50 +1,54 @@
 // The inventory of closed vocabularies that claim V1 checks
 // (test/domain/vocabularies.test.ts; design section 14; coordinator
-// ruling F1): each vocabulary object, the module that defines it, and
-// whether it spreads the values of `Bases`.
-import { Record as Rec } from "effect"
+// ruling F1): each vocabulary schema, the module that defines it, and
+// whether it spreads the values of `Base`.
+import { Record as Rec, type Schema } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  PlateBases,
-  RunnerOrigins,
+  Base,
+  DestinationKind,
+  PlateBase,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
-import { GameEventKinds } from "../../src/domain/events.ts"
+import { GameEventKind } from "../../src/domain/events.ts"
 import {
-  CallReasons,
-  Halves,
-  IllegalLineupReasons,
-  RulesProfiles,
-  Teams,
+  CallReason,
+  Half,
+  IllegalLineupReason,
+  RulesProfile,
+  Team,
 } from "../../src/domain/game.ts"
 import {
-  EntryKinds,
-  ReferenceRoles,
-  RetractionCauses,
+  EntryKind,
+  ReferenceRole,
+  RetractionCause,
 } from "../../src/domain/ledger.ts"
 import {
-  CountEffects,
-  PendingResults,
-  PitchOutcomes,
+  CountEffect,
+  PendingResult,
+  PitchOutcome,
 } from "../../src/domain/pitch.ts"
 import {
-  BattedBallTypes,
-  BatterResults,
-  PlayMarks,
-  RbiMarks,
-  RunMarks,
-  RunnerPlayKinds,
-  RunnerPlayTimings,
-  ThirdOutKinds,
+  BattedBallType,
+  BatterResult,
+  PlayMark,
+  RbiMark,
+  RunMark,
+  RunnerPlayKind,
+  RunnerPlayTiming,
+  ThirdOutKind,
 } from "../../src/domain/plays.ts"
 import {
-  FieldingPositions,
-  SubstitutionRoles,
+  FieldingPosition,
+  SubstitutionRoleTag,
 } from "../../src/domain/positions.ts"
 
-/** A vocabulary object, its module, and the values it takes from `Bases`. */
+type EnumSchema = Schema.Top & {
+  readonly enums: Readonly<Record<string, string>>
+}
+
+/** A vocabulary schema, its module, and whether it takes values from Base. */
 export interface Vocabulary {
-  readonly values: Readonly<Record<string, string>>
+  readonly schema: EnumSchema
   readonly module: string
   readonly spread: boolean
 }
@@ -59,53 +63,52 @@ const plays = "src/domain/plays.ts"
 
 /** A vocabulary that owns all its values. */
 const own = (
-  values: Readonly<Record<string, string>>,
+  schema: EnumSchema,
   module: string,
-): Vocabulary => ({ values, module, spread: false })
+): Vocabulary => ({ schema, module, spread: false })
 
-/** A vocabulary that spreads the values of `Bases` into its own. */
+/** A vocabulary that spreads the values of `Base` into its own. */
 const spreading = (
-  values: Readonly<Record<string, string>>,
+  schema: EnumSchema,
   module: string,
-): Vocabulary => ({ values, module, spread: true })
+): Vocabulary => ({ schema, module, spread: true })
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
-  EntryKinds: own(EntryKinds, ledger),
-  RetractionCauses: own(RetractionCauses, ledger),
-  ReferenceRoles: own(ReferenceRoles, ledger),
-  GameEventKinds: own(GameEventKinds, events),
-  Teams: own(Teams, game),
-  Halves: own(Halves, game),
-  RulesProfiles: own(RulesProfiles, game),
-  CallReasons: own(CallReasons, game),
-  IllegalLineupReasons: own(IllegalLineupReasons, game),
-  Bases: own(Bases, bases),
-  PlateBases: spreading(PlateBases, bases),
-  RunnerOrigins: spreading(RunnerOrigins, bases),
-  DestinationKinds: own(DestinationKinds, bases),
-  FieldingPositions: own(FieldingPositions, positions),
-  SubstitutionRoles: own(SubstitutionRoles, positions),
-  PitchOutcomes: own(PitchOutcomes, pitch),
-  CountEffects: own(CountEffects, pitch),
-  PendingResults: own(PendingResults, pitch),
-  RunnerPlayKinds: own(RunnerPlayKinds, plays),
-  RunnerPlayTimings: own(RunnerPlayTimings, plays),
-  BatterResults: own(BatterResults, plays),
-  BattedBallTypes: own(BattedBallTypes, plays),
-  PlayMarks: own(PlayMarks, plays),
-  ThirdOutKinds: own(ThirdOutKinds, plays),
-  RunMarks: own(RunMarks, plays),
-  RbiMarks: own(RbiMarks, plays),
+  EntryKind: own(EntryKind, ledger),
+  RetractionCause: own(RetractionCause, ledger),
+  ReferenceRole: own(ReferenceRole, ledger),
+  GameEventKind: own(GameEventKind, events),
+  Team: own(Team, game),
+  Half: own(Half, game),
+  RulesProfile: own(RulesProfile, game),
+  CallReason: own(CallReason, game),
+  IllegalLineupReason: own(IllegalLineupReason, game),
+  Base: own(Base, bases),
+  PlateBase: spreading(PlateBase, bases),
+  RunnerOrigin: spreading(RunnerOrigin, bases),
+  DestinationKind: own(DestinationKind, bases),
+  FieldingPosition: own(FieldingPosition, positions),
+  SubstitutionRoleTag: own(SubstitutionRoleTag, positions),
+  PitchOutcome: own(PitchOutcome, pitch),
+  CountEffect: own(CountEffect, pitch),
+  PendingResult: own(PendingResult, pitch),
+  RunnerPlayKind: own(RunnerPlayKind, plays),
+  RunnerPlayTiming: own(RunnerPlayTiming, plays),
+  BatterResult: own(BatterResult, plays),
+  BattedBallType: own(BattedBallType, plays),
+  PlayMark: own(PlayMark, plays),
+  ThirdOutKind: own(ThirdOutKind, plays),
+  RunMark: own(RunMark, plays),
+  RbiMark: own(RbiMark, plays),
 }
 
-/** The strings a vocabulary owns: all its values but those from `Bases`. */
+/** The strings a vocabulary owns: all its values but those from `Base`. */
 export const ownedBy = ({
-  values,
+  schema,
   spread,
 }: Vocabulary): ReadonlyArray<string> => {
-  const baseValues: ReadonlyArray<string> = Rec.values(Bases)
-  return spread
-    ? Rec.values(values).filter((value) => !baseValues.includes(value))
-    : Rec.values(values)
+  const baseValues: ReadonlyArray<string> = Rec.values(Base.enums)
+  const values = Rec.values(schema.enums)
+  return spread ? values.filter((value) => !baseValues.includes(value)) : values
 }

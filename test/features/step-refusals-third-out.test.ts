@@ -4,9 +4,9 @@
 // through `step`, then PlayOrderInvalid on a repeat and on a gap, then
 // the rest.
 import { describe, it } from "@effect/vitest"
-import { Bases, PlateBases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
-import { BatterResults, PlayMarks } from "../../src/domain/plays.ts"
+import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
+import { BatterResult, PlayMark } from "../../src/domain/plays.ts"
 import {
   BalkAlongsideBatterPlay,
   BatterStillAtBat,
@@ -31,9 +31,9 @@ import {
 import { expectAttempt } from "../support/step-rows.ts"
 import * as s9 from "../support/worked/section-13-9.ts"
 
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
-const inPlay = thrown(PitchOutcomes.InPlay)
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
+const inPlay = thrown(PitchOutcome.enums.InPlay)
 const removed = { forceRemovedAtOut: true } as const
 
 describe("claim R6: PlayOrderMissing on P0, M1 and M2 without order", () => {
@@ -59,8 +59,8 @@ describe("claim R6: ForceRemovedInvalid through the step", () => {
     expectRefusal({
       seed: { outs: 1, bases: { [First]: "d5", [Third]: "d7" } },
       events: [
-        play(BatterResults.FieldedOut, "d1", {
-          runners: { [Third]: out(PlateBases.HomePlate, removed) },
+        play(BatterResult.enums.FieldedOut, "d1", {
+          runners: { [Third]: out(PlateBase.enums.HomePlate, removed) },
         }),
       ],
       refusal: (event) => new ForceRemovedInvalid({ event, origin: Third }),
@@ -71,7 +71,7 @@ describe("claim R6: ForceRemovedInvalid through the step", () => {
     expectRefusal({
       seed: {},
       events: [
-        play(BatterResults.Double, "d1", {
+        play(BatterResult.enums.Double, "d1", {
           runners: { [B]: out(Second, removed) },
         }),
       ],
@@ -101,7 +101,7 @@ describe("claim R6: ForceRemovedInvalid through the step", () => {
 
 /** P's single on prefix Y with the orders given. */
 const tagPlay = (crossing: number, tag: number) =>
-  play(BatterResults.Single, "d5", {
+  play(BatterResult.enums.Single, "d5", {
     runners: {
       [Third]: home(crossing),
       [First]: out(Third, { order: tag }),
@@ -126,7 +126,7 @@ describe("the other refusals T05 adds", () => {
   it("BalkAlongsideBatterPlay (task ruling 7)", () => {
     expectRefusal({
       seed: { bases: { [First]: "d5" } },
-      events: [ball, ball, ball, ball, play(BatterResults.Walk, "d1", {
+      events: [ball, ball, ball, ball, play(BatterResult.enums.Walk, "d1", {
         alongside: [balk],
       })],
       refusal: (event) => new BalkAlongsideBatterPlay({ event }),
@@ -137,7 +137,7 @@ describe("the other refusals T05 adds", () => {
     expectRefusal({
       seed: {},
       events: [
-        play(BatterResults.FoulFlyError, "d1", {
+        play(BatterResult.enums.FoulFlyError, "d1", {
           runners: { [B]: reached(First) },
         }),
       ],
@@ -149,46 +149,54 @@ describe("the other refusals T05 adds", () => {
     expectRefusal({
       seed: {},
       events: [
-        play(BatterResults.FieldedOut, "d1", {
-          marks: [PlayMarks.DoublePlay],
+        play(BatterResult.enums.FieldedOut, "d1", {
+          marks: [PlayMark.enums.DoublePlay],
         }),
       ],
       refusal: (event) =>
         new MarkInconsistentWithOuts({
           event,
-          mark: PlayMarks.DoublePlay,
+          mark: PlayMark.enums.DoublePlay,
           outs: 1,
         }),
     })
   })
 
-  it("MarkInconsistentWithOuts: of two bad marks, the first in order", () => {
-    expectRefusal({
-      seed: {},
-      events: [
-        play(BatterResults.FieldedOut, "d1", {
-          marks: [PlayMarks.ForceOut, PlayMarks.TriplePlay],
-        }),
-      ],
-      refusal: (event) =>
-        new MarkInconsistentWithOuts({
-          event,
-          mark: PlayMarks.ForceOut,
-          outs: 1,
-        }),
-    })
-  })
+  it.each([
+    [PlayMark.enums.ForceOut, PlayMark.enums.TriplePlay],
+    [PlayMark.enums.DoublePlay, PlayMark.enums.ForceOut],
+  ])(
+    "MarkInconsistentWithOuts: first in written order for %s and %s",
+    (first, second) => {
+      expectRefusal({
+        seed: {},
+        events: [
+          play(BatterResult.enums.FieldedOut, "d1", {
+            marks: [first, second],
+          }),
+        ],
+        refusal: (event) =>
+          new MarkInconsistentWithOuts({
+            event,
+            mark: PlayMark.enums.ForceOut,
+            outs: 1,
+          }),
+      })
+    },
+  )
 
   it("MarkInconsistentWithOuts: a force mark with no force", () => {
     expectRefusal({
       seed: {},
       events: [
-        play(BatterResults.FieldedOut, "d1", { marks: [PlayMarks.ForceOut] }),
+        play(BatterResult.enums.FieldedOut, "d1", {
+          marks: [PlayMark.enums.ForceOut],
+        }),
       ],
       refusal: (event) =>
         new MarkInconsistentWithOuts({
           event,
-          mark: PlayMarks.ForceOut,
+          mark: PlayMark.enums.ForceOut,
           outs: 1,
         }),
     })

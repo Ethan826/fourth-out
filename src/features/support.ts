@@ -5,8 +5,8 @@
  */
 import { Predicate } from "effect"
 import type { EventRef } from "../domain/effective.ts"
-import { Halves } from "../domain/game.ts"
-import { RunnerPlayKinds } from "../domain/plays.ts"
+import { Half } from "../domain/game.ts"
+import { RunnerPlayKind } from "../domain/plays.ts"
 import type { RunnerPlayPart } from "../domain/runner-parts.ts"
 import type { GameState } from "../domain/state.ts"
 import { NotYetSupported, type LaterTranche } from "./inconsistencies.ts"
@@ -25,8 +25,8 @@ export const notYet = (ref: EventRef, tranche: LaterTranche) =>
  */
 export const beyondSupport = (state: GameState): boolean =>
   state.inning > lastInningScored ||
-  (state.inning === lastInningScored && state.half === Halves.Bottom)
+  (state.inning === lastInningScored && state.half === Half.enums.Bottom)
 
 /** Whether a runner-play part is a balk (design section 7.4). */
 export const isBalk = (part: RunnerPlayPart): boolean =>
-  Predicate.isTagged(part, RunnerPlayKinds.Balk)
+  Predicate.isTagged(part, RunnerPlayKind.enums.Balk)

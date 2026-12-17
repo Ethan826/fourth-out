@@ -11,11 +11,11 @@
 // balance and the batting order.
 import { describe, expect, it } from "@effect/vitest"
 import { Match, Option, Predicate, Result } from "effect"
-import { Bases, DestinationKinds } from "../../src/domain/bases.ts"
-import { GameEventKinds } from "../../src/domain/events.ts"
+import { Base, DestinationKind } from "../../src/domain/bases.ts"
+import { GameEventKind } from "../../src/domain/events.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
-import { PendingResults, PitchOutcomes } from "../../src/domain/pitch.ts"
-import { BatterResults, ThirdOutKinds } from "../../src/domain/plays.ts"
+import { PendingResult, PitchOutcome } from "../../src/domain/pitch.ts"
+import { BatterResult, ThirdOutKind } from "../../src/domain/plays.ts"
 import {
   BatterMayNotRun,
   type Inconsistency,
@@ -67,17 +67,17 @@ interface SincePlay {
 }
 
 /** The pending result of a recorded third strike. */
-const thirdStrike = PendingResults.ThirdStrike
+const thirdStrike = PendingResult.enums.ThirdStrike
 
 /** Pitches put in play. */
 const inPlay: ReadonlyArray<string> = [
-  PitchOutcomes.InPlay,
-  PitchOutcomes.InPlayOnPitchout,
+  PitchOutcome.enums.InPlay,
+  PitchOutcome.enums.InPlayOnPitchout,
 ]
 
 /** Whether a row's bases differ before and after it. */
 const moved = (row: Stepped, after: GameState) =>
-  Object.values(Bases).some(
+  Object.values(Base.enums).some(
     (base) =>
       Option.getOrUndefined(row.before.bases[base])?.player !==
       Option.getOrUndefined(after.bases[base])?.player,
@@ -92,17 +92,17 @@ const tallySince = (row: Stepped, since: SincePlay, seen: Seen) => {
   if (!Result.isSuccess(row.result)) return
   const after = row.result.success.after
   Match.value(event).pipe(
-    Match.tag(GameEventKinds.Pitch, ({ outcome }) => {
+    Match.tag(GameEventKind.enums.Pitch, ({ outcome }) => {
       since.lastPitch = outcome
       since.movedAfterInPlay = false
     }),
-    Match.tag(GameEventKinds.RunnerPlay, () => {
+    Match.tag(GameEventKind.enums.RunnerPlay, () => {
       const batted = inPlay.includes(since.lastPitch)
       if (batted && moved(row, after)) since.movedAfterInPlay = true
     }),
-    Match.tag(GameEventKinds.BatterPlay, ({ result }) => {
+    Match.tag(GameEventKind.enums.BatterPlay, ({ result }) => {
       const split = since.movedAfterInPlay
-      if (result === BatterResults.GroundRuleDouble && split) {
+      if (result === BatterResult.enums.GroundRuleDouble && split) {
         seen.groundRuleAfterMove += 1
       }
       since.lastPitch = ""
@@ -114,16 +114,16 @@ const tallySince = (row: Stepped, since: SincePlay, seen: Seen) => {
 
 /** Whether a stated outcome is an out at first with no removed force. */
 const outAtFirstUntouched = (outcome: RunnerOutcome) =>
-  Predicate.isTagged(outcome, DestinationKinds.Out) &&
-  outcome.at === Bases.First &&
+  Predicate.isTagged(outcome, DestinationKind.enums.Out) &&
+  outcome.at === Base.enums.First &&
   Option.isNone(outcome.forceRemovedAtOut)
 
 /** Whether a row is a strikeout whose stated batter became a runner. */
 const statesStrikeoutRunner = (row: Stepped) => {
   const event = row.event.event
   return (
-    Predicate.isTagged(event, GameEventKinds.BatterPlay) &&
-    event.result === BatterResults.Strikeout &&
+    Predicate.isTagged(event, GameEventKind.enums.BatterPlay) &&
+    event.result === BatterResult.enums.Strikeout &&
     Option.exists(event.runners.batter, (each) => !outAtFirstUntouched(each))
   )
 }
@@ -145,7 +145,7 @@ const tallyStrikeout = (row: Stepped, since: SincePlay, seen: Seen) => {
     expect(row.result.failure).toEqual(refusal)
     seen.mayNotRun += 1
     const struck = row.before.plateAppearance.pending === thirdStrike
-    if (struck && since.lastPitch === PitchOutcomes.AutomaticStrike) {
+    if (struck && since.lastPitch === PitchOutcome.enums.AutomaticStrike) {
       seen.mayNotRunAutomatic += 1
     }
   }
@@ -153,7 +153,7 @@ const tallyStrikeout = (row: Stepped, since: SincePlay, seen: Seen) => {
 
 /** Whether a play is a batter play that completes an appearance. */
 const completes = (row: Stepped) =>
-  Predicate.isTagged(row.event.event, GameEventKinds.BatterPlay) &&
+  Predicate.isTagged(row.event.event, GameEventKind.enums.BatterPlay) &&
   !isFoulFlyError(row)
 
 /** A batter left at the plate when his team's half ended. */
@@ -230,7 +230,7 @@ describe("the generated games reach the cases T05 adds", () => {
     }
     for (const script of sweep) tallyGame(playScript(script), seen)
     expect([...seen.kinds].sort()).toEqual(
-      Object.values(ThirdOutKinds).sort(),
+      Object.values(ThirdOutKind.enums).sort(),
     )
     expect(seen.open).toBeGreaterThan(0)
     expect(seen.uncounted).toBeGreaterThan(0)

@@ -1,9 +1,9 @@
 /**
  * Everything a scorer can record: the game's events (design sections 7.1
- * to 7.5, 7.8 and 7.9), as one union tagged by `GameEventKinds`, with its
+ * to 7.5, 7.8 and 7.9), as one union tagged by `GameEventKind`, with its
  * strict decoder and encoder (coordinator ruling F5).
  */
-import { Option, Record as Rec, Result, Schema } from "effect"
+import { Option, Result, Schema } from "effect"
 import { Base } from "./bases.ts"
 import { BattingSlot, CallReason, Team } from "./game.ts"
 import {
@@ -17,7 +17,7 @@ import { PitcherRole, SubstitutionRole } from "./positions.ts"
 import { strictParsing } from "./strict.ts"
 
 /** The kinds of game event, design sections 7.1 and 9. */
-export const GameEventKinds = {
+export const GameEventKind = Schema.Enum({
   Pitch: "pitch",
   PickoffThrow: "pickoffThrow",
   RunnerPlay: "runnerPlay",
@@ -28,29 +28,29 @@ export const GameEventKinds = {
   GameCalled: "gameCalled",
   Comment: "comment",
   BattingOrderAdjustment: "battingOrderAdjustment",
-} as const
+})
 
-/** The schema of an event kind, from {@link GameEventKinds}. */
-export const GameEventKind = Schema.Literals(Rec.values(GameEventKinds))
+/** The tag of a recorded game event. */
+export type GameEventKind = typeof GameEventKind.Type
 
 /** One pitch (design section 7.2). */
-export const Pitch = Schema.TaggedStruct(GameEventKinds.Pitch, pitchFields)
+export const Pitch = Schema.TaggedStruct(GameEventKind.enums.Pitch, pitchFields)
 
 /** A throw to a base with no play recorded on it (design section 7.3). */
 export const PickoffThrow = Schema.TaggedStruct(
-  GameEventKinds.PickoffThrow,
+  GameEventKind.enums.PickoffThrow,
   pickoffThrowFields,
 )
 
 /** A play that does not involve the batter (design section 7.4). */
 export const RunnerPlay = Schema.TaggedStruct(
-  GameEventKinds.RunnerPlay,
+  GameEventKind.enums.RunnerPlay,
   runnerPlayFields,
 )
 
 /** The batter's result, the normalized play record (section 7.5). */
 export const BatterPlay = Schema.TaggedStruct(
-  GameEventKinds.BatterPlay,
+  GameEventKind.enums.BatterPlay,
   batterPlayFields,
 )
 
@@ -79,12 +79,15 @@ const missingSlot = { path: ["slot"], issue: "a batting slot is required" }
  * results always encode. A spread copy of a substitution keeps the brand, so
  * the type cannot refuse a copy that drops its slot; the encoder does.
  */
-export const Substitution = Schema.TaggedStruct(GameEventKinds.Substitution, {
-  team: Team,
-  player: Player,
-  slot: Schema.OptionFromOptionalKey(BattingSlot),
-  role: SubstitutionRole,
-})
+export const Substitution = Schema.TaggedStruct(
+  GameEventKind.enums.Substitution,
+  {
+    team: Team,
+    player: Player,
+    slot: Schema.OptionFromOptionalKey(BattingSlot),
+    role: SubstitutionRole,
+  },
+)
   .check(
     Schema.makeFilter((substitution) =>
       slotStatedOrNotNeeded(substitution) ? undefined : missingSlot,
@@ -94,28 +97,28 @@ export const Substitution = Schema.TaggedStruct(GameEventKinds.Substitution, {
 
 /** A count the scorer saw without its pitches (design section 7.9). */
 export const ObservedCount = Schema.TaggedStruct(
-  GameEventKinds.ObservedCount,
+  GameEventKind.enums.ObservedCount,
   observedCountFields,
 )
 
 /**
  * The pitcher charged with the runner on `base`, Retrosheet `presadj`
  * (design section 7.9). The design's `pitcher` is named
- * `responsiblePitcher`, since `pitcher` is a value of `FieldingPositions`
+ * `responsiblePitcher`, since `pitcher` is a value of `FieldingPosition`
  * (one string, one meaning, design section 9).
  */
 export const ResponsibilityOverride = Schema.TaggedStruct(
-  GameEventKinds.ResponsibilityOverride,
+  GameEventKind.enums.ResponsibilityOverride,
   { base: Base, responsiblePitcher: PlayerId },
 )
 
 /** The game ends early, with its reason (design section 7.9). */
-export const GameCalled = Schema.TaggedStruct(GameEventKinds.GameCalled, {
+export const GameCalled = Schema.TaggedStruct(GameEventKind.enums.GameCalled, {
   reason: CallReason,
 })
 
 /** Free text at a place in the game, any text, empty or many lines (7.9). */
-export const Comment = Schema.TaggedStruct(GameEventKinds.Comment, {
+export const Comment = Schema.TaggedStruct(GameEventKind.enums.Comment, {
   text: Schema.String,
 })
 
@@ -124,7 +127,7 @@ export const Comment = Schema.TaggedStruct(GameEventKinds.Comment, {
  * (design section 7.1; coordinator ruling F3).
  */
 export const BattingOrderAdjustment = Schema.TaggedStruct(
-  GameEventKinds.BattingOrderAdjustment,
+  GameEventKind.enums.BattingOrderAdjustment,
   {},
 )
 

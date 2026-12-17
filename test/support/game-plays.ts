@@ -7,17 +7,14 @@
 // never asks `step`. Some plays state an outcome for every runner, as
 // ./game-coherent.ts builds them.
 import {
-  Bases,
-  PlateBases,
-  RunnerOrigins,
-  type Base,
+  Base,
+  PlateBase,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
 import {
-  BatterResults,
-  PlayMarks,
-  type BatterResult,
-  type PlayMark,
+  BatterResult,
+  PlayMark,
 } from "../../src/domain/plays.ts"
 import {
   batterUp,
@@ -50,8 +47,8 @@ import { baltimoreOrder, detroitOrder } from "./worked/setup.ts"
 /** The batting orders of the shared setup, visitors first. */
 export const orders: Orders = [detroitOrder, baltimoreOrder]
 
-const R = BatterResults
-const B = RunnerOrigins.Batter
+const R = BatterResult.enums
+const B = RunnerOrigin.enums.Batter
 
 /** Batter results: every one, weighted toward strikeouts and outs. */
 const results: ReadonlyArray<BatterResult> = [
@@ -80,10 +77,14 @@ const results: ReadonlyArray<BatterResult> = [
   R.FoulFlyError,
 ]
 
-const baseList: ReadonlyArray<Base> = [Bases.First, Bases.Second, Bases.Third]
+const baseList: ReadonlyArray<Base> = [
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
+]
 
 /** Every mark. */
-const markList: ReadonlyArray<PlayMark> = Object.values(PlayMarks)
+const markList: ReadonlyArray<PlayMark> = Object.values(PlayMark.enums)
 
 /**
  * A stated outcome for a runner on `base`: a stay, an advance, a base
@@ -94,7 +95,7 @@ const outcomeFor = (choose: Choose, base: Base): EncodedOutcome => {
   const options: ReadonlyArray<EncodedOutcome> = [
     ...baseList.map(reached),
     home(),
-    out(baseList[index + 1] ?? PlateBases.HomePlate),
+    out(baseList[index + 1] ?? PlateBase.enums.HomePlate),
     out(base),
   ]
   const outcome = oneOf(choose, options, reached(base))
@@ -103,11 +104,11 @@ const outcomeFor = (choose: Choose, base: Base): EncodedOutcome => {
 
 /** The base a steal from `base` is toward. */
 const towardFrom = (base: Base) =>
-  base === Bases.First
-    ? Bases.Second
-    : base === Bases.Second
-      ? Bases.Third
-      : PlateBases.HomePlate
+  base === Base.enums.First
+    ? Base.enums.Second
+    : base === Base.enums.Second
+      ? Base.enums.Third
+      : PlateBase.enums.HomePlate
 
 /** A part, most often about a runner on base. */
 export const partFor = (
@@ -117,7 +118,7 @@ export const partFor = (
   const base = oneOf(
     choose,
     occupied.length > 0 ? occupied : baseList,
-    Bases.First,
+    Base.enums.First,
   )
   const toward = towardFrom(base)
   const parts: ReadonlyArray<EncodedPart> = [
@@ -151,8 +152,8 @@ const statedFor = (
 /** No mark, one, or now and then two. */
 const marksFor = (choose: Choose): Array<PlayMark> => {
   if (choose(4) !== 0) return []
-  const first = oneOf(choose, markList, PlayMarks.Throw)
-  const second = oneOf(choose, markList, PlayMarks.Throw)
+  const first = oneOf(choose, markList, PlayMark.enums.Throw)
+  const second = oneOf(choose, markList, PlayMark.enums.Throw)
   return choose(3) === 0 && second !== first ? [first, second] : [first]
 }
 
@@ -180,8 +181,8 @@ export const runnerPlayFor = (
  */
 const strikeoutRunner = (choose: Choose): EncodedOutcome =>
   choose(2) === 0
-    ? reached(Bases.First)
-    : out(Bases.First, { forceRemovedAtOut: true })
+    ? reached(Base.enums.First)
+    : out(Base.enums.First, { forceRemovedAtOut: true })
 
 /**
  * A strikeout by the batter at the plate, with the batter stated as a

@@ -3,8 +3,8 @@
 // designated hitter. Baltimore's order follows the note's box 4; the
 // rest is illustrative, as section 13 says, and so are the identifiers.
 import type { EncodedGameSetup } from "../../../src/domain/game.ts"
-import { RulesProfiles, Teams } from "../../../src/domain/game.ts"
-import { FieldingPositions } from "../../../src/domain/positions.ts"
+import { RulesProfile, Team } from "../../../src/domain/game.ts"
+import { FieldingPosition } from "../../../src/domain/positions.ts"
 import { setupEntry } from "../encoded.ts"
 
 /** A player as encoded. */
@@ -34,15 +34,15 @@ const detroit = {
     player("d9", "Bill Fahey"),
   ],
   fielders: {
-    [FieldingPositions.Pitcher]: player("morrj001", "Jack Morris"),
-    [FieldingPositions.Catcher]: player("d9", "Bill Fahey"),
-    [FieldingPositions.FirstBase]: player("d4", "D4"),
-    [FieldingPositions.SecondBase]: player("d2", "D2"),
-    [FieldingPositions.ThirdBase]: player("d6", "D6"),
-    [FieldingPositions.Shortstop]: player("d3", "D3"),
-    [FieldingPositions.LeftField]: player("d5", "D5"),
-    [FieldingPositions.CenterField]: player("d1", "D1"),
-    [FieldingPositions.RightField]: player("d8", "D8"),
+    [FieldingPosition.enums.Pitcher]: player("morrj001", "Jack Morris"),
+    [FieldingPosition.enums.Catcher]: player("d9", "Bill Fahey"),
+    [FieldingPosition.enums.FirstBase]: player("d4", "D4"),
+    [FieldingPosition.enums.SecondBase]: player("d2", "D2"),
+    [FieldingPosition.enums.ThirdBase]: player("d6", "D6"),
+    [FieldingPosition.enums.Shortstop]: player("d3", "D3"),
+    [FieldingPosition.enums.LeftField]: player("d5", "D5"),
+    [FieldingPosition.enums.CenterField]: player("d1", "D1"),
+    [FieldingPosition.enums.RightField]: player("d8", "D8"),
   },
   designatedHitterSlot: 7,
 } as const
@@ -61,27 +61,30 @@ const baltimore = {
     player("b9", "B9"),
   ],
   fielders: {
-    [FieldingPositions.Pitcher]: player("bp", "BP"),
-    [FieldingPositions.Catcher]: player("b7", "Joe Nolan"),
-    [FieldingPositions.FirstBase]: player("murre001", "Eddie Murray"),
-    [FieldingPositions.SecondBase]: player("b8", "Lenn Sakata"),
-    [FieldingPositions.ThirdBase]: player("b6", "Terry Crowley"),
-    [FieldingPositions.Shortstop]: player("ripkc001", "Cal Ripken"),
-    [FieldingPositions.LeftField]: player("b3", "John Lowenstein"),
-    [FieldingPositions.CenterField]: player("bumba001", "Al Bumbry"),
-    [FieldingPositions.RightField]: player("b2", "Jim Dwyer"),
+    [FieldingPosition.enums.Pitcher]: player("bp", "BP"),
+    [FieldingPosition.enums.Catcher]: player("b7", "Joe Nolan"),
+    [FieldingPosition.enums.FirstBase]: player("murre001", "Eddie Murray"),
+    [FieldingPosition.enums.SecondBase]: player("b8", "Lenn Sakata"),
+    [FieldingPosition.enums.ThirdBase]: player("b6", "Terry Crowley"),
+    [FieldingPosition.enums.Shortstop]: player("ripkc001", "Cal Ripken"),
+    [FieldingPosition.enums.LeftField]: player("b3", "John Lowenstein"),
+    [FieldingPosition.enums.CenterField]: player("bumba001", "Al Bumbry"),
+    [FieldingPosition.enums.RightField]: player("b2", "Jim Dwyer"),
   },
   designatedHitterSlot: 9,
 } as const
 
 /** The setup of section 13, encoded. */
 export const boxFourSetup: EncodedGameSetup = {
-  rulesProfile: RulesProfiles.MlbRegularSeason,
+  rulesProfile: RulesProfile.enums.MlbRegularSeason,
   teams: {
-    [Teams.VisitingTeam]: { id: "DET", name: "Detroit Tigers" },
-    [Teams.HomeTeam]: { id: "BAL", name: "Baltimore Orioles" },
+    [Team.enums.VisitingTeam]: { id: "DET", name: "Detroit Tigers" },
+    [Team.enums.HomeTeam]: { id: "BAL", name: "Baltimore Orioles" },
   },
-  lineups: { [Teams.VisitingTeam]: detroit, [Teams.HomeTeam]: baltimore },
+  lineups: {
+    [Team.enums.VisitingTeam]: detroit,
+    [Team.enums.HomeTeam]: baltimore,
+  },
 }
 
 /** The setup entry `1@A`. */

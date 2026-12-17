@@ -8,8 +8,8 @@
 import { describe, expect, it } from "@effect/vitest"
 import {
   DeviceId,
-  EntryKinds,
-  RetractionCauses,
+  EntryKind,
+  RetractionCause,
   type Act,
   type EntryId,
 } from "../../src/domain/ledger.ts"
@@ -180,15 +180,31 @@ describe("a checked ledger and what its reads return", () => {
     const parentsOfSecond: Array<EntryId> = [ref("1@A")]
     const eventsOfSecond: [string, ...Array<string>] = ["a ball", "passed ball"]
     const actOfSecond: {
-      _tag: typeof EntryKinds.Record
+      _tag: typeof EntryKind.enums.Record
       anchor: EntryId
       events: [string, ...Array<string>]
-    } = { _tag: EntryKinds.Record, anchor: ref("1@A"), events: eventsOfSecond }
-    const second = { id: ref("2@A"), parents: parentsOfSecond, act: actOfSecond }
-    const third: { id: EntryId; parents: Array<EntryId>; act: Act<string, string> } = {
+    } = {
+      _tag: EntryKind.enums.Record,
+      anchor: ref("1@A"),
+      events: eventsOfSecond,
+    }
+    const second = {
+      id: ref("2@A"),
+      parents: parentsOfSecond,
+      act: actOfSecond,
+    }
+    const third: {
+      id: EntryId
+      parents: Array<EntryId>
+      act: Act<string, string>
+    } = {
       id: ref("3@A"),
       parents: [ref("2@A")],
-      act: { _tag: EntryKinds.Record, anchor: ref("2@A"), events: ["strike"] },
+      act: {
+        _tag: EntryKind.enums.Record,
+        anchor: ref("2@A"),
+        events: ["strike"],
+      },
     }
     const checked = checkedOf([setup("1@A"), second, third])
     const readsOfChecked = () =>
@@ -206,9 +222,9 @@ describe("a checked ledger and what its reads return", () => {
     second.parents = []
     third.parents.length = 0
     third.act = {
-      _tag: EntryKinds.Retract,
+      _tag: EntryKind.enums.Retract,
       target: ref("2@A"),
-      cause: RetractionCauses.Scorer,
+      cause: RetractionCause.enums.Scorer,
     }
     expect(readsOfChecked()).toEqual(before)
     expect(effectiveGame(checked).events).toHaveLength(3)

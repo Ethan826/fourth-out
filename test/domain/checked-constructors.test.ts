@@ -16,10 +16,10 @@ import {
 } from "../../src/domain/events.ts"
 import { BattingSlot } from "../../src/domain/game.ts"
 import { BattedBall, Location } from "../../src/domain/play-records.ts"
-import { BattedBallTypes } from "../../src/domain/plays.ts"
+import { BattedBallType } from "../../src/domain/plays.ts"
 import {
-  FieldingPositions,
-  SubstitutionRoles,
+  FieldingPosition,
+  SubstitutionRoleTag,
   type SubstitutionRole,
 } from "../../src/domain/positions.ts"
 import { batterPlayControl, substitutionControl } from "../support/controls.ts"
@@ -39,7 +39,7 @@ const encodes = (event: Parameters<typeof encodeGameEvent>[0]): boolean =>
   Result.isSuccess(encodeGameEvent(event))
 
 describe("a batted ball comes only from its checked constructor", () => {
-  const type = Option.some(BattedBallTypes.Fly)
+  const type = Option.some(BattedBallType.enums.Fly)
   const location = Location.makeOption("78")
   const balls = [
     { type, location },
@@ -72,11 +72,17 @@ describe("a substitution comes only from its checked constructor", () => {
   const control = decodedControl(substitutionControl, Schema.is(Substitution))
   const slot = BattingSlot.makeOption(9)
   const roles: ReadonlyArray<SubstitutionRole> = [
-    { _tag: SubstitutionRoles.Fielder, position: FieldingPositions.Pitcher },
-    { _tag: SubstitutionRoles.Fielder, position: FieldingPositions.LeftField },
-    { _tag: SubstitutionRoles.DesignatedHitter },
-    { _tag: SubstitutionRoles.PinchHitter },
-    { _tag: SubstitutionRoles.PinchRunner },
+    {
+      _tag: SubstitutionRoleTag.enums.Fielder,
+      position: FieldingPosition.enums.Pitcher,
+    },
+    {
+      _tag: SubstitutionRoleTag.enums.Fielder,
+      position: FieldingPosition.enums.LeftField,
+    },
+    { _tag: SubstitutionRoleTag.enums.DesignatedHitter },
+    { _tag: SubstitutionRoleTag.enums.PinchHitter },
+    { _tag: SubstitutionRoleTag.enums.PinchRunner },
   ]
 
   /** What the constructor gives for each role, with the slot given. */

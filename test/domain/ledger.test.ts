@@ -10,7 +10,7 @@ import {
   Entry,
   EntryId,
   EntryIdOrder,
-  EntryKinds,
+  EntryKind,
   type Entry as EntryType,
 } from "../../src/domain/ledger.ts"
 import { ref } from "../support/ledger.ts"
@@ -29,7 +29,7 @@ const encodedRecord = (parents: ReadonlyArray<ReturnType<typeof encodedId>>) => 
   id: encodedId(7, "A"),
   parents,
   act: {
-    _tag: EntryKinds.Record,
+    _tag: EntryKind.enums.Record,
     anchor: encodedId(5, "A"),
     events: ["a ball"],
   },
@@ -64,7 +64,11 @@ describe("the Entry schema", () => {
       Result.isFailure(
         decode({
           ...record,
-          act: { _tag: EntryKinds.Retract, target: encodedId(5, "A"), cause: "elsewhere" },
+          act: {
+            _tag: EntryKind.enums.Retract,
+            target: encodedId(5, "A"),
+            cause: "elsewhere",
+          },
         }),
       ),
     ).toBe(true)
@@ -73,11 +77,27 @@ describe("the Entry schema", () => {
   it("keeps a setup and events offered as replacements apart", () => {
     const correction = (replacement: unknown) => ({
       ...encodedRecord([]),
-      act: { _tag: EntryKinds.Correct, target: encodedId(5, "A"), replacement },
+      act: {
+        _tag: EntryKind.enums.Correct,
+        target: encodedId(5, "A"),
+        replacement,
+      },
     })
-    expect(Result.isSuccess(decode(correction({ _tag: EntryKinds.Setup, setup: "x" })))).toBe(true)
-    expect(Result.isSuccess(decode(correction({ _tag: EntryKinds.Record, events: ["x"] })))).toBe(true)
-    expect(Result.isFailure(decode(correction({ _tag: EntryKinds.Record, setup: "x" })))).toBe(true)
+    expect(
+      Result.isSuccess(
+        decode(correction({ _tag: EntryKind.enums.Setup, setup: "x" })),
+      ),
+    ).toBe(true)
+    expect(
+      Result.isSuccess(
+        decode(correction({ _tag: EntryKind.enums.Record, events: ["x"] })),
+      ),
+    ).toBe(true)
+    expect(
+      Result.isFailure(
+        decode(correction({ _tag: EntryKind.enums.Record, setup: "x" })),
+      ),
+    ).toBe(true)
   })
 })
 

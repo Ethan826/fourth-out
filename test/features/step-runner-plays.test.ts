@@ -5,12 +5,12 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  RunnerOrigins,
+  Base,
+  DestinationKind,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
-import { RbiMarks, RunMarks, RunnerPlayKinds } from "../../src/domain/plays.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import { RbiMark, RunMark, RunnerPlayKind } from "../../src/domain/plays.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 import { step } from "../../src/features/step.ts"
 import { credit, type EncodedOutcome } from "../support/encoded.ts"
 import {
@@ -36,10 +36,14 @@ import {
 } from "../support/step.ts"
 
 const firstAndSecond: Seed = {
-  bases: { [Bases.First]: "d5", [Bases.Second]: "d6" },
+  bases: { [Base.enums.First]: "d5", [Base.enums.Second]: "d6" },
 }
 const loaded: Seed = {
-  bases: { [Bases.First]: "d5", [Bases.Second]: "d6", [Bases.Third]: "d7" },
+  bases: {
+    [Base.enums.First]: "d5",
+    [Base.enums.Second]: "d6",
+    [Base.enums.Third]: "d7",
+  },
 }
 
 /** The resolved outcomes of an applied play. */
@@ -49,8 +53,8 @@ const outcomesOf = (result: ReturnType<typeof lastApplied>) =>
 describe("runner plays", () => {
   it("a double steal whose lead runner is out", () => {
     const steal = onPitch([
-      caughtStealing(Bases.Third),
-      stolenBase(Bases.Second),
+      caughtStealing(Base.enums.Third),
+      stolenBase(Base.enums.Second),
     ])
     const state = played(firstAndSecond, ball, steal)
     expect(view(state)).toMatchObject({ out: 1, bases: "- d5 -" })
@@ -58,8 +62,8 @@ describe("runner plays", () => {
 
   it("the double steal's parts in the other order give the same state", () => {
     const steal = onPitch([
-      stolenBase(Bases.Second),
-      caughtStealing(Bases.Third),
+      stolenBase(Base.enums.Second),
+      caughtStealing(Base.enums.Third),
     ])
     const state = played(firstAndSecond, ball, steal)
     expect(view(state)).toMatchObject({ out: 1, bases: "- d5 -" })
@@ -67,15 +71,17 @@ describe("runner plays", () => {
 
   it("a double steal whose lead runner is stated to stay is refused", () => {
     const state = played(firstAndSecond, ball)
-    const runners = { [Bases.Second]: reached(Bases.Second) }
-    const steal = onPitch([stolenBase(Bases.Second)], runners)
+    const runners = { [Base.enums.Second]: reached(Base.enums.Second) }
+    const steal = onPitch([stolenBase(Base.enums.Second)], runners)
     expect(Result.isFailure(step(state, at("9@A#0", steal)))).toBe(true)
   })
 
   it("a strikeout with a runner caught stealing for the second out", () => {
-    const play = strikeout("d1", { alongside: [caughtStealing(Bases.Second)] })
+    const play = strikeout("d1", {
+      alongside: [caughtStealing(Base.enums.Second)],
+    })
     const state = played(
-      { bases: { [Bases.First]: "d5" } },
+      { bases: { [Base.enums.First]: "d5" } },
       strike,
       strike,
       strike,
@@ -85,20 +91,22 @@ describe("runner plays", () => {
   })
 
   it("a strikeout plus caught stealing from the part alone", () => {
-    const play = strikeout("d1", { alongside: [caughtStealing(Bases.Second)] })
-    const result = lastApplied({ bases: { [Bases.First]: "d5" } }, play)
+    const play = strikeout("d1", {
+      alongside: [caughtStealing(Base.enums.Second)],
+    })
+    const result = lastApplied({ bases: { [Base.enums.First]: "d5" } }, play)
     const outcomes = outcomesOf(result)
-    expect(outcomes?.[Bases.First]).toEqual(
+    expect(outcomes?.[Base.enums.First]).toEqual(
       Option.some({
         runner: "d5",
-        destination: { _tag: DestinationKinds.Out, at: Bases.Second },
+        destination: { _tag: DestinationKind.enums.Out, at: Base.enums.Second },
         stated: Option.none(),
       }),
     )
-    expect(outcomes?.[RunnerOrigins.Batter]).toEqual(
+    expect(outcomes?.[RunnerOrigin.enums.Batter]).toEqual(
       Option.some({
         runner: "d1",
-        destination: { _tag: DestinationKinds.Out, at: Bases.First },
+        destination: { _tag: DestinationKind.enums.Out, at: Base.enums.First },
         stated: Option.none(),
       }),
     )
@@ -107,40 +115,48 @@ describe("runner plays", () => {
   it("a caught stealing for the third out, the batter at the plate", () => {
     const seed = {
       outs: 2,
-      bases: { [Bases.First]: "d3" },
+      bases: { [Base.enums.First]: "d3" },
       due: { visitingTeam: 4 },
     }
-    const steal = onPitch([caughtStealing(Bases.Second)])
+    const steal = onPitch([caughtStealing(Base.enums.Second)])
     const state = played(seed, ball, steal)
     expect(view(state)).toMatchObject({ inn: "B1", out: 0, due: "bumba001" })
     expect(state.due.visitingTeam).toBe(4)
   })
 
   it("a runner the play states nothing for stays, resolved as a stay", () => {
-    const seed = { bases: { [Bases.First]: "d5", [Bases.Third]: "d7" } }
-    const play = onPitch([wildPitch], { [Bases.Third]: home() })
+    const seed = {
+      bases: { [Base.enums.First]: "d5", [Base.enums.Third]: "d7" },
+    }
+    const play = onPitch([wildPitch], { [Base.enums.Third]: home() })
     const result = lastApplied(seed, ball, play)
     expect(view(result.after)).toMatchObject({ bases: "d5 - -", score: "1-0" })
     const outcomes = outcomesOf(result)
-    expect(outcomes?.[Bases.First]).toEqual(
+    expect(outcomes?.[Base.enums.First]).toEqual(
       Option.some({
         runner: "d5",
-        destination: { _tag: DestinationKinds.Reached, base: Bases.First },
+        destination: {
+          _tag: DestinationKind.enums.Reached,
+          base: Base.enums.First,
+        },
         stated: Option.none(),
       }),
     )
-    expect(outcomes?.[Bases.Third]).toEqual(
+    expect(outcomes?.[Base.enums.Third]).toEqual(
       Option.some({
         runner: "d7",
-        destination: { _tag: DestinationKinds.Home, counted: true },
+        destination: { _tag: DestinationKind.enums.Home, counted: true },
         stated: Option.some(expect.anything()),
       }),
     )
   })
 
   it("a pickoff throw changes nothing on the bases or in the count", () => {
-    const before = played({ bases: { [Bases.First]: "d5" } }, ball, strike)
-    const afterThrow = applied(before, at("9@A#0", throwTo(Bases.First))).after
+    const before = played({ bases: { [Base.enums.First]: "d5" } }, ball, strike)
+    const afterThrow = applied(
+      before,
+      at("9@A#0", throwTo(Base.enums.First)),
+    ).after
     expect(view(afterThrow)).toEqual(view(before))
     expect(afterThrow.bases).toEqual(before.bases)
   })
@@ -148,37 +164,39 @@ describe("runner plays", () => {
 
 /** A crossing with credits, a cause, a run mark and an RBI mark. */
 const detailed: EncodedOutcome = {
-  _tag: DestinationKinds.Home,
-  credits: [credit(FieldingPositions.Catcher)],
+  _tag: DestinationKind.enums.Home,
+  credits: [credit(FieldingPosition.enums.Catcher)],
   cause: wildPitch,
-  runMark: RunMarks.Unearned,
-  rbi: RbiMarks.Denied,
+  runMark: RunMark.enums.Unearned,
+  rbi: RbiMark.enums.Denied,
 }
 
 /** The same crossing as the resolution keeps it. */
 const detailedStated = {
-  _tag: DestinationKinds.Home,
+  _tag: DestinationKind.enums.Home,
   credits: [
     {
-      handlers: [{ position: FieldingPositions.Catcher, madeError: false }],
+      handlers: [
+        { position: FieldingPosition.enums.Catcher, madeError: false },
+      ],
       throwingError: false,
     },
   ],
-  cause: Option.some({ _tag: RunnerPlayKinds.WildPitch, fielders: [] }),
+  cause: Option.some({ _tag: RunnerPlayKind.enums.WildPitch, fielders: [] }),
   order: Option.none(),
-  runMark: Option.some(RunMarks.Unearned),
-  rbi: Option.some(RbiMarks.Denied),
+  runMark: Option.some(RunMark.enums.Unearned),
+  rbi: Option.some(RbiMark.enums.Denied),
 }
 
 describe("an outcome's details are kept and change nothing", () => {
   it("on a walk with the bases loaded", () => {
     const plain = walk("d1")
-    const play = walk("d1", { runners: { [Bases.Third]: detailed } })
+    const play = walk("d1", { runners: { [Base.enums.Third]: detailed } })
     const result = lastApplied(loaded, play)
-    expect(outcomesOf(result)?.[Bases.Third]).toEqual(
+    expect(outcomesOf(result)?.[Base.enums.Third]).toEqual(
       Option.some({
         runner: "d7",
-        destination: { _tag: DestinationKinds.Home, counted: true },
+        destination: { _tag: DestinationKind.enums.Home, counted: true },
         stated: Option.some(detailedStated),
       }),
     )
@@ -190,14 +208,14 @@ describe("an outcome's details are kept and change nothing", () => {
   })
 
   it("on a wild pitch that brings the runner home", () => {
-    const seed = { bases: { [Bases.Third]: "d7" } }
-    const play = onPitch([wildPitch], { [Bases.Third]: detailed })
-    const plain = onPitch([wildPitch], { [Bases.Third]: home() })
+    const seed = { bases: { [Base.enums.Third]: "d7" } }
+    const play = onPitch([wildPitch], { [Base.enums.Third]: detailed })
+    const plain = onPitch([wildPitch], { [Base.enums.Third]: home() })
     const result = lastApplied(seed, ball, play)
-    expect(outcomesOf(result)?.[Bases.Third]).toEqual(
+    expect(outcomesOf(result)?.[Base.enums.Third]).toEqual(
       Option.some({
         runner: "d7",
-        destination: { _tag: DestinationKinds.Home, counted: true },
+        destination: { _tag: DestinationKind.enums.Home, counted: true },
         stated: Option.some(detailedStated),
       }),
     )

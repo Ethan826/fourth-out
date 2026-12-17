@@ -2,9 +2,9 @@
  * Pitches, pickoff throws and an observed count (design sections 7.2, 7.3
  * and 7.9), and what a pitch does to the count (design section 8.3). The
  * fields are tagged with their event kind in `src/domain/events.ts`,
- * which defines `GameEventKinds`.
+ * which defines `GameEventKind`.
  */
-import { Record as Rec, Schema, type Option } from "effect"
+import { Schema, type Option } from "effect"
 import { Base } from "./bases.ts"
 
 /**
@@ -12,7 +12,7 @@ import { Base } from "./bases.ts"
  * letter maps to one of these in the Retrosheet decoder; Domain has only
  * the names (design section 7.2).
  */
-export const PitchOutcomes = {
+export const PitchOutcome = Schema.Enum({
   Ball: "ball",
   CalledStrike: "calledStrike",
   SwingingStrike: "swingingStrike",
@@ -33,7 +33,7 @@ export const PitchOutcomes = {
   StrikeOfUnknownType: "strikeOfUnknownType",
   Unknown: "unknown",
   NoPitch: "noPitch",
-} as const
+})
 
 /**
  * What one pitch does to a known count (design sections 8.3 and 9). A
@@ -41,7 +41,7 @@ export const PitchOutcomes = {
  * "Strike"); a foul bunt adds one always, a third strike included (OBR
  * rule 5.09(a)(4)).
  */
-export const CountEffects = {
+export const CountEffect = Schema.Enum({
   AddBall: "addBall",
   AddStrike: "addStrike",
   AddStrikeBeforeTwo: "addStrikeBeforeTwo",
@@ -49,29 +49,26 @@ export const CountEffects = {
   NoEffect: "noEffect",
   EndsPlateAppearance: "endsPlateAppearance",
   MakesCountUnknown: "makesCountUnknown",
-} as const
+})
 
 /**
  * How the last known pitch of an open plate appearance may have ended it
  * (design sections 8.3 and 9). `open` means no pitch that ends it was
  * observed.
  */
-export const PendingResults = {
+export const PendingResult = Schema.Enum({
   Open: "open",
   FourthBall: "fourthBall",
   ThirdStrike: "thirdStrike",
   BallInPlay: "ballInPlay",
   PitchHitBatter: "pitchHitBatter",
-} as const
+})
 
 /** The most balls an observed count can show: three (section 7.9). */
 const mostBalls = 3
 
 /** The most strikes an observed count can show: two (section 7.9). */
 const mostStrikes = 2
-
-/** The schema of a pitch outcome, from {@link PitchOutcomes}. */
-export const PitchOutcome = Schema.Literals(Rec.values(PitchOutcomes))
 
 /** One pitch outcome. */
 export type PitchOutcome = typeof PitchOutcome.Type
@@ -123,14 +120,8 @@ export const observedCountFields = {
   strikes: Strikes,
 }
 
-/** The schema of a count effect, from {@link CountEffects}. */
-export const CountEffect = Schema.Literals(Rec.values(CountEffects))
-
 /** One count effect. */
 export type CountEffect = typeof CountEffect.Type
-
-/** The schema of a pending result, from {@link PendingResults}. */
-export const PendingResult = Schema.Literals(Rec.values(PendingResults))
 
 /** One pending result. */
 export type PendingResult = typeof PendingResult.Type
@@ -142,26 +133,26 @@ export type PendingResult = typeof PendingResult.Type
  * strike; a no-pitch leaves the count alone.
  */
 export const countEffectOf: Readonly<Record<PitchOutcome, CountEffect>> = {
-  [PitchOutcomes.Ball]: CountEffects.AddBall,
-  [PitchOutcomes.IntentionalBall]: CountEffects.AddBall,
-  [PitchOutcomes.Pitchout]: CountEffects.AddBall,
-  [PitchOutcomes.AutomaticBall]: CountEffects.AddBall,
-  [PitchOutcomes.CalledStrike]: CountEffects.AddStrike,
-  [PitchOutcomes.SwingingStrike]: CountEffects.AddStrike,
-  [PitchOutcomes.AutomaticStrike]: CountEffects.AddStrike,
-  [PitchOutcomes.StrikeOfUnknownType]: CountEffects.AddStrike,
-  [PitchOutcomes.MissedBunt]: CountEffects.AddStrike,
-  [PitchOutcomes.SwingingOnPitchout]: CountEffects.AddStrike,
-  [PitchOutcomes.FoulTip]: CountEffects.AddStrike,
-  [PitchOutcomes.FoulTipOnBunt]: CountEffects.AddStrike,
-  [PitchOutcomes.Foul]: CountEffects.AddStrikeBeforeTwo,
-  [PitchOutcomes.FoulOnPitchout]: CountEffects.AddStrikeBeforeTwo,
-  [PitchOutcomes.FoulBunt]: CountEffects.AddStrikeAlways,
-  [PitchOutcomes.InPlay]: CountEffects.EndsPlateAppearance,
-  [PitchOutcomes.InPlayOnPitchout]: CountEffects.EndsPlateAppearance,
-  [PitchOutcomes.HitBatter]: CountEffects.EndsPlateAppearance,
-  [PitchOutcomes.NoPitch]: CountEffects.NoEffect,
-  [PitchOutcomes.Unknown]: CountEffects.MakesCountUnknown,
+  [PitchOutcome.enums.Ball]: CountEffect.enums.AddBall,
+  [PitchOutcome.enums.IntentionalBall]: CountEffect.enums.AddBall,
+  [PitchOutcome.enums.Pitchout]: CountEffect.enums.AddBall,
+  [PitchOutcome.enums.AutomaticBall]: CountEffect.enums.AddBall,
+  [PitchOutcome.enums.CalledStrike]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.SwingingStrike]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.AutomaticStrike]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.StrikeOfUnknownType]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.MissedBunt]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.SwingingOnPitchout]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.FoulTip]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.FoulTipOnBunt]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.Foul]: CountEffect.enums.AddStrikeBeforeTwo,
+  [PitchOutcome.enums.FoulOnPitchout]: CountEffect.enums.AddStrikeBeforeTwo,
+  [PitchOutcome.enums.FoulBunt]: CountEffect.enums.AddStrikeAlways,
+  [PitchOutcome.enums.InPlay]: CountEffect.enums.EndsPlateAppearance,
+  [PitchOutcome.enums.InPlayOnPitchout]: CountEffect.enums.EndsPlateAppearance,
+  [PitchOutcome.enums.HitBatter]: CountEffect.enums.EndsPlateAppearance,
+  [PitchOutcome.enums.NoPitch]: CountEffect.enums.NoEffect,
+  [PitchOutcome.enums.Unknown]: CountEffect.enums.MakesCountUnknown,
 }
 
 /**

@@ -5,10 +5,10 @@
  * foul-fly error leaves at the plate.
  */
 import { Array as Arr, Option } from "effect"
-import { RunnerOrigins } from "../domain/bases.ts"
+import { RunnerOrigin } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
 import type { BatterPlay } from "../domain/events.ts"
-import { BatterResults } from "../domain/plays.ts"
+import { BatterResult } from "../domain/plays.ts"
 import {
   BalkAlongsideBatterPlay,
   BatterStillAtBat,
@@ -38,7 +38,7 @@ export const batterStillAtBat = (
   ref: EventRef,
   play: typeof BatterPlay.Type,
 ): Option.Option<BatterStillAtBat> =>
-  play.result === BatterResults.FoulFlyError &&
-  Option.isSome(play.runners[RunnerOrigins.Batter])
+  play.result === BatterResult.enums.FoulFlyError &&
+  Option.isSome(play.runners[RunnerOrigin.enums.Batter])
     ? Option.some(new BatterStillAtBat({ event: ref }))
     : Option.none()

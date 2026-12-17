@@ -7,15 +7,15 @@
 // every event after it is refused.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import {
-  GameEventKinds,
+  GameEventKind,
   type EncodedGameEvent,
 } from "../../src/domain/events.ts"
 import type { EventRef } from "../../src/domain/effective.ts"
-import { CallReasons, Teams } from "../../src/domain/game.ts"
-import { BatterResults, PlayMarks } from "../../src/domain/plays.ts"
-import { SubstitutionRoles } from "../../src/domain/positions.ts"
+import { CallReason, Team } from "../../src/domain/game.ts"
+import { BatterResult, PlayMark } from "../../src/domain/plays.ts"
+import { SubstitutionRoleTag } from "../../src/domain/positions.ts"
 import {
   BalkAlongsideBatterPlay,
   LaterTranches,
@@ -54,34 +54,34 @@ const forT06 = (event: EventRef) =>
 
 /** A substitution: a pinch hitter for the visitors' leadoff slot. */
 const substitution: EncodedGameEvent = {
-  _tag: GameEventKinds.Substitution,
-  team: Teams.VisitingTeam,
+  _tag: GameEventKind.enums.Substitution,
+  team: Team.enums.VisitingTeam,
   player: player("ph1"),
   slot: 1,
-  role: { _tag: SubstitutionRoles.PinchHitter },
+  role: { _tag: SubstitutionRoleTag.enums.PinchHitter },
 }
 
 /** A called game. */
 const called: EncodedGameEvent = {
-  _tag: GameEventKinds.GameCalled,
-  reason: CallReasons.Weather,
+  _tag: GameEventKind.enums.GameCalled,
+  reason: CallReason.enums.Weather,
 }
 
 /** The ten results T04 refused and T05 scores. */
 const laterResults = [
-  BatterResults.FieldedOut,
-  BatterResults.Single,
-  BatterResults.Double,
-  BatterResults.Triple,
-  BatterResults.HomeRun,
-  BatterResults.GroundRuleDouble,
-  BatterResults.ReachedOnError,
-  BatterResults.FieldersChoice,
-  BatterResults.CatchersInterference,
-  BatterResults.FoulFlyError,
+  BatterResult.enums.FieldedOut,
+  BatterResult.enums.Single,
+  BatterResult.enums.Double,
+  BatterResult.enums.Triple,
+  BatterResult.enums.HomeRun,
+  BatterResult.enums.GroundRuleDouble,
+  BatterResult.enums.ReachedOnError,
+  BatterResult.enums.FieldersChoice,
+  BatterResult.enums.CatchersInterference,
+  BatterResult.enums.FoulFlyError,
 ]
 
-const onFirst = { bases: { [Bases.First]: "d5" } }
+const onFirst = { bases: { [Base.enums.First]: "d5" } }
 
 describe("what T04 refused as T05's, as T05 scores it", () => {
   it.each(laterResults)("the batter result %s is applied", (result) => {
@@ -90,36 +90,42 @@ describe("what T04 refused as T05's, as T05 scores it", () => {
   })
 
   it("a third out while a runner crosses the plate, with no order", () => {
-    const steal = onPitch([caughtStealing(Bases.Second)], {
-      [Bases.Third]: home(),
+    const steal = onPitch([caughtStealing(Base.enums.Second)], {
+      [Base.enums.Third]: home(),
     })
     expectRefusal({
-      seed: { outs: 2, bases: { [Bases.First]: "d5", [Bases.Third]: "d6" } },
+      seed: {
+        outs: 2,
+        bases: { [Base.enums.First]: "d5", [Base.enums.Third]: "d6" },
+      },
       events: [ball, steal],
       refusal: (event) =>
-        new PlayOrderMissing({ event, origins: [Bases.First, Bases.Third] }),
+        new PlayOrderMissing({
+          event,
+          origins: [Base.enums.First, Base.enums.Third],
+        }),
     })
   })
 
   it("a play that states an order is applied, the run in", () => {
     const state = played(
-      { bases: { [Bases.Third]: "d6" } },
+      { bases: { [Base.enums.Third]: "d6" } },
       ball,
-      onPitch([wildPitch], { [Bases.Third]: home(1) }),
+      onPitch([wildPitch], { [Base.enums.Third]: home(1) }),
     )
     expect(view(state)).toMatchObject({ bases: "- - -", score: "1-0" })
   })
 
   it("a runner play that leaves the half open keeps its order", () => {
     const applied = lastApplied(
-      { bases: { [Bases.First]: "d5", [Bases.Third]: "d6" } },
+      { bases: { [Base.enums.First]: "d5", [Base.enums.Third]: "d6" } },
       ball,
-      onPitch([caughtStealing(Bases.Second)], {
-        [Bases.Third]: home(1),
-        [Bases.First]: out(Bases.Second, { order: 2 }),
+      onPitch([caughtStealing(Base.enums.Second)], {
+        [Base.enums.Third]: home(1),
+        [Base.enums.First]: out(Base.enums.Second, { order: 2 }),
       }),
     )
-    const orders = { [Bases.First]: 2, [Bases.Third]: 1 }
+    const orders = { [Base.enums.First]: 2, [Base.enums.Third]: 1 }
     expect(ordersOf(applied)).toEqual({ play: orders, resolved: orders })
     expect(view(applied.after)).toMatchObject({ out: 1, score: "1-0" })
   })
@@ -127,26 +133,26 @@ describe("what T04 refused as T05's, as T05 scores it", () => {
   it("a batter play that leaves the half open keeps its order", () => {
     const applied = lastApplied(
       onFirst,
-      play(BatterResults.FieldedOut, "d1", {
+      play(BatterResult.enums.FieldedOut, "d1", {
         runners: {
-          [Bases.First]: out(Bases.Second, { order: 1 }),
-          [RunnerOrigins.Batter]: out(Bases.First, { order: 2 }),
+          [Base.enums.First]: out(Base.enums.Second, { order: 1 }),
+          [RunnerOrigin.enums.Batter]: out(Base.enums.First, { order: 2 }),
         },
       }),
     )
-    const orders = { [Bases.First]: 1, [RunnerOrigins.Batter]: 2 }
+    const orders = { [Base.enums.First]: 1, [RunnerOrigin.enums.Batter]: 2 }
     expect(ordersOf(applied)).toEqual({ play: orders, resolved: orders })
     expect(view(applied.after)).toMatchObject({ out: 2, bases: "- - -" })
   })
 
   it("a play whose only stated order is on an out is applied", () => {
     const state = after(seeded(onFirst), at("4@B#1 (8@C)", ball))
-    const caught = onPitch([caughtStealing(Bases.Second)], {
-      [Bases.First]: out(Bases.Second, { order: 1 }),
+    const caught = onPitch([caughtStealing(Base.enums.Second)], {
+      [Base.enums.First]: out(Base.enums.Second, { order: 1 }),
     })
     const event = at("5@B#2 (9@C)", caught)
-    const unordered = onPitch([caughtStealing(Bases.Second)], {
-      [Bases.First]: out(Bases.Second),
+    const unordered = onPitch([caughtStealing(Base.enums.Second)], {
+      [Base.enums.First]: out(Base.enums.Second),
     })
     const plain = step(state, at("5@B#2", unordered))
     const ordered = step(state, event)
@@ -158,20 +164,20 @@ describe("what T04 refused as T05's, as T05 scores it", () => {
   })
 
   it("a play that states forceRemovedAtOut on a forced runner", () => {
-    const removed = out(Bases.Second, { forceRemovedAtOut: true })
+    const removed = out(Base.enums.Second, { forceRemovedAtOut: true })
     const state = played(
       onFirst,
       ball,
       ball,
       ball,
       ball,
-      walk("d1", { runners: { [Bases.First]: removed } }),
+      walk("d1", { runners: { [Base.enums.First]: removed } }),
     )
     expect(view(state)).toMatchObject({ out: 1, bases: "d1 - -" })
   })
 
   it("a play that states a mark is applied", () => {
-    const state = played({}, strikeout("d1", { marks: [PlayMarks.Throw] }))
+    const state = played({}, strikeout("d1", { marks: [PlayMark.enums.Throw] }))
     expect(view(state)).toMatchObject({ out: 1, due: "d2" })
   })
 

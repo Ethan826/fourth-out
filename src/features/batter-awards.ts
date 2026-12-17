@@ -7,15 +7,17 @@
  * inside-the-park home run is not an award, and gives each unstated
  * runner `home` as a default only.
  */
-import { Array as Arr, HashSet, Match, Option, Record as Rec } from "effect"
-import { Bases, type Base } from "../domain/bases.ts"
-import { PendingResults } from "../domain/pitch.ts"
 import {
-  BatterResults,
-  PlayMarks,
-  type BatterResult,
-  type PlayMark,
-} from "../domain/plays.ts"
+  Array as Arr,
+  HashSet,
+  Match,
+  Option,
+  Order,
+  Record as Rec,
+} from "effect"
+import { Base } from "../domain/bases.ts"
+import { PendingResult } from "../domain/pitch.ts"
+import { BatterResult, PlayMark } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
 import type { GameState, PlateAppearanceState } from "../domain/state.ts"
 import {
@@ -28,16 +30,16 @@ import {
 import {
   baseOrder,
   crossed,
-  destinationRank,
+  byDistance,
   outAt,
   reachedAt,
 } from "./places.ts"
 
 /** The destination two bases ahead of each base (OBR rule 5.06(b)(4)(F)). */
 const twoBasesAhead: Readonly<Record<Base, Destination>> = {
-  [Bases.First]: reachedAt(Bases.Third),
-  [Bases.Second]: crossed,
-  [Bases.Third]: crossed,
+  [Base.enums.First]: reachedAt(Base.enums.Third),
+  [Base.enums.Second]: crossed,
+  [Base.enums.Third]: crossed,
 }
 
 /**
@@ -51,18 +53,22 @@ export const batterDefault = (
   result: BatterResult,
 ): Option.Option<Destination> =>
   Match.value(result).pipe(
-    Match.whenOr(BatterResults.FieldedOut, BatterResults.Strikeout, () =>
-      Option.some(outAt(Bases.First)),
+    Match.whenOr(
+      BatterResult.enums.FieldedOut,
+      BatterResult.enums.Strikeout,
+      () => Option.some(outAt(Base.enums.First)),
     ),
-    Match.whenOr(BatterResults.Double, BatterResults.GroundRuleDouble, () =>
-      Option.some(reachedAt(Bases.Second)),
+    Match.whenOr(
+      BatterResult.enums.Double,
+      BatterResult.enums.GroundRuleDouble,
+      () => Option.some(reachedAt(Base.enums.Second)),
     ),
-    Match.when(BatterResults.Triple, () =>
-      Option.some(reachedAt(Bases.Third)),
+    Match.when(BatterResult.enums.Triple, () =>
+      Option.some(reachedAt(Base.enums.Third)),
     ),
-    Match.when(BatterResults.HomeRun, () => Option.some(crossed)),
-    Match.when(BatterResults.FoulFlyError, () => Option.none()),
-    Match.orElse(() => Option.some(reachedAt(Bases.First))),
+    Match.when(BatterResult.enums.HomeRun, () => Option.some(crossed)),
+    Match.when(BatterResult.enums.FoulFlyError, () => Option.none()),
+    Match.orElse(() => Option.some(reachedAt(Base.enums.First))),
   )
 
 /**
@@ -81,20 +87,22 @@ export const awardOfResult = (
   const deadBall = (award: Award) =>
     Option.some(placedByUmpire(marks) ? asDefault(award) : award)
   return Match.value(result).pipe(
-    Match.whenOr(BatterResults.Walk, BatterResults.IntentionalWalk, () =>
-      Option.some(liveBallWalk(state)),
+    Match.whenOr(
+      BatterResult.enums.Walk,
+      BatterResult.enums.IntentionalWalk,
+      () => Option.some(liveBallWalk(state)),
     ),
     Match.whenOr(
-      BatterResults.HitByPitch,
-      BatterResults.CatchersInterference,
-      BatterResults.IntentionalWalkSignaled,
+      BatterResult.enums.HitByPitch,
+      BatterResult.enums.CatchersInterference,
+      BatterResult.enums.IntentionalWalkSignaled,
       () => deadBall(deadBallAward(state)),
     ),
-    Match.when(BatterResults.GroundRuleDouble, () =>
+    Match.when(BatterResult.enums.GroundRuleDouble, () =>
       deadBall(groundRuleDouble(state)),
     ),
-    Match.when(BatterResults.HomeRun, () =>
-      HashSet.has(marks, PlayMarks.InsideTheParkHomeRun)
+    Match.when(BatterResult.enums.HomeRun, () =>
+      HashSet.has(marks, PlayMark.enums.InsideTheParkHomeRun)
         ? Option.some(asDefault(homeRun(state)))
         : deadBall(homeRun(state)),
     ),
@@ -132,7 +140,7 @@ const homeRun = (state: GameState): Award => ({
 const groundRuleDouble = (state: GameState): Award => ({
   destinations: runnersAwarded(
     state,
-    Option.some(reachedAt(Bases.Second)),
+    Option.some(reachedAt(Base.enums.Second)),
     (base) => Option.some(twoBasesFrom(state, base)),
   ),
   allows: deadBallAllows,
@@ -144,7 +152,7 @@ const groundRuleDouble = (state: GameState): Award => ({
  */
 const twoBasesFrom = (state: GameState, base: Base): Destination => {
   const award = twoBasesAhead[baseAtPitch(state, base)]
-  return destinationRank(award) < destinationRank(reachedAt(base))
+  return Order.isLessThan(byDistance)(award, reachedAt(base))
     ? reachedAt(base)
     : award
 }
@@ -164,7 +172,7 @@ const baseAtPitch = (state: GameState, base: Base): Base => {
     Option.exists(plate.runnersAtPitch[each], (held) =>
       Option.contains(player, held),
     )
-  return plate.pending === PendingResults.BallInPlay
+  return plate.pending === PendingResult.enums.BallInPlay
     ? Option.getOrElse(Arr.findFirst(baseOrder, heldAtPitch), () => base)
     : base
 }
@@ -177,5 +185,5 @@ const anyOutcome = (): boolean => true
 
 /** Whether the marks say the umpire placed the runners (task ruling 2). */
 const placedByUmpire = (marks: HashSet.HashSet<PlayMark>): boolean =>
-  HashSet.has(marks, PlayMarks.Interference) ||
-  HashSet.has(marks, PlayMarks.Obstruction)
+  HashSet.has(marks, PlayMark.enums.Interference) ||
+  HashSet.has(marks, PlayMark.enums.Obstruction)

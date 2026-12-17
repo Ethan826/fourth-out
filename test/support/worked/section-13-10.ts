@@ -2,15 +2,15 @@
 // entry. Each entry's parent is the entry written before it; the anchor
 // is the one the section's table stores. Stored entries only.
 import type { EncodedGameEntry } from "../../../src/domain/game-ledger.ts"
-import { PitchOutcomes } from "../../../src/domain/pitch.ts"
+import { PitchOutcome } from "../../../src/domain/pitch.ts"
 import { pitch, recordEntry, retractEntry } from "../encoded.ts"
 import { setupOneA } from "./setup.ts"
 
 /** A ball. */
-const ball = pitch(PitchOutcomes.Ball)
+const ball = pitch(PitchOutcome.enums.Ball)
 
 /** A foul. */
-const foul = pitch(PitchOutcomes.Foul)
+const foul = pitch(PitchOutcome.enums.Foul)
 
 /** The first ledger, `1@A` to `12@A`. */
 export const firstLedger: ReadonlyArray<EncodedGameEntry> = [
@@ -32,7 +32,7 @@ export const firstLedger: ReadonlyArray<EncodedGameEntry> = [
 export const secondLedger: ReadonlyArray<EncodedGameEntry> = [
   setupOneA,
   recordEntry("2@A", "1@A", "1@A", ball),
-  recordEntry("3@A", "2@A", "2@A", pitch(PitchOutcomes.CalledStrike)),
+  recordEntry("3@A", "2@A", "2@A", pitch(PitchOutcome.enums.CalledStrike)),
   recordEntry("4@A", "3@A", "2@A", ball),
   recordEntry("5@A", "4@A", "4@A", foul),
 ]

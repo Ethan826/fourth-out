@@ -4,9 +4,9 @@
  * and crossing with the `order` its stated outcome gives, and the three
  * checks of a stated order, on every batter play and runner play.
  */
-import { Array as Arr, Match, Option, Struct } from "effect"
+import { Array as Arr, Match, Option, Order, Struct } from "effect"
 import {
-  DestinationKinds,
+  DestinationKind,
   type PlateBase,
   type RunnerOrigin,
 } from "../domain/bases.ts"
@@ -23,7 +23,7 @@ import {
   PlayOrderMissing,
   RunnerPassed,
 } from "./inconsistencies.ts"
-import { originOrder, originRank, statesForceRemoved } from "./places.ts"
+import { byOrigin, originOrder, statesForceRemoved } from "./places.ts"
 import { outsAfter, outsPerHalf } from "./resolve.ts"
 
 /**
@@ -123,7 +123,7 @@ export const crossedBeforeRunnerAhead = (
 ): Option.Option<RunnerPassed> => {
   const crossings = Arr.filter(momentsOf(outcomes), isCrossingMoment)
   const passes = (behind: Moment) => (ahead: Moment) =>
-    originRank[ahead.origin] > originRank[behind.origin] &&
+    Order.isGreaterThan(byOrigin)(ahead.origin, behind.origin) &&
     crossesBefore(behind, ahead)
   const refusalOf =
     ({ origin }: Moment) =>
@@ -147,10 +147,10 @@ const momentFrom = (
     out: Option.some({ origin, place, forceRemoved }),
   })
   return Match.value(outcome.destination).pipe(
-    Match.tag(DestinationKinds.Home, () =>
+    Match.tag(DestinationKind.enums.Home, () =>
       Option.some({ origin, order, out: Option.none() }),
     ),
-    Match.tag(DestinationKinds.Out, (each) =>
+    Match.tag(DestinationKind.enums.Out, (each) =>
       Option.some(outAtPlace(placeOf(each))),
     ),
     Match.orElse(() => Option.none()),
@@ -160,8 +160,8 @@ const momentFrom = (
 /** The order a stated outcome gives, none on a `reached` outcome. */
 const statedOrder = (outcome: RunnerOutcome): Option.Option<number> =>
   Match.value(outcome).pipe(
-    Match.tag(DestinationKinds.Home, ({ order }) => order),
-    Match.tag(DestinationKinds.Out, ({ order }) => order),
+    Match.tag(DestinationKind.enums.Home, ({ order }) => order),
+    Match.tag(DestinationKind.enums.Out, ({ order }) => order),
     Match.orElse(() => Option.none()),
   )
 

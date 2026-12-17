@@ -5,15 +5,12 @@
  */
 import { Match, Option } from "effect"
 import {
-  CountEffects,
-  PendingResults,
-  PitchOutcomes,
+  CountEffect,
+  PendingResult,
+  PitchOutcome,
   countEffectOf,
   type Count,
-  type CountEffect,
   type KnownCount,
-  type PendingResult,
-  type PitchOutcome,
 } from "../domain/pitch.ts"
 
 /** The balls of a walk (OBR, Definitions of Terms, "Base on Balls"). */
@@ -45,10 +42,10 @@ export const pendingAfter = (
   count: Count,
   outcome: PitchOutcome,
 ): PendingResult =>
-  outcome === PitchOutcomes.HitBatter
-    ? PendingResults.PitchHitBatter
-    : countEffectOf[outcome] === CountEffects.EndsPlateAppearance
-      ? PendingResults.BallInPlay
+  outcome === PitchOutcome.enums.HitBatter
+    ? PendingResult.enums.PitchHitBatter
+    : countEffectOf[outcome] === CountEffect.enums.EndsPlateAppearance
+      ? PendingResult.enums.BallInPlay
       : pendingOfCount(countAfter(count, outcome))
 
 /** A known count with one more ball. */
@@ -75,15 +72,17 @@ const applyEffect =
   (effect: CountEffect) =>
   (count: KnownCount): Count =>
     Match.value(effect).pipe(
-      Match.when(CountEffects.AddBall, () => Option.some(addBall(count))),
-      Match.when(CountEffects.AddStrike, () => Option.some(addStrike(count))),
-      Match.when(CountEffects.AddStrikeAlways, () =>
+      Match.when(CountEffect.enums.AddBall, () => Option.some(addBall(count))),
+      Match.when(CountEffect.enums.AddStrike, () =>
         Option.some(addStrike(count)),
       ),
-      Match.when(CountEffects.AddStrikeBeforeTwo, () =>
+      Match.when(CountEffect.enums.AddStrikeAlways, () =>
+        Option.some(addStrike(count)),
+      ),
+      Match.when(CountEffect.enums.AddStrikeBeforeTwo, () =>
         Option.some(addFoul(count)),
       ),
-      Match.when(CountEffects.MakesCountUnknown, () => Option.none()),
+      Match.when(CountEffect.enums.MakesCountUnknown, () => Option.none()),
       Match.orElse(() => Option.some(count)),
     )
 
@@ -102,7 +101,7 @@ const hasThreeStrikes = (count: KnownCount): boolean =>
  */
 const pendingOfCount = (after: Count): PendingResult =>
   Option.exists(after, hasFourBalls)
-    ? PendingResults.FourthBall
+    ? PendingResult.enums.FourthBall
     : Option.exists(after, hasThreeStrikes)
-      ? PendingResults.ThirdStrike
-      : PendingResults.Open
+      ? PendingResult.enums.ThirdStrike
+      : PendingResult.enums.Open

@@ -3,7 +3,11 @@
 // ordinary recursion and no index. The property test compares the fold's
 // effective events with these.
 import { Match, Option } from "effect"
-import { EntryIdOrder, EntryKinds, type EntryId } from "../../src/domain/ledger.ts"
+import {
+  EntryIdOrder,
+  EntryKind,
+  type EntryId,
+} from "../../src/domain/ledger.ts"
 import { anchorOf, targetOf } from "../../src/features/fields.ts"
 import { isKind } from "../support/script.ts"
 import { show, type TestEntry } from "../support/ledger.ts"
@@ -22,7 +26,7 @@ const inForce = (entries: ReadonlyArray<TestEntry>, id: EntryId): boolean =>
   entries
     .filter(
       (entry) =>
-        isKind(entry, EntryKinds.Retract) &&
+        isKind(entry, EntryKind.enums.Retract) &&
         Option.exists(targetOf(entry.act), (target) => same(target, id)),
     )
     .every((retraction) => !inForce(entries, retraction.id))
@@ -31,7 +35,7 @@ const inForce = (entries: ReadonlyArray<TestEntry>, id: EntryId): boolean =>
 const subjectOf = (entries: ReadonlyArray<TestEntry>, entry: TestEntry): EntryId => {
   const target = Option.getOrUndefined(targetOf(entry.act))
   const aimed = target === undefined ? undefined : find(entries, target)
-  return aimed !== undefined && isKind(aimed, EntryKinds.Correct)
+  return aimed !== undefined && isKind(aimed, EntryKind.enums.Correct)
     ? subjectOf(entries, aimed)
     : (target ?? entry.id)
 }
@@ -47,7 +51,7 @@ const versionEvents = (
   const corrections = entries
     .filter(
       (entry) =>
-        isKind(entry, EntryKinds.Correct) &&
+        isKind(entry, EntryKind.enums.Correct) &&
         inForce(entries, entry.id) &&
         same(subjectOf(entries, entry), record.id),
     )
@@ -60,13 +64,13 @@ const versionEvents = (
 /** The events an entry's act holds, its own or its replacement's. */
 const eventsHeld = (entry: TestEntry): ReadonlyArray<string> =>
   Match.valueTags(entry.act, {
-    [EntryKinds.Setup]: () => [],
-    [EntryKinds.Record]: (act) => act.events,
-    [EntryKinds.Retract]: () => [],
-    [EntryKinds.Correct]: (act) =>
+    [EntryKind.enums.Setup]: () => [],
+    [EntryKind.enums.Record]: (act) => act.events,
+    [EntryKind.enums.Retract]: () => [],
+    [EntryKind.enums.Correct]: (act) =>
       Match.valueTags(act.replacement, {
-        [EntryKinds.Setup]: () => [],
-        [EntryKinds.Record]: (content) => content.events,
+        [EntryKind.enums.Setup]: () => [],
+        [EntryKind.enums.Record]: (content) => content.events,
       }),
   })
 
@@ -87,11 +91,11 @@ const walk = (entries: ReadonlyArray<TestEntry>, id: EntryId): Array<EntryId> =>
  * each written "entry#item (version): event".
  */
 export const oracleEvents = (entries: ReadonlyArray<TestEntry>): Array<string> => {
-  const root = entries.find((entry) => isKind(entry, EntryKinds.Setup))
+  const root = entries.find((entry) => isKind(entry, EntryKind.enums.Setup))
   if (root === undefined) return []
   return walk(entries, root.id).flatMap((id) => {
     const entry = find(entries, id)
-    if (entry === undefined || !isKind(entry, EntryKinds.Record)) return []
+    if (entry === undefined || !isKind(entry, EntryKind.enums.Record)) return []
     if (!inForce(entries, id)) return []
     const { version, events } = versionEvents(entries, entry)
     return events.map(

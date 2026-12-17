@@ -5,7 +5,7 @@
  */
 import { Array as Arr, Equal, Match, Option } from "effect"
 import {
-  EntryKinds,
+  EntryKind,
   type CorrectAct,
   type Entry,
   type EntryId,
@@ -82,10 +82,10 @@ const inForceRefusals = <S, E>(
   entry: Entry<S, E>,
 ): ReadonlyArray<LedgerRefusal> =>
   Match.valueTags(entry.act, {
-    [EntryKinds.Setup]: () => [],
-    [EntryKinds.Record]: () => [],
-    [EntryKinds.Correct]: (act) => correctionRefusals(seen, entry.id, act),
-    [EntryKinds.Retract]: (act) => retractionRefusals(seen, entry.id, act),
+    [EntryKind.enums.Setup]: () => [],
+    [EntryKind.enums.Record]: () => [],
+    [EntryKind.enums.Correct]: (act) => correctionRefusals(seen, entry.id, act),
+    [EntryKind.enums.Retract]: (act) => retractionRefusals(seen, entry.id, act),
   })
 
 /** `CorrectionOfRetracted` when the target was out of force (ruling 11). */

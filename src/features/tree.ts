@@ -3,7 +3,7 @@
  * tree rooted at the setup, with no fork, so write order is one chain.
  */
 import { Array as Arr, Option, Record as Rec, pipe } from "effect"
-import { EntryIdOrder, EntryKinds, type EntryId } from "../domain/ledger.ts"
+import { EntryIdOrder, EntryKind, type EntryId } from "../domain/ledger.ts"
 import type { KnownEntry } from "./known.ts"
 import { keyOf } from "./ledger-index.ts"
 import {
@@ -68,7 +68,7 @@ export const forks = (
 
 /** Whether the identifier is known to be a setup. */
 const isSetup = (node: KnownEntry): boolean =>
-  Option.contains(node.kind, EntryKinds.Setup)
+  Option.contains(node.kind, EntryKind.enums.Setup)
 
 /** Whether the identifier's kind is unknown, its variants disagreeing. */
 const isOfUnknownKind = (node: KnownEntry): boolean => Option.isNone(node.kind)

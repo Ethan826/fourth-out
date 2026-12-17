@@ -8,13 +8,12 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  RunnerOrigins,
-  type Base,
+  Base,
+  DestinationKind,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
-import { Halves, Teams } from "../../src/domain/game.ts"
-import { ThirdOutKinds } from "../../src/domain/plays.ts"
+import { Half, Team } from "../../src/domain/game.ts"
+import { ThirdOutKind } from "../../src/domain/plays.ts"
 import * as s1 from "../support/worked/section-13-1.ts"
 import * as s2 from "../support/worked/section-13-2.ts"
 import { thirdOut, thirdOutOf } from "../support/resolved.ts"
@@ -33,17 +32,17 @@ import { eventRef, seeded, view } from "../support/step.ts"
  * first, Murray up.
  */
 const rulingC1 = seeded({
-  half: Halves.Bottom,
+  half: Half.enums.Bottom,
   outs: 1,
-  bases: { [Bases.First]: "b3", [Bases.Second]: "b2" },
-  due: { [Teams.VisitingTeam]: 4, [Teams.HomeTeam]: 4 },
+  bases: { [Base.enums.First]: "b3", [Base.enums.Second]: "b2" },
+  due: { [Team.enums.VisitingTeam]: 4, [Team.enums.HomeTeam]: 4 },
 })
 
 /** A runner who reached a base, with nothing stated. */
 const reachedBy = (runner: string, base: Base) =>
   Option.some({
     runner,
-    destination: { _tag: DestinationKinds.Reached, base },
+    destination: { _tag: DestinationKind.enums.Reached, base },
     stated: Option.none(),
   })
 
@@ -94,11 +93,15 @@ describe("section 13.1, box 4: a passed ball, then Murray's walk", () => {
     if (walk && Result.isSuccess(walk)) {
       const resolution = Option.getOrUndefined(walk.success.resolution)
       const outcomes = resolution?.play.outcomes
-      expect(outcomes?.[RunnerOrigins.Batter]).toEqual(
-        reachedBy("murre001", Bases.First),
+      expect(outcomes?.[RunnerOrigin.enums.Batter]).toEqual(
+        reachedBy("murre001", Base.enums.First),
       )
-      expect(outcomes?.[Bases.Second]).toEqual(reachedBy("b3", Bases.Second))
-      expect(outcomes?.[Bases.Third]).toEqual(reachedBy("b2", Bases.Third))
+      expect(outcomes?.[Base.enums.Second]).toEqual(
+        reachedBy("b3", Base.enums.Second),
+      )
+      expect(outcomes?.[Base.enums.Third]).toEqual(
+        reachedBy("b2", Base.enums.Third),
+      )
     }
   })
 
@@ -134,8 +137,8 @@ describe("section 13.1, box 4: a passed ball, then Murray's walk", () => {
 /** The state after D3's single in section 13.2: two out, D3 on first. */
 const afterD3Single = seeded({
   outs: 2,
-  bases: { [Bases.First]: "d3" },
-  due: { [Teams.VisitingTeam]: 4 },
+  bases: { [Base.enums.First]: "d3" },
+  due: { [Team.enums.VisitingTeam]: 4 },
 })
 
 describe("section 13.2: a caught stealing for the third out", () => {
@@ -154,9 +157,9 @@ describe("section 13.2: a caught stealing for the third out", () => {
     if (last === undefined || Result.isFailure(last)) {
       return expect.unreachable("the caught stealing was refused")
     }
-    expect(last.success.after.due[Teams.VisitingTeam]).toBe(4)
+    expect(last.success.after.due[Team.enums.VisitingTeam]).toBe(4)
     expect(thirdOutOf(last.success)).toEqual(
-      thirdOut(Bases.First, ThirdOutKinds.TimePlay),
+      thirdOut(Base.enums.First, ThirdOutKind.enums.TimePlay),
     )
   })
 
@@ -178,12 +181,12 @@ describe("section 13.2: a caught stealing for the third out", () => {
     ])
     const last = rows[3]?.result
     if (last && Result.isSuccess(last)) {
-      expect(last.success.after.due[Teams.VisitingTeam]).toBe(4)
+      expect(last.success.after.due[Team.enums.VisitingTeam]).toBe(4)
       const resolution = Option.getOrUndefined(last.success.resolution)
       expect(resolution?.thirdOut).toEqual(
         Option.some({
-          origin: Option.some(Bases.First),
-          kind: Option.some(ThirdOutKinds.TimePlay),
+          origin: Option.some(Base.enums.First),
+          kind: Option.some(ThirdOutKind.enums.TimePlay),
         }),
       )
     } else {

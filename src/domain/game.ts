@@ -3,72 +3,63 @@
  * starting lineup card (design section 7.8), with the vocabularies of
  * the game this tranche needs (design section 9).
  */
-import { Record as Rec, Result, Schema } from "effect"
+import { Result, Schema } from "effect"
 import { Player } from "./players.ts"
 import { FieldingPosition } from "./positions.ts"
 import { strictParsing } from "./strict.ts"
 
 /** The two teams, named so that neither is the plate (section 9). */
-export const Teams = {
+export const Team = Schema.Enum({
   VisitingTeam: "visitingTeam",
   HomeTeam: "homeTeam",
-} as const
+})
 
 /**
  * The halves of an inning (design section 9): the visitors bat in the
  * top half and the home team in the bottom (design section 8.1).
  */
-export const Halves = { Top: "top", Bottom: "bottom" } as const
+export const Half = Schema.Enum({ Top: "top", Bottom: "bottom" })
 
 /** The rules a game is played under; one profile now (ruling 12). */
-export const RulesProfiles = { MlbRegularSeason: "mlbRegularSeason" } as const
+export const RulesProfile = Schema.Enum({
+  MlbRegularSeason: "mlbRegularSeason",
+})
+
+/** The rules profile a setup names. */
+export type RulesProfile = typeof RulesProfile.Type
 
 /** The scorer's stated reason for calling a game (design section 9). */
-export const CallReasons = {
+export const CallReason = Schema.Enum({
   Weather: "weather",
   Darkness: "darkness",
   Curfew: "curfew",
   Other: "other",
-} as const
+})
+
+/** The stated reason a game was called. */
+export type CallReason = typeof CallReason.Type
 
 /**
  * Why a lineup card is illegal, in the order the check reports them
  * (design sections 7.8 and 9). `positionUnfilled` is gone: a card has a
  * player at every position by its type (coordinator ruling 3).
  */
-export const IllegalLineupReasons = {
+export const IllegalLineupReason = Schema.Enum({
   DuplicateBatter: "duplicateBatter",
   BattersAreNotFielders: "battersAreNotFielders",
   DesignatedHitterFields: "designatedHitterFields",
   PitcherBats: "pitcherBats",
   BattingAndFieldingDiffer: "battingAndFieldingDiffer",
-} as const
+})
 
 /** The last batting slot (design section 7.8). */
 const lastSlot = 9
 
-/** The schema of a team, from {@link Teams}. */
-export const Team = Schema.Literals(Rec.values(Teams))
-
 /** `visitingTeam` or `homeTeam`. */
 export type Team = typeof Team.Type
 
-/** The schema of a half-inning, from {@link Halves}. */
-export const Half = Schema.Literals(Rec.values(Halves))
-
 /** `top` or `bottom`. */
 export type Half = typeof Half.Type
-
-/** The schema of a rules profile, from {@link RulesProfiles}. */
-export const RulesProfile = Schema.Literals(Rec.values(RulesProfiles))
-
-/** The schema of a call's reason, from {@link CallReasons}. */
-export const CallReason = Schema.Literals(Rec.values(CallReasons))
-
-/** The schema of a lineup card's fault, from {@link IllegalLineupReasons}. */
-export const IllegalLineupReason = Schema.Literals(
-  Rec.values(IllegalLineupReasons),
-)
 
 /** One reason a lineup card is illegal. */
 export type IllegalLineupReason = typeof IllegalLineupReason.Type
@@ -99,7 +90,7 @@ export const BattingOrder = Schema.Tuple([
  * at each of the nine positions, and the designated hitter's slot when the
  * team uses one. One player may appear in both lists. The design's
  * `designatedHitter` is named `designatedHitterSlot`, since the string
- * `designatedHitter` is a value of `SubstitutionRoles` (one string, one
+ * `designatedHitter` is a value of `SubstitutionRoleTag` (one string, one
  * meaning, design section 9).
  */
 export const Lineup = Schema.Struct({
@@ -132,7 +123,7 @@ export const TeamInfo = Schema.Struct({
 
 /**
  * The setup of a game (design section 7.8): the rules profile, each team,
- * and each team's lineup card, both keyed by {@link Teams}.
+ * and each team's lineup card, both keyed by {@link Team}.
  */
 export const GameSetup = Schema.Struct({
   rulesProfile: RulesProfile,

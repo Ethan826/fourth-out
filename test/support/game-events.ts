@@ -5,10 +5,10 @@
 // events are legal, and never asks `step`. The plays are built in
 // ./game-plays.ts. After a strike at an unknown count, a batter play is
 // now and then a strikeout whose batter runs (coordinator ruling R8, F2).
-import { Bases, type Base } from "../../src/domain/bases.ts"
+import { Base } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
-import { PitchOutcomes, type PitchOutcome } from "../../src/domain/pitch.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import type { Plain } from "../features/step-oracle.ts"
 import { chooser, oneOf, type Choose } from "./choices.ts"
 import {
@@ -21,7 +21,7 @@ import { comment, observed, override, throwTo, thrown } from "./plays.ts"
 export { parkMiller } from "./choices.ts"
 export { orders } from "./game-plays.ts"
 
-const P = PitchOutcomes
+const P = PitchOutcome.enums
 
 /** Pitch outcomes, weighted toward balls, strikes and fouls. */
 const pitchOutcomes: ReadonlyArray<PitchOutcome> = [
@@ -56,14 +56,18 @@ const battedOutcomes: ReadonlyArray<PitchOutcome> = [
   P.InPlayOnPitchout,
 ]
 
-const baseList: ReadonlyArray<Base> = [Bases.First, Bases.Second, Bases.Third]
+const baseList: ReadonlyArray<Base> = [
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
+]
 
 /** A pitch, now and then one put in play. */
 const pitchFor = (choose: Choose): EncodedGameEvent =>
   thrown(
     choose(3) === 0
       ? oneOf(choose, battedOutcomes, P.InPlay)
-      : PitchOutcomes.Ball,
+      : PitchOutcome.enums.Ball,
   )
 
 /** The event a script number picks, given the plain scorer's state. */
@@ -76,17 +80,22 @@ export const eventFor = (seed: number, plain: Plain): EncodedGameEvent => {
   if (kind < 16) return thrown(oneOf(choose, pitchOutcomes, P.Ball))
   if (kind === 16) return pitchFor(choose)
   if (kind === 17) return observed(choose(4), choose(3))
-  if (kind === 18) return throwTo(oneOf(choose, baseList, Bases.First))
+  if (kind === 18) return throwTo(oneOf(choose, baseList, Base.enums.First))
   if (kind === 19) return comment("generated")
   if (kind === 20) {
-    return override(oneOf(choose, baseList, Bases.First), "relief1")
+    return override(oneOf(choose, baseList, Base.enums.First), "relief1")
   }
   if (kind < 30) return runnerPlayFor(choose, occupied, plain)
   if (plain.strikeUnseen && choose(2) === 0) {
     return strikeoutRunnerFor(choose, plain)
   }
   return groundRuleNow(choose, occupied, plain)
-    ? batterPlayFor(choose, occupied, plain, BatterResults.GroundRuleDouble)
+    ? batterPlayFor(
+        choose,
+        occupied,
+        plain,
+        BatterResult.enums.GroundRuleDouble,
+      )
     : batterPlayFor(choose, occupied, plain)
 }
 

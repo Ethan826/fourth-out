@@ -6,7 +6,7 @@ import { expect } from "@effect/vitest"
 import { Result } from "effect"
 import type { EventRef } from "../../src/domain/effective.ts"
 import {
-  GameEventKinds,
+  GameEventKind,
   type EncodedGameEvent,
 } from "../../src/domain/events.ts"
 import type { GameState } from "../../src/domain/state.ts"
@@ -23,7 +23,7 @@ export interface Case {
 
 /** The reserved event, batting out of turn. */
 export const battingOrderAdjustment: EncodedGameEvent = {
-  _tag: GameEventKinds.BattingOrderAdjustment,
+  _tag: GameEventKind.enums.BattingOrderAdjustment,
 }
 
 /**

@@ -2,11 +2,11 @@
 // and defaults. Stored entries only; each case is its own ledger. The
 // correction the section says is refused at its own place is an attempt,
 // kept apart from every ledger.
-import { Bases } from "../../../src/domain/bases.ts"
+import { Base } from "../../../src/domain/bases.ts"
 import type { EncodedGameEntry } from "../../../src/domain/game-ledger.ts"
-import { PitchOutcomes } from "../../../src/domain/pitch.ts"
-import { BattedBallTypes, BatterResults } from "../../../src/domain/plays.ts"
-import { FieldingPositions } from "../../../src/domain/positions.ts"
+import { PitchOutcome } from "../../../src/domain/pitch.ts"
+import { BattedBallType, BatterResult } from "../../../src/domain/plays.ts"
+import { FieldingPosition } from "../../../src/domain/positions.ts"
 import {
   batterPlay,
   correctEntry,
@@ -27,9 +27,9 @@ export const flyOutCorrection: ReadonlyArray<EncodedGameEntry> = [
     "10@A",
     "9@A",
     "7@A",
-    batterPlay(BatterResults.FieldedOut, "b3", {
-      fielders: [FieldingPositions.LeftField],
-      battedBall: { type: BattedBallTypes.Fly },
+    batterPlay(BatterResult.enums.FieldedOut, "b3", {
+      fielders: [FieldingPosition.enums.LeftField],
+      battedBall: { type: BattedBallType.enums.Fly },
     }),
   ),
 ]
@@ -37,32 +37,32 @@ export const flyOutCorrection: ReadonlyArray<EncodedGameEntry> = [
 /** Second case: `10@A` removes the passed ball and keeps the pitch. */
 export const passedBallRemoved: ReadonlyArray<EncodedGameEntry> = [
   ...boxFour,
-  correctEntry("10@A", "9@A", "8@A", pitch(PitchOutcomes.IntentionalBall)),
+  correctEntry("10@A", "9@A", "8@A", pitch(PitchOutcome.enums.IntentionalBall)),
 ]
 
 /** D1's single, which the third case's `8@B` records. */
-const singleOnB = batterPlay(BatterResults.Single, "d1", {
-  fielders: [FieldingPositions.CenterField],
+const singleOnB = batterPlay(BatterResult.enums.Single, "d1", {
+  fielders: [FieldingPosition.enums.CenterField],
 })
 
 /** Section 13.3 to `6@B`, then the in-play pitch and the single, two acts. */
 export const beforePlayCorrectedAlone: ReadonlyArray<EncodedGameEntry> = [
   ...onDeviceA,
   foulOnB,
-  recordEntry("7@B", "6@B", "6@B", pitch(PitchOutcomes.InPlay)),
+  recordEntry("7@B", "6@B", "6@B", pitch(PitchOutcome.enums.InPlay)),
   recordEntry("8@B", "7@B", "7@B", singleOnB),
 ]
 
 /** Third case: `9@B` corrects the in-play pitch to a hit batter. */
 export const hitBatterCorrection: ReadonlyArray<EncodedGameEntry> = [
   ...beforePlayCorrectedAlone,
-  correctEntry("9@B", "8@B", "7@B", pitch(PitchOutcomes.HitBatter)),
+  correctEntry("9@B", "8@B", "7@B", pitch(PitchOutcome.enums.HitBatter)),
 ]
 
 /** First control: `9@B` corrects the pitch to an unknown one instead. */
 export const unknownPitchControl: ReadonlyArray<EncodedGameEntry> = [
   ...beforePlayCorrectedAlone,
-  correctEntry("9@B", "8@B", "7@B", pitch(PitchOutcomes.Unknown)),
+  correctEntry("9@B", "8@B", "7@B", pitch(PitchOutcome.enums.Unknown)),
 ]
 
 /** Second control: `9@B` kept, and `10@B` corrects the play to a hit by pitch. */
@@ -72,7 +72,7 @@ export const hitByPitchControl: ReadonlyArray<EncodedGameEntry> = [
     "10@B",
     "9@B",
     "8@B",
-    batterPlay(BatterResults.HitByPitch, "d1"),
+    batterPlay(BatterResult.enums.HitByPitch, "d1"),
   ),
 ]
 
@@ -87,7 +87,7 @@ export const hitByPitchControl: ReadonlyArray<EncodedGameEntry> = [
 export const playCorrectedAloneAttempt = {
   ledger: beforePlayCorrectedAlone,
   target: "8@B",
-  events: [batterPlay(BatterResults.HitByPitch, "d1")],
+  events: [batterPlay(BatterResult.enums.HitByPitch, "d1")],
 } as const
 
 /** Fourth case: the imported file's ledger, `1@A` to `6@A`. */
@@ -97,24 +97,37 @@ export const imported: ReadonlyArray<EncodedGameEntry> = [
     "2@A",
     "1@A",
     "1@A",
-    batterPlay(BatterResults.Single, "d1", {
-      fielders: [FieldingPositions.CenterField],
+    batterPlay(BatterResult.enums.Single, "d1", {
+      fielders: [FieldingPosition.enums.CenterField],
     }),
   ),
-  recordEntry("3@A", "2@A", "2@A", batterPlay(BatterResults.Strikeout, "d2")),
-  recordEntry("4@A", "3@A", "3@A", batterPlay(BatterResults.Walk, "d3")),
-  recordEntry("5@A", "4@A", "4@A", batterPlay(BatterResults.Strikeout, "d4")),
+  recordEntry(
+    "3@A",
+    "2@A",
+    "2@A",
+    batterPlay(BatterResult.enums.Strikeout, "d2"),
+  ),
+  recordEntry("4@A", "3@A", "3@A", batterPlay(BatterResult.enums.Walk, "d3")),
+  recordEntry(
+    "5@A",
+    "4@A",
+    "4@A",
+    batterPlay(BatterResult.enums.Strikeout, "d4"),
+  ),
   recordEntry(
     "6@A",
     "5@A",
     "5@A",
-    batterPlay(BatterResults.Single, "d5", {
-      fielders: [FieldingPositions.RightField],
+    batterPlay(BatterResult.enums.Single, "d5", {
+      fielders: [FieldingPosition.enums.RightField],
       runners: {
-        [Bases.Second]: home(1),
-        [Bases.First]: out(Bases.Third, {
+        [Base.enums.Second]: home(1),
+        [Base.enums.First]: out(Base.enums.Third, {
           credits: [
-            credit(FieldingPositions.RightField, FieldingPositions.ThirdBase),
+            credit(
+              FieldingPosition.enums.RightField,
+              FieldingPosition.enums.ThirdBase,
+            ),
           ],
           order: 2,
         }),
@@ -130,8 +143,8 @@ export const importedThenTriple: ReadonlyArray<EncodedGameEntry> = [
     "7@A",
     "6@A",
     "2@A",
-    batterPlay(BatterResults.Triple, "d1", {
-      fielders: [FieldingPositions.CenterField],
+    batterPlay(BatterResult.enums.Triple, "d1", {
+      fielders: [FieldingPosition.enums.CenterField],
     }),
   ),
 ]

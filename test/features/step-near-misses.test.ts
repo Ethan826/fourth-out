@@ -4,9 +4,9 @@
 // give, not just that the event was applied. The walks, the balk and the
 // runner plays have their own files.
 import { describe, expect, it } from "@effect/vitest"
-import { PendingResults, PitchOutcomes } from "../../src/domain/pitch.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
-import { Bases } from "../../src/domain/bases.ts"
+import { PendingResult, PitchOutcome } from "../../src/domain/pitch.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
+import { Base } from "../../src/domain/bases.ts"
 import {
   PitchAfterPlateAppearanceEnded,
   PlayInconsistentWithPitch,
@@ -32,17 +32,17 @@ import {
 import { applied, at, played, view } from "../support/step.ts"
 
 const signaled = (batter: string) =>
-  play(BatterResults.IntentionalWalkSignaled, batter)
-const unknown = thrown(PitchOutcomes.Unknown)
-const noPitch = thrown(PitchOutcomes.NoPitch)
-const foulBunt = thrown(PitchOutcomes.FoulBunt)
+  play(BatterResult.enums.IntentionalWalkSignaled, batter)
+const unknown = thrown(PitchOutcome.enums.Unknown)
+const noPitch = thrown(PitchOutcome.enums.NoPitch)
+const foulBunt = thrown(PitchOutcome.enums.FoulBunt)
 
 describe("the count's near misses", () => {
   it("a foul at two strikes leaves the count; a foul bunt is strike 3", () => {
     expect(view(played({}, strike, strike, foul)).count).toBe("0-2")
     const bunt = played({}, strike, strike, foulBunt)
     expect(view(bunt).count).toBe("0-3")
-    expect(bunt.plateAppearance.pending).toBe(PendingResults.ThirdStrike)
+    expect(bunt.plateAppearance.pending).toBe(PendingResult.enums.ThirdStrike)
     const out = played({}, strike, strike, foulBunt, strikeout("d1"))
     expect(view(out)).toMatchObject({ out: 1, due: "d2" })
   })
@@ -125,12 +125,14 @@ describe("the count checks need a recorded pitch (design section 8.3)", () => {
 })
 
 describe("the pending result's near misses", () => {
-  const onFirst = { bases: { [Bases.First]: "d5" } }
-  const passed = onPitch([passedBall], { [Bases.First]: reached(Bases.Second) })
+  const onFirst = { bases: { [Base.enums.First]: "d5" } }
+  const passed = onPitch([passedBall], {
+    [Base.enums.First]: reached(Base.enums.Second),
+  })
 
   it("a passed ball, then the batter play, after strike three", () => {
     const state = played(onFirst, strike, strike, strike, passed)
-    expect(state.plateAppearance.pending).toBe(PendingResults.ThirdStrike)
+    expect(state.plateAppearance.pending).toBe(PendingResult.enums.ThirdStrike)
     expect(view(state)).toMatchObject({ bases: "- d5 -", count: "0-3" })
     const out = played(onFirst, strike, strike, strike, passed, strikeout("d1"))
     expect(view(out)).toMatchObject({
@@ -149,7 +151,7 @@ describe("the pending result's near misses", () => {
         refusal: (event) =>
           new PitchAfterPlateAppearanceEnded({
             event,
-            pending: PendingResults.ThirdStrike,
+            pending: PendingResult.enums.ThirdStrike,
           }),
       })
     }
@@ -157,12 +159,12 @@ describe("the pending result's near misses", () => {
 
   it("a third out on the bases, a result pending, then a fresh count", () => {
     const state = played(
-      { outs: 2, bases: { [Bases.First]: "d5" } },
+      { outs: 2, bases: { [Base.enums.First]: "d5" } },
       ball,
       ball,
       ball,
       ball,
-      between([caughtStealing(Bases.Second)]),
+      between([caughtStealing(Base.enums.Second)]),
     )
     expect(view(state)).toMatchObject({
       inn: "B1",
@@ -171,7 +173,7 @@ describe("the pending result's near misses", () => {
       due: "bumba001",
       count: "0-0",
     })
-    expect(state.plateAppearance.pending).toBe(PendingResults.Open)
+    expect(state.plateAppearance.pending).toBe(PendingResult.enums.Open)
   })
 })
 
@@ -199,18 +201,18 @@ describe("claim C5: the signaled intentional walk", () => {
       refusal: (event) =>
         new PlayInconsistentWithPitch({
           event,
-          pending: PendingResults.FourthBall,
-          result: BatterResults.IntentionalWalkSignaled,
+          pending: PendingResult.enums.FourthBall,
+          result: BatterResult.enums.IntentionalWalkSignaled,
         }),
     })
     expectRefusal({
       seed: {},
-      events: [ball, strike, thrown(PitchOutcomes.InPlay), signaled("d1")],
+      events: [ball, strike, thrown(PitchOutcome.enums.InPlay), signaled("d1")],
       refusal: (event) =>
         new PlayInconsistentWithPitch({
           event,
-          pending: PendingResults.BallInPlay,
-          result: BatterResults.IntentionalWalkSignaled,
+          pending: PendingResult.enums.BallInPlay,
+          result: BatterResult.enums.IntentionalWalkSignaled,
         }),
     })
   })
@@ -218,7 +220,7 @@ describe("claim C5: the signaled intentional walk", () => {
   it("a pitched intentional walk at 1-1 is WalkWithoutFourBalls", () => {
     expectRefusal({
       seed: {},
-      events: [ball, strike, play(BatterResults.IntentionalWalk, "d1")],
+      events: [ball, strike, play(BatterResult.enums.IntentionalWalk, "d1")],
       refusal: (event) =>
         new WalkWithoutFourBalls({ event, count: { balls: 1, strikes: 1 } }),
     })

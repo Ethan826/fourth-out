@@ -6,7 +6,7 @@
 import { Array as Arr, HashSet, Option } from "effect"
 import type { BatterPlay, RunnerPlay } from "../domain/events.ts"
 import type { PlayerId } from "../domain/players.ts"
-import { BatterResults, type PlayMark } from "../domain/plays.ts"
+import { BatterResult, type PlayMark } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
 import type { RunnerPlayPart } from "../domain/runner-parts.ts"
 import type { GameState } from "../domain/state.ts"
@@ -50,7 +50,7 @@ export const batterPlayTerms = (
     parts: play.alongside,
     batter: Option.map(batterDefault(play.result), withBatter),
     awardFor: () => awardOfResult(state, play.result, play.marks),
-    struckOut: play.result === BatterResults.Strikeout,
+    struckOut: play.result === BatterResult.enums.Strikeout,
     marks: play.marks,
   }
 }

@@ -1,11 +1,11 @@
 // The plain scorer's batter defaults and awards (see ./step-oracle.ts),
 // written from design section 7.7 and task rulings 1 to 3, not from
 // src/features. Places are numbers as in ./step-oracle-places.ts.
-import { BatterResults, PlayMarks } from "../../src/domain/plays.ts"
+import { BatterResult, PlayMark } from "../../src/domain/plays.ts"
 import { noAward, type AwardRule } from "./step-oracle-places.ts"
 import type { Plain } from "./step-oracle-state.ts"
 
-const R = BatterResults
+const R = BatterResult.enums
 
 /** The batter's default place: none on a foul-fly error. */
 export const batterDefault = (result: string): number | undefined => {
@@ -56,8 +56,8 @@ export const awardOf = (
   atPitch: (origin: number) => number,
 ): AwardRule => {
   const placed =
-    marks.includes(PlayMarks.Interference) ||
-    marks.includes(PlayMarks.Obstruction)
+    marks.includes(PlayMark.enums.Interference) ||
+    marks.includes(PlayMark.enums.Obstruction)
   const dead = placed ? "default" : "dead"
   if (result === R.Walk || result === R.IntentionalWalk) {
     return { kind: "live", runner: forcedOn }
@@ -69,7 +69,7 @@ export const awardOf = (
     return { kind: dead, runner: twoOn }
   }
   if (result === R.HomeRun) {
-    const inPark = marks.includes(PlayMarks.InsideTheParkHomeRun)
+    const inPark = marks.includes(PlayMark.enums.InsideTheParkHomeRun)
     return { kind: inPark ? "default" : dead, runner: () => 4 }
   }
   return noAward

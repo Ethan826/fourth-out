@@ -5,15 +5,13 @@
  * first, or a time play (OBR rule 5.08(a); OBR, Definitions of Terms,
  * "Force Play", and rule 5.09(b)(6)).
  */
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, Order } from "effect"
 import {
-  Bases,
-  RunnerOrigins,
-  type Base,
+  Base,
+  RunnerOrigin,
   type PlateBase,
-  type RunnerOrigin,
 } from "../domain/bases.ts"
-import { ThirdOutKinds, type ThirdOutKind } from "../domain/plays.ts"
+import { ThirdOutKind } from "../domain/plays.ts"
 import type {
   ResolvedOutcome,
   ResolvedOutcomes,
@@ -22,9 +20,9 @@ import type { GameState } from "../domain/state.ts"
 import {
   baseOrder,
   becameRunner,
-  destinationRank,
+  byDistance,
+  byOrigin,
   oneBaseAhead,
-  originRank,
   outAt,
   statesForceRemoved,
 } from "./places.ts"
@@ -67,7 +65,7 @@ export const forcesOf = (
       each.destination,
       Option.exists(each.stated, statesForceRemoved),
     )
-  const batterRuns = Option.exists(outcomes[RunnerOrigins.Batter], runs)
+  const batterRuns = Option.exists(outcomes[RunnerOrigin.enums.Batter], runs)
   const isOccupied = (base: Base) => Option.isSome(state.bases[base])
   const isBehind = (base: Base) => (each: Base) => each !== base
   const isForced = (base: Base) =>
@@ -77,9 +75,9 @@ export const forcesOf = (
   return {
     batterRuns,
     forced: {
-      [Bases.First]: isForced(Bases.First),
-      [Bases.Second]: isForced(Bases.Second),
-      [Bases.Third]: isForced(Bases.Third),
+      [Base.enums.First]: isForced(Base.enums.First),
+      [Base.enums.Second]: isForced(Base.enums.Second),
+      [Base.enums.Third]: isForced(Base.enums.Third),
     },
   }
 }
@@ -131,7 +129,7 @@ const kindOfOut = (
   out: PlayOut,
 ): ThirdOutKind =>
   Match.value(out.origin).pipe(
-    Match.when(RunnerOrigins.Batter, () => batterOutKind(forces, out)),
+    Match.when(RunnerOrigin.enums.Batter, () => batterOutKind(forces, out)),
     Match.orElse((base) => runnerOutKind(forces, earlier, base, out)),
   )
 
@@ -141,9 +139,9 @@ const kindOfOut = (
  * anywhere beyond first (OBR rule 5.08(a)).
  */
 const batterOutKind = (forces: Forces, out: PlayOut): ThirdOutKind =>
-  !forces.batterRuns || (out.place === Bases.First && !out.forceRemoved)
-    ? ThirdOutKinds.BatterBeforeFirst
-    : ThirdOutKinds.TimePlay
+  !forces.batterRuns || (out.place === Base.enums.First && !out.forceRemoved)
+    ? ThirdOutKind.enums.BatterBeforeFirst
+    : ThirdOutKind.enums.TimePlay
 
 /** A runner's out: a force while the force on him holds (section 7.6). */
 const runnerOutKind = (
@@ -152,13 +150,16 @@ const runnerOutKind = (
   base: Base,
   out: PlayOut,
 ): ThirdOutKind => {
-  const isBehind = (each: RunnerOrigin) => originRank[each] < originRank[base]
-  const withinForcedBase =
-    destinationRank(outAt(out.place)) <= destinationRank(oneBaseAhead[base])
+  const isBehind = (each: RunnerOrigin) =>
+    Order.isLessThan(byOrigin)(each, base)
+  const withinForcedBase = Order.isLessThanOrEqualTo(byDistance)(
+    outAt(out.place),
+    oneBaseAhead[base],
+  )
   return forces.forced[base] &&
     withinForcedBase &&
     !out.forceRemoved &&
     !Arr.some(earlier, isBehind)
-    ? ThirdOutKinds.Force
-    : ThirdOutKinds.TimePlay
+    ? ThirdOutKind.enums.Force
+    : ThirdOutKind.enums.TimePlay
 }

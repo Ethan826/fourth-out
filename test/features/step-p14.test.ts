@@ -10,8 +10,8 @@
 // and O, O and R, and T0 and T1 of section 13.9 are always included.
 import { describe, expect, it } from "@effect/vitest"
 import { Arbitrary, Option, Result, Schema } from "effect"
-import { Bases, PlateBases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { BatterResults, ThirdOutKinds } from "../../src/domain/plays.ts"
+import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
+import { BatterResult, ThirdOutKind } from "../../src/domain/plays.ts"
 import { step } from "../../src/features/step.ts"
 import { chooser, shuffled, type Choose } from "../support/choices.ts"
 import { home, out, play, reached } from "../support/plays.ts"
@@ -34,16 +34,25 @@ interface Built {
   readonly parts: ReadonlyMap<number, Part>
 }
 
-const names = [RunnerOrigins.Batter, Bases.First, Bases.Second, Bases.Third]
+const names = [
+  RunnerOrigin.enums.Batter,
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
+]
 const players = ["", "d5", "d6", "d7"]
-const baseNames = [Bases.First, Bases.Second, Bases.Third] as const
+const baseNames = [
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
+] as const
 
 /** A base by number, 1 to 3. */
-const baseAt = (place: number) => baseNames[place - 1] ?? Bases.First
+const baseAt = (place: number) => baseNames[place - 1] ?? Base.enums.First
 
 /** A place an out is made, by number, 1 to 4. */
 const plateAt = (place: number) =>
-  place === 4 ? PlateBases.HomePlate : baseAt(place)
+  place === 4 ? PlateBase.enums.HomePlate : baseAt(place)
 
 /**
  * A third-out play with a crossing: the lead runner crosses, enough of
@@ -96,8 +105,8 @@ const stepped = (built: Built) => {
   }
   const batterOut = (built.parts.get(0)?.place ?? 1) < 0
   const result = batterOut
-    ? BatterResults.FieldedOut
-    : BatterResults.FieldersChoice
+    ? BatterResult.enums.FieldedOut
+    : BatterResult.enums.FieldersChoice
   const event = at("2@A#0", play(result, "d1", { runners }))
   return success(step(seeded(seed), event))
 }
@@ -126,7 +135,7 @@ const withPart = (built: Built, origin: number, part: Part): Built => ({
 const checkP14 = (built: Built) => {
   const before = readOf(built)
   const lead = Math.max(...built.onBase)
-  const third = names.indexOf(before.origin ?? RunnerOrigins.Batter)
+  const third = names.indexOf(before.origin ?? RunnerOrigin.enums.Batter)
   const crossing = built.parts.get(lead)
   const out = built.parts.get(third)
   if (crossing?.order === undefined || out?.order === undefined) {
@@ -149,16 +158,16 @@ const checkP14 = (built: Built) => {
     )
     const after = readOf(swapped)
     expect(after.kind).toBe(before.kind)
-    const flips = before.kind === ThirdOutKinds.TimePlay
+    const flips = before.kind === ThirdOutKind.enums.TimePlay
     expect(after.run === before.run).toBe(!flips)
   }
   const removable =
-    before.kind === ThirdOutKinds.Force ||
-    (before.kind === ThirdOutKinds.BatterBeforeFirst && out.place === -1)
+    before.kind === ThirdOutKind.enums.Force ||
+    (before.kind === ThirdOutKind.enums.BatterBeforeFirst && out.place === -1)
   if (removable && crossing.order < out.order) {
     expect(before.run).toBe("h")
     const flagged = readOf(withPart(built, third, { ...out, removed: true }))
-    expect(flagged.kind).toBe(ThirdOutKinds.TimePlay)
+    expect(flagged.kind).toBe(ThirdOutKind.enums.TimePlay)
     expect(flagged.codes).toEqual({ ...before.codes, [names[lead] ?? ""]: "H" })
   }
   return before.kind
@@ -186,7 +195,7 @@ describe("property P14", () => {
     const kinds = new Set(
       Array.from({ length: 200 }, (_, seed) => checkP14(build(chooser(seed)))),
     )
-    expect([...kinds].sort()).toEqual(Object.values(ThirdOutKinds).sort())
+    expect([...kinds].sort()).toEqual(Object.values(ThirdOutKind.enums).sort())
   })
 })
 
@@ -203,21 +212,25 @@ describe("property P14's fixed pairs (section 13.9)", () => {
     Option.flatMap(thirdOutOf(last(ledger)), (each) => each.kind)
 
   it("F0 and O: the flag turns force into a time play, the run in", () => {
-    expect(kindOf(s9.onPrefixY.F0)).toEqual(Option.some(ThirdOutKinds.Force))
-    expect(kindOf(s9.onPrefixY.O)).toEqual(Option.some(ThirdOutKinds.TimePlay))
+    expect(kindOf(s9.onPrefixY.F0)).toEqual(
+      Option.some(ThirdOutKind.enums.Force),
+    )
+    expect(kindOf(s9.onPrefixY.O)).toEqual(
+      Option.some(ThirdOutKind.enums.TimePlay),
+    )
   })
 
   it("O and R: the same touch, only the flag differs", () => {
-    expect(codesOf(last(s9.onPrefixY.O))[Bases.Third]).toBe("H")
-    expect(codesOf(last(s9.onPrefixY.R))[Bases.Third]).toBe("h")
+    expect(codesOf(last(s9.onPrefixY.O))[Base.enums.Third]).toBe("H")
+    expect(codesOf(last(s9.onPrefixY.R))[Base.enums.Third]).toBe("h")
   })
 
   it("T0 and T1: the batter's flag turns batterBeforeFirst", () => {
     expect(kindOf(s9.onPrefixZ.T0)).toEqual(
-      Option.some(ThirdOutKinds.BatterBeforeFirst),
+      Option.some(ThirdOutKind.enums.BatterBeforeFirst),
     )
     expect(kindOf(s9.onPrefixZ.T1)).toEqual(
-      Option.some(ThirdOutKinds.TimePlay),
+      Option.some(ThirdOutKind.enums.TimePlay),
     )
   })
 })

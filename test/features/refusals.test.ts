@@ -2,7 +2,7 @@
 // 6.3, checks 1 and 2), each on its own case (claims L5 and L7), with the
 // whole diagnostic asserted under every permutation of the ledger.
 import { describe, it } from "@effect/vitest"
-import { ReferenceRoles } from "../../src/domain/ledger.ts"
+import { ReferenceRole } from "../../src/domain/ledger.ts"
 import {
   Fork,
   IdentifierConflict,
@@ -102,7 +102,7 @@ describe("identity: one identifier with two contents", () => {
         ...conflictOn3,
         new MissingReference({
           entry: ref("3@A"),
-          role: ReferenceRoles.Anchor,
+          role: ReferenceRole.enums.Anchor,
           missing: ref("2@C"),
         }),
       ],
@@ -117,7 +117,7 @@ describe("references", () => {
       [
         new MissingReference({
           entry: ref("3@A"),
-          role: ReferenceRoles.Parent,
+          role: ReferenceRole.enums.Parent,
           missing: ref("2@C"),
         }),
       ],
@@ -130,7 +130,7 @@ describe("references", () => {
       [
         new MissingReference({
           entry: ref("3@A"),
-          role: ReferenceRoles.Anchor,
+          role: ReferenceRole.enums.Anchor,
           missing: ref("2@C"),
         }),
       ],
@@ -143,7 +143,7 @@ describe("references", () => {
       [
         new MissingReference({
           entry: ref("3@A"),
-          role: ReferenceRoles.Target,
+          role: ReferenceRole.enums.Target,
           missing: ref("2@C"),
         }),
       ],
@@ -182,12 +182,12 @@ describe("references", () => {
       [
         new ReferenceNotEarlier({
           entry: ref("2@B"),
-          role: ReferenceRoles.Parent,
+          role: ReferenceRole.enums.Parent,
           reference: ref("2@A"),
         }),
         new ReferenceNotEarlier({
           entry: ref("2@B"),
-          role: ReferenceRoles.Anchor,
+          role: ReferenceRole.enums.Anchor,
           reference: ref("2@A"),
         }),
       ],
@@ -200,7 +200,7 @@ describe("references", () => {
       [
         new ReferenceNotEarlier({
           entry: ref("2@A"),
-          role: ReferenceRoles.Anchor,
+          role: ReferenceRole.enums.Anchor,
           reference: ref("3@B"),
         }),
         new Fork({ parent: ref("1@A"), children: [ref("2@A"), ref("3@B")] }),
@@ -221,12 +221,12 @@ describe("references", () => {
         new ReferenceCycle({ entries: [ref("2@A"), ref("3@A"), ref("4@A")] }),
         new ReferenceNotEarlier({
           entry: ref("4@B"),
-          role: ReferenceRoles.Parent,
+          role: ReferenceRole.enums.Parent,
           reference: ref("4@A"),
         }),
         new ReferenceNotEarlier({
           entry: ref("4@B"),
-          role: ReferenceRoles.Anchor,
+          role: ReferenceRole.enums.Anchor,
           reference: ref("4@A"),
         }),
       ],

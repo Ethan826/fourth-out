@@ -2,11 +2,11 @@
 // plays each is followed by, every play written as the section states
 // it. Stored entries only; the plays the step refuses at their own place
 // are attempts, kept apart from every ledger.
-import { Bases, RunnerOrigins } from "../../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../../src/domain/bases.ts"
 import type { EncodedGameEntry } from "../../../src/domain/game-ledger.ts"
-import { PitchOutcomes } from "../../../src/domain/pitch.ts"
-import { BatterResults, PlayMarks } from "../../../src/domain/plays.ts"
-import { FieldingPositions } from "../../../src/domain/positions.ts"
+import { PitchOutcome } from "../../../src/domain/pitch.ts"
+import { BatterResult, PlayMark } from "../../../src/domain/plays.ts"
+import { FieldingPosition } from "../../../src/domain/positions.ts"
 import {
   batterPlay,
   credit,
@@ -20,20 +20,30 @@ import {
 import { setupOneA } from "./setup.ts"
 
 const { CenterField, FirstBase, RightField, SecondBase, Shortstop, ThirdBase } =
-  FieldingPositions
+  FieldingPosition.enums
 
 /** Prefix X: one out, D3 on first, D1 on third, D4 at the plate. */
 export const prefixX: ReadonlyArray<EncodedGameEntry> = [
   setupOneA,
-  recordEntry("2@A", "1@A", "1@A", batterPlay(BatterResults.Single, "d1", { fielders: [CenterField] })),
-  recordEntry("3@A", "2@A", "2@A", batterPlay(BatterResults.Strikeout, "d2")),
+  recordEntry(
+    "2@A",
+    "1@A",
+    "1@A",
+    batterPlay(BatterResult.enums.Single, "d1", { fielders: [CenterField] }),
+  ),
+  recordEntry(
+    "3@A",
+    "2@A",
+    "2@A",
+    batterPlay(BatterResult.enums.Strikeout, "d2"),
+  ),
   recordEntry(
     "4@A",
     "3@A",
     "3@A",
-    batterPlay(BatterResults.Single, "d3", {
+    batterPlay(BatterResult.enums.Single, "d3", {
       fielders: [RightField],
-      runners: { [Bases.First]: reached(Bases.Third) },
+      runners: { [Base.enums.First]: reached(Base.enums.Third) },
     }),
   ),
 ]
@@ -41,15 +51,35 @@ export const prefixX: ReadonlyArray<EncodedGameEntry> = [
 /** Prefix Y: prefix X and D4's strikeout; two out, D5 at the plate. */
 export const prefixY: ReadonlyArray<EncodedGameEntry> = [
   ...prefixX,
-  recordEntry("5@A", "4@A", "4@A", batterPlay(BatterResults.Strikeout, "d4")),
+  recordEntry(
+    "5@A",
+    "4@A",
+    "4@A",
+    batterPlay(BatterResult.enums.Strikeout, "d4"),
+  ),
 ]
 
 /** Prefix Z: two out, D1 on third, D4 at the plate. */
 export const prefixZ: ReadonlyArray<EncodedGameEntry> = [
   setupOneA,
-  recordEntry("2@A", "1@A", "1@A", batterPlay(BatterResults.Triple, "d1", { fielders: [CenterField] })),
-  recordEntry("3@A", "2@A", "2@A", batterPlay(BatterResults.Strikeout, "d2")),
-  recordEntry("4@A", "3@A", "3@A", batterPlay(BatterResults.Strikeout, "d3")),
+  recordEntry(
+    "2@A",
+    "1@A",
+    "1@A",
+    batterPlay(BatterResult.enums.Triple, "d1", { fielders: [CenterField] }),
+  ),
+  recordEntry(
+    "3@A",
+    "2@A",
+    "2@A",
+    batterPlay(BatterResult.enums.Strikeout, "d2"),
+  ),
+  recordEntry(
+    "4@A",
+    "3@A",
+    "3@A",
+    batterPlay(BatterResult.enums.Strikeout, "d3"),
+  ),
 ]
 
 /** A prefix followed by `[pitch inPlay, play]` at the next entry. */
@@ -60,18 +90,24 @@ const after = (
   play: EncodedBatterPlay,
 ): ReadonlyArray<EncodedGameEntry> => [
   ...prefix,
-  recordEntry(at, parent, parent, pitch(PitchOutcomes.InPlay), play),
+  recordEntry(at, parent, parent, pitch(PitchOutcome.enums.InPlay), play),
 ]
 
 /** The runner from first out at third, right fielder to third baseman. */
 const outAtThird = (order?: number) =>
-  out(Bases.Third, { credits: [credit(RightField, ThirdBase)], ...(order === undefined ? {} : { order }) })
+  out(Base.enums.Third, {
+    credits: [credit(RightField, ThirdBase)],
+    ...(order === undefined ? {} : { order }),
+  })
 
 /** P's single, with the orders of the crossing and the tag. */
 const tagPlay = (crossing?: number, tag?: number) =>
-  batterPlay(BatterResults.Single, "d5", {
+  batterPlay(BatterResult.enums.Single, "d5", {
     fielders: [RightField],
-    runners: { [Bases.Third]: home(crossing), [Bases.First]: outAtThird(tag) },
+    runners: {
+      [Base.enums.Third]: home(crossing),
+      [Base.enums.First]: outAtThird(tag),
+    },
   })
 
 /** The fielder's choice at second, with its orders, mark and force flag. */
@@ -80,12 +116,12 @@ const forcePlay = (
   force: number,
   more: { mark?: boolean; forceRemoved?: true } = {},
 ) =>
-  batterPlay(BatterResults.FieldersChoice, "d5", {
+  batterPlay(BatterResult.enums.FieldersChoice, "d5", {
     fielders: [Shortstop],
-    marks: more.mark === true ? [PlayMarks.ForceOut] : [],
+    marks: more.mark === true ? [PlayMark.enums.ForceOut] : [],
     runners: {
-      [Bases.Third]: home(crossing),
-      [Bases.First]: out(Bases.Second, {
+      [Base.enums.Third]: home(crossing),
+      [Base.enums.First]: out(Base.enums.Second, {
         credits: [credit(Shortstop, SecondBase)],
         order: force,
         ...(more.forceRemoved === undefined ? {} : { forceRemovedAtOut: true }),
@@ -106,18 +142,25 @@ export const onPrefixY = {
 
 /** The batter out at first, credited as given. */
 const batterOut = (credits: ReadonlyArray<ReturnType<typeof credit>>, order?: number) =>
-  out(Bases.First, { credits, ...(order === undefined ? {} : { order }) })
+  out(Base.enums.First, { credits, ...(order === undefined ? {} : { order }) })
 
 /** The runner from first out at second, first baseman to shortstop. */
 const runnerOut = (order?: number) =>
-  out(Bases.Second, { credits: [credit(FirstBase, Shortstop)], ...(order === undefined ? {} : { order }) })
+  out(Base.enums.Second, {
+    credits: [credit(FirstBase, Shortstop)],
+    ...(order === undefined ? {} : { order }),
+  })
 
 /** A double play by D4 on prefix X, with the outcomes and marks given. */
 const doublePlay = (
   runners: EncodedBatterPlay["runners"],
-  marks: EncodedBatterPlay["marks"] = [PlayMarks.DoublePlay],
+  marks: EncodedBatterPlay["marks"] = [PlayMark.enums.DoublePlay],
 ) =>
-  batterPlay(BatterResults.FieldedOut, "d4", { fielders: [FirstBase], marks, runners })
+  batterPlay(BatterResult.enums.FieldedOut, "d4", {
+    fielders: [FirstBase],
+    marks,
+    runners,
+  })
 
 /** The batter's out in M1, first baseman unassisted. */
 const batterFirst = (order?: number) => batterOut([credit(FirstBase)], order)
@@ -127,40 +170,73 @@ const batterLast = (order?: number) => batterOut([credit(Shortstop, FirstBase)],
 
 /** The plays on prefix X at `5@A`. */
 export const onPrefixX = {
-  M1: after(prefixX, "5@A", "4@A", doublePlay({
-    [RunnerOrigins.Batter]: batterFirst(1),
-    [Bases.Third]: home(2),
-    [Bases.First]: runnerOut(3),
-  })),
-  M2: after(prefixX, "5@A", "4@A", doublePlay({
-    [Bases.First]: runnerOut(1),
-    [Bases.Third]: home(2),
-    [RunnerOrigins.Batter]: batterLast(3),
-  })),
-  M1c: after(prefixX, "5@A", "4@A", doublePlay({
-    [RunnerOrigins.Batter]: batterFirst(1),
-    [Bases.First]: runnerOut(2),
-  })),
-  M2c: after(prefixX, "5@A", "4@A", doublePlay({
-    [Bases.First]: runnerOut(1),
-    [RunnerOrigins.Batter]: batterLast(2),
-  })),
-  Mc: after(prefixX, "5@A", "4@A", doublePlay({
-    [RunnerOrigins.Batter]: batterFirst(),
-    [Bases.First]: runnerOut(),
-  })),
-  // The marks in the order of PlayMarks, the one spelling of the set.
-  McF: after(prefixX, "5@A", "4@A", doublePlay(
-    { [RunnerOrigins.Batter]: batterFirst(), [Bases.First]: runnerOut() },
-    [PlayMarks.ForceOut, PlayMarks.DoublePlay],
-  )),
+  M1: after(
+    prefixX,
+    "5@A",
+    "4@A",
+    doublePlay({
+      [RunnerOrigin.enums.Batter]: batterFirst(1),
+      [Base.enums.Third]: home(2),
+      [Base.enums.First]: runnerOut(3),
+    }),
+  ),
+  M2: after(
+    prefixX,
+    "5@A",
+    "4@A",
+    doublePlay({
+      [Base.enums.First]: runnerOut(1),
+      [Base.enums.Third]: home(2),
+      [RunnerOrigin.enums.Batter]: batterLast(3),
+    }),
+  ),
+  M1c: after(
+    prefixX,
+    "5@A",
+    "4@A",
+    doublePlay({
+      [RunnerOrigin.enums.Batter]: batterFirst(1),
+      [Base.enums.First]: runnerOut(2),
+    }),
+  ),
+  M2c: after(
+    prefixX,
+    "5@A",
+    "4@A",
+    doublePlay({
+      [Base.enums.First]: runnerOut(1),
+      [RunnerOrigin.enums.Batter]: batterLast(2),
+    }),
+  ),
+  Mc: after(
+    prefixX,
+    "5@A",
+    "4@A",
+    doublePlay({
+      [RunnerOrigin.enums.Batter]: batterFirst(),
+      [Base.enums.First]: runnerOut(),
+    }),
+  ),
+  // The marks in the order of PlayMark, the one spelling of the set.
+  McF: after(
+    prefixX,
+    "5@A",
+    "4@A",
+    doublePlay(
+      {
+        [RunnerOrigin.enums.Batter]: batterFirst(),
+        [Base.enums.First]: runnerOut(),
+      },
+      [PlayMark.enums.ForceOut, PlayMark.enums.DoublePlay],
+    ),
+  ),
 } as const
 
 /** The `[pitch inPlay, play]` an attempt at the next entry would hold. */
 const attempt = (
   ledger: ReadonlyArray<EncodedGameEntry>,
   play: EncodedBatterPlay,
-) => ({ ledger, events: [pitch(PitchOutcomes.InPlay), play] })
+) => ({ ledger, events: [pitch(PitchOutcome.enums.InPlay), play] })
 
 /**
  * The plays with a crossing and no `order`: P0 on prefix Y, and M1 and M2
@@ -172,24 +248,24 @@ const attempt = (
 export const attemptsWithoutOrder = {
   P0: attempt(prefixY, tagPlay()),
   M1WithoutOrder: attempt(prefixX, doublePlay({
-    [RunnerOrigins.Batter]: batterFirst(),
-    [Bases.Third]: home(),
-    [Bases.First]: runnerOut(),
+    [RunnerOrigin.enums.Batter]: batterFirst(),
+    [Base.enums.Third]: home(),
+    [Base.enums.First]: runnerOut(),
   })),
   M2WithoutOrder: attempt(prefixX, doublePlay({
-    [Bases.First]: runnerOut(),
-    [Bases.Third]: home(),
-    [RunnerOrigins.Batter]: batterLast(),
+    [Base.enums.First]: runnerOut(),
+    [Base.enums.Third]: home(),
+    [RunnerOrigin.enums.Batter]: batterLast(),
   })),
 } as const
 
 /** T0 and T1's play: the run, then the batter out at first. */
 const throwToFirst = (forceRemoved: boolean) =>
-  batterPlay(BatterResults.FieldedOut, "d4", {
+  batterPlay(BatterResult.enums.FieldedOut, "d4", {
     fielders: [RightField, FirstBase],
     runners: {
-      [Bases.Third]: home(1),
-      [RunnerOrigins.Batter]: out(Bases.First, {
+      [Base.enums.Third]: home(1),
+      [RunnerOrigin.enums.Batter]: out(Base.enums.First, {
         credits: [credit(RightField, FirstBase)],
         order: 2,
         ...(forceRemoved ? { forceRemovedAtOut: true } : {}),

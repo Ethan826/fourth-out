@@ -1,7 +1,7 @@
 // Helpers of the refusal cases of the event decoder (T03, property 1;
 // coordinator ruling F6): where the decoder refuses an input, the
 // controls with one fact changed, and the vocabulary layer's cases.
-import { Bases } from "../../src/domain/bases.ts"
+import { Base } from "../../src/domain/bases.ts"
 import { decodeGameEvent } from "../../src/domain/events.ts"
 import {
   batterPlayControl,
@@ -45,23 +45,63 @@ type VocabularyCase = readonly [string, unknown, ReadonlyArray<PropertyKey>]
  * unknown tag is reported at the tagged value itself (ruling R2).
  */
 export const vocabularyCases: ReadonlyArray<VocabularyCase> = [
-  ["GameEventKinds", { ...pitchControl, _tag: "pitches" }, []],
-  ["Teams", { ...substitutionControl, team: "awayTeam" }, ["team"]],
-  ["Bases", { ...pickoffThrowControl, base: "fourth" }, ["base"]],
-  ["PlateBases", withOutcome(Bases.First, { ...outOutcome, at: "plate" }), ["runners", Bases.First, "at"]],
-  ["RunnerOrigins", { ...batterPlayControl, runners: { pinch: homeOutcome } }, ["runners", "pinch"]],
-  ["DestinationKinds", withOutcome(Bases.First, { ...homeOutcome, _tag: "scored" }), ["runners", Bases.First]],
-  ["FieldingPositions", { ...batterPlayControl, fielders: ["rover"] }, ["fielders", 0]],
-  ["SubstitutionRoles", { ...substitutionControl, role: { _tag: "pinchBunter" } }, ["role"]],
-  ["PitchOutcomes", { ...pitchControl, outcome: "spitball" }, ["outcome"]],
-  ["RunnerPlayKinds", withPart({ _tag: "hiddenBall", fielders: [] }), ["parts", 0]],
-  ["RunnerPlayTimings", { ...runnerPlayControl, timing: "afterPitch" }, ["timing"]],
-  ["BatterResults", { ...batterPlayControl, result: "bunt" }, ["result"]],
-  ["BattedBallTypes", { ...batterPlayControl, battedBall: { type: "liner" } }, ["battedBall", "type"]],
-  ["PlayMarks", { ...batterPlayControl, marks: ["bunt"] }, ["marks", 0]],
-  ["RunMarks", withOutcome(Bases.Third, { ...homeOutcome, runMark: "earned" }), ["runners", Bases.Third, "runMark"]],
-  ["RbiMarks", withOutcome(Bases.Third, { ...homeOutcome, rbi: "maybe" }), ["runners", Bases.Third, "rbi"]],
-  ["CallReasons", { ...gameCalledControl, reason: "snow" }, ["reason"]],
+  ["GameEventKind", { ...pitchControl, _tag: "pitches" }, []],
+  ["Team", { ...substitutionControl, team: "awayTeam" }, ["team"]],
+  ["Base", { ...pickoffThrowControl, base: "fourth" }, ["base"]],
+  [
+    "PlateBase",
+    withOutcome(Base.enums.First, { ...outOutcome, at: "plate" }),
+    ["runners", Base.enums.First, "at"],
+  ],
+  [
+    "RunnerOrigin",
+    { ...batterPlayControl, runners: { pinch: homeOutcome } },
+    ["runners", "pinch"],
+  ],
+  [
+    "DestinationKind",
+    withOutcome(Base.enums.First, { ...homeOutcome, _tag: "scored" }),
+    ["runners", Base.enums.First],
+  ],
+  [
+    "FieldingPosition",
+    { ...batterPlayControl, fielders: ["rover"] },
+    ["fielders", 0],
+  ],
+  [
+    "SubstitutionRoleTag",
+    { ...substitutionControl, role: { _tag: "pinchBunter" } },
+    ["role"],
+  ],
+  ["PitchOutcome", { ...pitchControl, outcome: "spitball" }, ["outcome"]],
+  [
+    "RunnerPlayKind",
+    withPart({ _tag: "hiddenBall", fielders: [] }),
+    ["parts", 0],
+  ],
+  [
+    "RunnerPlayTiming",
+    { ...runnerPlayControl, timing: "afterPitch" },
+    ["timing"],
+  ],
+  ["BatterResult", { ...batterPlayControl, result: "bunt" }, ["result"]],
+  [
+    "BattedBallType",
+    { ...batterPlayControl, battedBall: { type: "liner" } },
+    ["battedBall", "type"],
+  ],
+  ["PlayMark", { ...batterPlayControl, marks: ["bunt"] }, ["marks", 0]],
+  [
+    "RunMark",
+    withOutcome(Base.enums.Third, { ...homeOutcome, runMark: "earned" }),
+    ["runners", Base.enums.Third, "runMark"],
+  ],
+  [
+    "RbiMark",
+    withOutcome(Base.enums.Third, { ...homeOutcome, rbi: "maybe" }),
+    ["runners", Base.enums.Third, "rbi"],
+  ],
+  ["CallReason", { ...gameCalledControl, reason: "snow" }, ["reason"]],
 ]
 
 /**
@@ -69,4 +109,4 @@ export const vocabularyCases: ReadonlyArray<VocabularyCase> = [
  * vocabulary layer: the setup's rules profile, and the card check's
  * reasons.
  */
-export const vocabulariesOutsideEvents = ["RulesProfiles", "IllegalLineupReasons"]
+export const vocabulariesOutsideEvents = ["RulesProfile", "IllegalLineupReason"]

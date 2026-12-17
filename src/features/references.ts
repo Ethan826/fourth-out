@@ -5,9 +5,8 @@
  */
 import { Array as Arr, HashMap, HashSet, Option, Predicate, pipe } from "effect"
 import {
-  ReferenceRoles,
+  ReferenceRole,
   type EntryId,
-  type ReferenceRole,
 } from "../domain/ledger.ts"
 import { cyclesAmong } from "./cycles.ts"
 import type { KnownEntry } from "./known.ts"
@@ -37,15 +36,15 @@ export const referencesOf = (node: KnownEntry): ReadonlyArray<Reference> =>
   Arr.flatten([
     Arr.map(
       Option.getOrElse(node.parents, Arr.empty),
-      referenceFrom(node.id, ReferenceRoles.Parent),
+      referenceFrom(node.id, ReferenceRole.enums.Parent),
     ),
     Arr.map(
       Option.toArray(node.anchor),
-      referenceFrom(node.id, ReferenceRoles.Anchor),
+      referenceFrom(node.id, ReferenceRole.enums.Anchor),
     ),
     Arr.map(
       Option.toArray(node.target),
-      referenceFrom(node.id, ReferenceRoles.Target),
+      referenceFrom(node.id, ReferenceRole.enums.Target),
     ),
   ])
 

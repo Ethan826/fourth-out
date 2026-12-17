@@ -1,17 +1,15 @@
 // The card check (T03, property 3; design section 7.8; claim R10, the
 // lineup-card part): `checkLineupCards` succeeds exactly when both cards
 // meet the relations, and otherwise reports one broken relation, the
-// visitors' card first and then the order of `IllegalLineupReasons`
+// visitors' card first and then the order of `IllegalLineupReason`
 // (coordinator ruling 5). Players are compared by identifier alone.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import {
-  IllegalLineupReasons,
-  Teams,
-  type IllegalLineupReason,
-  type Team,
+  IllegalLineupReason,
+  Team,
 } from "../../src/domain/game.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 import {
   checkLineupCards,
   IllegalLineupCard,
@@ -28,12 +26,15 @@ import {
 import { brokenRelations } from "./lineup-oracle.ts"
 
 const kinds: ReadonlyArray<LineupKind> = ["none", "separate", "pitcherAsHitter"]
-const teams: ReadonlyArray<Team> = [Teams.VisitingTeam, Teams.HomeTeam]
-const { LeftField, Shortstop } = FieldingPositions
+const teams: ReadonlyArray<Team> = [
+  Team.enums.VisitingTeam,
+  Team.enums.HomeTeam,
+]
+const { LeftField, Shortstop } = FieldingPosition.enums
 
 /** The setup with `card` for `team`, and a legal card for the other. */
 const setupFor = (team: Team, card: Card) =>
-  team === Teams.VisitingTeam
+  team === Team.enums.VisitingTeam
     ? setupWith(card, legalCard("separate", "h"))
     : setupWith(legalCard("separate", "v"), card)
 
@@ -46,7 +47,7 @@ const reported = (visitors: Card, home: Card) =>
 
 /** A card's fault and the relations it breaks, by the oracle. */
 const faultsOf = (card: Card) => {
-  const lineup = setupWith(card, card).lineups[Teams.HomeTeam]
+  const lineup = setupWith(card, card).lineups[Team.enums.HomeTeam]
   return { fault: lineupFault(lineup), broken: brokenRelations(lineup) }
 }
 
@@ -63,12 +64,29 @@ const withFielder = (card: Card, position: keyof Card["fielders"], changed: Card
 })
 
 /** One failing card for each reason, built from a legal card. */
-const failing: ReadonlyArray<readonly [IllegalLineupReason, (prefix: string) => Card]> = [
-  [IllegalLineupReasons.DuplicateBatter, (p) => withSlot(legalCard("none", p), 1, player(`${p}1`))],
-  [IllegalLineupReasons.BattersAreNotFielders, (p) => withFielder(legalCard("none", p), LeftField, player("stranger"))],
-  [IllegalLineupReasons.DesignatedHitterFields, (p) => withFielder(legalCard("separate", p), LeftField, player(`${p}9`))],
-  [IllegalLineupReasons.PitcherBats, (p) => withSlot(legalCard("separate", p), 0, player(`${p}10`))],
-  [IllegalLineupReasons.BattingAndFieldingDiffer, (p) => withFielder(legalCard("separate", p), LeftField, player("stranger"))],
+const failing: ReadonlyArray<
+  readonly [IllegalLineupReason, (prefix: string) => Card]
+> = [
+  [
+    IllegalLineupReason.enums.DuplicateBatter,
+    (p) => withSlot(legalCard("none", p), 1, player(`${p}1`)),
+  ],
+  [
+    IllegalLineupReason.enums.BattersAreNotFielders,
+    (p) => withFielder(legalCard("none", p), LeftField, player("stranger")),
+  ],
+  [
+    IllegalLineupReason.enums.DesignatedHitterFields,
+    (p) => withFielder(legalCard("separate", p), LeftField, player(`${p}9`)),
+  ],
+  [
+    IllegalLineupReason.enums.PitcherBats,
+    (p) => withSlot(legalCard("separate", p), 0, player(`${p}10`)),
+  ],
+  [
+    IllegalLineupReason.enums.BattingAndFieldingDiffer,
+    (p) => withFielder(legalCard("separate", p), LeftField, player("stranger")),
+  ],
 ]
 
 describe("accepted cards", () => {
@@ -93,7 +111,11 @@ describe("one failing card for each reason", () => {
 
   it("each failing card breaks its reason first, by the oracle too", () => {
     failing.forEach(([reason, build]) => {
-      expect(brokenRelations(setupWith(build("x"), build("x")).lineups[Teams.HomeTeam])[0]).toBe(reason)
+      expect(
+        brokenRelations(
+          setupWith(build("x"), build("x")).lineups[Team.enums.HomeTeam],
+        )[0],
+      ).toBe(reason)
     })
   })
 })
@@ -103,8 +125,8 @@ describe("the order of reasons", () => {
     const visitors = withFielder(legalCard("separate", "v"), LeftField, player("stranger"))
     const home = withSlot(legalCard("none", "h"), 1, player("h1"))
     expect(reported(visitors, home)).toEqual({
-      team: Teams.VisitingTeam,
-      reason: IllegalLineupReasons.BattingAndFieldingDiffer,
+      team: Team.enums.VisitingTeam,
+      reason: IllegalLineupReason.enums.BattingAndFieldingDiffer,
     })
   })
 
@@ -115,31 +137,39 @@ describe("the order of reasons", () => {
     const card = withSlot(legalCard("separate", "x"), 0, player("x10"))
     const { fault, broken } = faultsOf(card)
     expect(broken).toEqual([
-      IllegalLineupReasons.PitcherBats,
-      IllegalLineupReasons.BattingAndFieldingDiffer,
+      IllegalLineupReason.enums.PitcherBats,
+      IllegalLineupReason.enums.BattingAndFieldingDiffer,
     ])
-    expect(fault).toEqual(Option.some(IllegalLineupReasons.PitcherBats))
+    expect(fault).toEqual(Option.some(IllegalLineupReason.enums.PitcherBats))
   })
 })
 
 describe("one player at two positions", () => {
   it("no DH: x1 at shortstop and left field; B has nine, F eight, so B differs from F", () => {
     const card = withFielder(legalCard("none", "x"), LeftField, player("x1"))
-    expect(faultsOf(card).fault).toEqual(Option.some(IllegalLineupReasons.BattersAreNotFielders))
+    expect(faultsOf(card).fault).toEqual(
+      Option.some(IllegalLineupReason.enums.BattersAreNotFielders),
+    )
   })
 
   it("separate DH: x1 at catcher and left field; B minus D is x1..x8, F minus P lacks x6", () => {
-    const card = withFielder(legalCard("separate", "x"), LeftField, player("x1"))
-    expect(faultsOf(card).fault).toEqual(Option.some(IllegalLineupReasons.BattingAndFieldingDiffer))
+    const card = withFielder(
+      legalCard("separate", "x"),
+      LeftField,
+      player("x1"),
+    )
+    expect(faultsOf(card).fault).toEqual(
+      Option.some(IllegalLineupReason.enums.BattingAndFieldingDiffer),
+    )
   })
 
   it("pitcher as DH: x9 also at shortstop, a position other than pitcher", () => {
     const card = withFielder(legalCard("pitcherAsHitter", "x"), Shortstop, player("x9"))
     expect(faultsOf(card)).toEqual({
-      fault: Option.some(IllegalLineupReasons.DesignatedHitterFields),
+      fault: Option.some(IllegalLineupReason.enums.DesignatedHitterFields),
       broken: [
-        IllegalLineupReasons.DesignatedHitterFields,
-        IllegalLineupReasons.BattingAndFieldingDiffer,
+        IllegalLineupReason.enums.DesignatedHitterFields,
+        IllegalLineupReason.enums.BattingAndFieldingDiffer,
       ],
     })
   })
@@ -147,15 +177,37 @@ describe("one player at two positions", () => {
 
 describe("players are compared by identifier alone (claim V2)", () => {
   it("one identifier under two names is one player", () => {
-    const card = withFielder(legalCard("none", "x"), LeftField, player("x6", "X Six, Senior"))
+    const card = withFielder(
+      legalCard("none", "x"),
+      LeftField,
+      player("x6", "X Six, Senior"),
+    )
     expect(faultsOf(card).fault).toEqual(Option.none())
-    const twice = withSlot(legalCard("none", "x"), 1, player("x1", "Another Name"))
-    expect(faultsOf(twice).fault).toEqual(Option.some(IllegalLineupReasons.DuplicateBatter))
+    const twice = withSlot(
+      legalCard("none", "x"),
+      1,
+      player("x1", "Another Name"),
+    )
+    expect(faultsOf(twice).fault).toEqual(
+      Option.some(IllegalLineupReason.enums.DuplicateBatter),
+    )
   })
 
   it("two identifiers under one name are two players", () => {
-    const sameName = withSlot(withSlot(legalCard("none", "x"), 0, player("x1", "Pat Smith")), 1, player("x2", "Pat Smith"))
-    const named = withFielder(withFielder(sameName, FieldingPositions.Catcher, player("x1", "Pat Smith")), FieldingPositions.FirstBase, player("x2", "Pat Smith"))
+    const sameName = withSlot(
+      withSlot(legalCard("none", "x"), 0, player("x1", "Pat Smith")),
+      1,
+      player("x2", "Pat Smith"),
+    )
+    const named = withFielder(
+      withFielder(
+        sameName,
+        FieldingPosition.enums.Catcher,
+        player("x1", "Pat Smith"),
+      ),
+      FieldingPosition.enums.FirstBase,
+      player("x2", "Pat Smith"),
+    )
     expect(faultsOf(named).fault).toEqual(Option.none())
   })
 })

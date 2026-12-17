@@ -3,13 +3,11 @@
  * runner's claim, or else his award, or else his default; and the checks
  * that read where every runner ends (design section 8.6).
  */
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Match, Option, Order } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  RunnerOrigins,
-  type Base,
-  type RunnerOrigin,
+  Base,
+  DestinationKind,
+  RunnerOrigin,
 } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
 import type { PlayerId } from "../domain/players.ts"
@@ -29,10 +27,10 @@ import {
 import {
   baseOf,
   baseOrder,
-  destinationRank,
+  byDistance,
+  byOrigin,
   isOut,
   originOrder,
-  originRank,
   reachedAt,
 } from "./places.ts"
 import type { Claims } from "./runner-claims.ts"
@@ -76,12 +74,12 @@ export const resolveOutcomes = (
       resolve(base, reachedAt(base))(each.player),
     )
   return {
-    [RunnerOrigins.Batter]: Option.map(batter, ([player, fallback]) =>
-      resolve(RunnerOrigins.Batter, fallback)(player),
+    [RunnerOrigin.enums.Batter]: Option.map(batter, ([player, fallback]) =>
+      resolve(RunnerOrigin.enums.Batter, fallback)(player),
     ),
-    [Bases.First]: onBase(Bases.First),
-    [Bases.Second]: onBase(Bases.Second),
-    [Bases.Third]: onBase(Bases.Third),
+    [Base.enums.First]: onBase(Base.enums.First),
+    [Base.enums.Second]: onBase(Base.enums.Second),
+    [Base.enums.Third]: onBase(Base.enums.Third),
   }
 }
 
@@ -123,8 +121,8 @@ export const runnerPassed = (
   const isPassedBy =
     ([behind, behindEnd]: Ended) =>
     ([ahead, aheadEnd]: Ended) =>
-      originRank[ahead] > originRank[behind] &&
-      destinationRank(behindEnd) > destinationRank(aheadEnd)
+      Order.isGreaterThan(byOrigin)(ahead, behind) &&
+      Order.isGreaterThan(byDistance)(behindEnd, aheadEnd)
   const refusalFor =
     (origin: RunnerOrigin) =>
     ([passed]: Ended) =>
@@ -176,8 +174,8 @@ export const tooManyOuts = (
  */
 const resolvedOf = (destination: Destination): ResolvedDestination =>
   Match.value(destination).pipe(
-    Match.tag(DestinationKinds.Home, () => ({
-      _tag: DestinationKinds.Home,
+    Match.tag(DestinationKind.enums.Home, () => ({
+      _tag: DestinationKind.enums.Home,
       counted: true,
     })),
     Match.orElse((other): ResolvedDestination => other),
@@ -199,6 +197,6 @@ const isPutOut = ([, destination]: Ended): boolean => isOut(destination)
 /** Whether a runner crosses the plate and the run counts. */
 const scoresARun = ([, destination]: Ended): boolean =>
   Match.value(destination).pipe(
-    Match.tag(DestinationKinds.Home, ({ counted }) => counted),
+    Match.tag(DestinationKind.enums.Home, ({ counted }) => counted),
     Match.orElse(() => false),
   )

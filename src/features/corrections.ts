@@ -11,12 +11,11 @@ import {
   pipe,
 } from "effect"
 import {
-  EntryKinds,
+  EntryKind,
   type Content,
   type CorrectAct,
   type Entry,
   type EntryId,
-  type EntryKind,
   type EventsContent,
 } from "../domain/ledger.ts"
 import { kindOf } from "./fields.ts"
@@ -110,10 +109,10 @@ const correctionIn =
   <S, E>(index: LedgerIndex<S, E>) =>
   (entry: Entry<S, E>): Option.Option<Correction<S, E>> =>
     Match.valueTags(entry.act, {
-      [EntryKinds.Setup]: () => Option.none(),
-      [EntryKinds.Record]: () => Option.none(),
-      [EntryKinds.Retract]: () => Option.none(),
-      [EntryKinds.Correct]: (act) => correctionWith(index, entry.id, act),
+      [EntryKind.enums.Setup]: () => Option.none(),
+      [EntryKind.enums.Record]: () => Option.none(),
+      [EntryKind.enums.Retract]: () => Option.none(),
+      [EntryKind.enums.Correct]: (act) => correctionWith(index, entry.id, act),
     })
 
 /** The `correct` entry `id` with act `act`, with its subject's entry. */
@@ -148,8 +147,8 @@ const correctionOfSubject =
 /** The kind of entry whose content a replacement can be. */
 const contentKindOf = <S, E>(content: Content<S, E>): EntryKind =>
   Match.valueTags(content, {
-    [EntryKinds.Setup]: () => EntryKinds.Setup,
-    [EntryKinds.Record]: () => EntryKinds.Record,
+    [EntryKind.enums.Setup]: () => EntryKind.enums.Setup,
+    [EntryKind.enums.Record]: () => EntryKind.enums.Record,
   })
 
 /** A setup version, when a correction of the setup holds a setup. */
@@ -157,11 +156,11 @@ const setupVersionOf = <S, E>(
   correction: Correction<S, E>,
 ): Option.Option<Version<S>> =>
   Match.valueTags(correction.replacement, {
-    [EntryKinds.Setup]: (content) =>
-      correction.subjectKind === EntryKinds.Setup
+    [EntryKind.enums.Setup]: (content) =>
+      correction.subjectKind === EntryKind.enums.Setup
         ? Option.some({ id: correction.id, content: content.setup })
         : Option.none(),
-    [EntryKinds.Record]: () => Option.none(),
+    [EntryKind.enums.Record]: () => Option.none(),
   })
 
 /** A record version, when a correction of a record holds events. */
@@ -169,9 +168,9 @@ const recordVersionOf = <S, E>(
   correction: Correction<S, E>,
 ): Option.Option<KeyedVersion<E>> =>
   Match.valueTags(correction.replacement, {
-    [EntryKinds.Setup]: () => Option.none(),
-    [EntryKinds.Record]: (content) =>
-      correction.subjectKind === EntryKinds.Record
+    [EntryKind.enums.Setup]: () => Option.none(),
+    [EntryKind.enums.Record]: (content) =>
+      correction.subjectKind === EntryKind.enums.Record
         ? Option.some({
             key: keyOf(correction.subject),
             version: { id: correction.id, content: content.events },
@@ -184,10 +183,10 @@ const originalOf = <S, E>(
   entry: Entry<S, E>,
 ): Option.Option<KeyedVersion<E>> =>
   Match.valueTags(entry.act, {
-    [EntryKinds.Setup]: () => Option.none(),
-    [EntryKinds.Correct]: () => Option.none(),
-    [EntryKinds.Retract]: () => Option.none(),
-    [EntryKinds.Record]: (act) =>
+    [EntryKind.enums.Setup]: () => Option.none(),
+    [EntryKind.enums.Correct]: () => Option.none(),
+    [EntryKind.enums.Retract]: () => Option.none(),
+    [EntryKind.enums.Record]: (act) =>
       Option.some({
         key: keyOf(entry.id),
         version: { id: entry.id, content: act.events },

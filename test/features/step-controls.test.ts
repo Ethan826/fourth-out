@@ -6,13 +6,11 @@
 // orders and with a repeated order. Codes: "1" to "3" safe there, "H" a
 // run that counts, "h" a crossing that does not, "X2" out at second.
 import { describe, expect, it } from "@effect/vitest"
-import { Bases, PlateBases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import {
-  BatterResults,
-  PlayMarks,
-  ThirdOutKinds,
-  type BatterResult,
-  type PlayMark,
+  BatterResult,
+  PlayMark,
+  ThirdOutKind,
 } from "../../src/domain/plays.ts"
 import { reachedAt } from "../../src/features/places.ts"
 import {
@@ -33,9 +31,9 @@ import { expectRefusal } from "../support/refusal-cases.ts"
 import { codesOf, thirdOut, thirdOutOf } from "../support/resolved.ts"
 import { lastApplied, view } from "../support/step.ts"
 
-const R = BatterResults
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const R = BatterResult.enums
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 const onFirst = { bases: { [First]: "d5" } }
 
 /** A play by D1 with the runner from first stated at third. */
@@ -54,7 +52,7 @@ describe("a dead-ball award, marked and unmarked (task ruling 2)", () => {
     (result) => {
       const applied = lastApplied(
         onFirst,
-        firstToThird(result, [PlayMarks.Interference]),
+        firstToThird(result, [PlayMark.enums.Interference]),
       )
       expect(codesOf(applied)).toEqual({ [B]: "1", [First]: "3" })
     },
@@ -80,7 +78,7 @@ describe("a dead-ball award, marked and unmarked (task ruling 2)", () => {
   it("a marked award with nothing stated still gives the award", () => {
     const applied = lastApplied(
       onFirst,
-      play(R.HitByPitch, "d1", { marks: [PlayMarks.Obstruction] }),
+      play(R.HitByPitch, "d1", { marks: [PlayMark.enums.Obstruction] }),
     )
     expect(codesOf(applied)).toEqual({ [B]: "1", [First]: "2" })
   })
@@ -90,7 +88,7 @@ describe("a dead-ball award, marked and unmarked (task ruling 2)", () => {
       seed: onFirst,
       events: [
         play(R.Walk, "d1", {
-          marks: [PlayMarks.Interference],
+          marks: [PlayMark.enums.Interference],
           runners: { [First]: reached(First) },
         }),
       ],
@@ -111,7 +109,7 @@ const withOuts = {
   2: { seed: onFirst, runners: { [First]: out(Second) } },
   3: {
     seed: { bases: { [Second]: "d6", [Third]: "d7" } },
-    runners: { [Second]: out(Third), [Third]: out(PlateBases.HomePlate) },
+    runners: { [Second]: out(Third), [Third]: out(PlateBase.enums.HomePlate) },
   },
 } as const
 
@@ -121,9 +119,9 @@ const marked = (mark: PlayMark, outs: 1 | 2 | 3) =>
 
 describe("each double-play mark with one, two and three outs", () => {
   const doubles = [
-    PlayMarks.DoublePlay,
-    PlayMarks.GroundedIntoDoublePlay,
-    PlayMarks.LinedIntoDoublePlay,
+    PlayMark.enums.DoublePlay,
+    PlayMark.enums.GroundedIntoDoublePlay,
+    PlayMark.enums.LinedIntoDoublePlay,
   ]
 
   it.each(doubles)("%s with one out: refused", (mark) => {
@@ -143,7 +141,7 @@ describe("each double-play mark with one, two and three outs", () => {
   })
 
   it("the triple-play mark with two outs: refused", () => {
-    const mark = PlayMarks.TriplePlay
+    const mark = PlayMark.enums.TriplePlay
     expectRefusal({
       seed: withOuts[2].seed,
       events: [marked(mark, 2)],
@@ -158,12 +156,14 @@ describe("an uncaught third strike (coordinator ruling R1, item 12)", () => {
     const applied = lastApplied(
       { outs: 2, bases: { [First]: "d5" } },
       play(R.Strikeout, "d1", {
-        marks: [PlayMarks.ForceOut],
+        marks: [PlayMark.enums.ForceOut],
         runners: { [B]: reached(First), [First]: out(Second) },
       }),
     )
     expect(codesOf(applied)).toEqual({ [B]: "1", [First]: "X2" })
-    expect(thirdOutOf(applied)).toEqual(thirdOut(First, ThirdOutKinds.Force))
+    expect(thirdOutOf(applied)).toEqual(
+      thirdOut(First, ThirdOutKind.enums.Force),
+    )
   })
 })
 
@@ -178,7 +178,9 @@ describe("a runner play that makes the third out with a crossing", () => {
   it("the run before the tag counts: a time play", () => {
     const applied = lastApplied(seed, ball, steal(1, 2))
     expect(codesOf(applied)).toEqual({ [First]: "X2", [Third]: "H" })
-    expect(thirdOutOf(applied)).toEqual(thirdOut(First, ThirdOutKinds.TimePlay))
+    expect(thirdOutOf(applied)).toEqual(
+      thirdOut(First, ThirdOutKind.enums.TimePlay),
+    )
     expect(view(applied.after)).toMatchObject({ inn: "B1", score: "1-0" })
   })
 

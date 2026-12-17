@@ -4,9 +4,9 @@
 // runner is none when more than one unordered out ends the half.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { Halves, Teams } from "../../src/domain/game.ts"
-import { ThirdOutKinds } from "../../src/domain/plays.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { Half, Team } from "../../src/domain/game.ts"
+import { ThirdOutKind } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import {
   ball,
@@ -24,8 +24,8 @@ const oriole = (slot: number) => baltimoreOrder[slot - 1] ?? ""
 
 /** The inning-start score as visitors-home. */
 const startScore = (state: GameState) =>
-  `${String(state.inningStartScore[Teams.VisitingTeam])}-` +
-  String(state.inningStartScore[Teams.HomeTeam])
+  `${String(state.inningStartScore[Team.enums.VisitingTeam])}-` +
+  String(state.inningStartScore[Team.enums.HomeTeam])
 
 /** Top 1: a run on a bases-loaded walk, then three strikeouts. */
 const topOne = [walk("d1"), strikeout("d2"), strikeout("d3"), strikeout("d4")]
@@ -42,7 +42,11 @@ const bottomOne = [
 ]
 
 const loaded = {
-  bases: { [Bases.First]: "d5", [Bases.Second]: "d6", [Bases.Third]: "d7" },
+  bases: {
+    [Base.enums.First]: "d5",
+    [Base.enums.Second]: "d6",
+    [Base.enums.Third]: "d7",
+  },
 }
 
 describe("the inning-start score (design section 8.1)", () => {
@@ -69,7 +73,7 @@ describe("the inning-start score (design section 8.1)", () => {
       walk("d8"),
     )
     expect(view(state)).toMatchObject({ inn: "T2", score: "2-1" })
-    expect(state.half).toBe(Halves.Top)
+    expect(state.half).toBe(Half.enums.Top)
     expect(startScore(state)).toBe("1-1")
   })
 })
@@ -80,28 +84,30 @@ describe("the third out's runner (coordinator ruling R1, item 7)", () => {
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
     expect(thirdOut).toEqual(
       Option.some({
-        origin: Option.some(RunnerOrigins.Batter),
-        kind: Option.some(ThirdOutKinds.BatterBeforeFirst),
+        origin: Option.some(RunnerOrigin.enums.Batter),
+        kind: Option.some(ThirdOutKind.enums.BatterBeforeFirst),
       }),
     )
   })
 
   it("is the runner when a caught stealing alone makes the third out", () => {
-    const seed = { outs: 2, bases: { [Bases.First]: "d5" } }
-    const steal = onPitch([caughtStealing(Bases.Second)])
+    const seed = { outs: 2, bases: { [Base.enums.First]: "d5" } }
+    const steal = onPitch([caughtStealing(Base.enums.Second)])
     const result = lastApplied(seed, ball, steal)
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
     expect(thirdOut).toEqual(
       Option.some({
-        origin: Option.some(Bases.First),
-        kind: Option.some(ThirdOutKinds.TimePlay),
+        origin: Option.some(Base.enums.First),
+        kind: Option.some(ThirdOutKind.enums.TimePlay),
       }),
     )
   })
 
   it("is none, its kind open, when two unordered outs finish the half", () => {
-    const seed = { outs: 1, bases: { [Bases.First]: "d5" } }
-    const play = strikeout("d1", { alongside: [caughtStealing(Bases.Second)] })
+    const seed = { outs: 1, bases: { [Base.enums.First]: "d5" } }
+    const play = strikeout("d1", {
+      alongside: [caughtStealing(Base.enums.Second)],
+    })
     const result = lastApplied(seed, play)
     expect(view(result.after)).toMatchObject({ inn: "B1", out: 0 })
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
@@ -111,27 +117,29 @@ describe("the third out's runner (coordinator ruling R1, item 7)", () => {
   })
 
   it("is the out ordered last when the play states an order", () => {
-    const seed = { outs: 1, bases: { [Bases.First]: "d5" } }
+    const seed = { outs: 1, bases: { [Base.enums.First]: "d5" } }
     const play = strikeout("d1", {
-      alongside: [caughtStealing(Bases.Second)],
+      alongside: [caughtStealing(Base.enums.Second)],
       runners: {
-        [RunnerOrigins.Batter]: out(Bases.First, { order: 2 }),
-        [Bases.First]: out(Bases.Second, { order: 1 }),
+        [RunnerOrigin.enums.Batter]: out(Base.enums.First, { order: 2 }),
+        [Base.enums.First]: out(Base.enums.Second, { order: 1 }),
       },
     })
     const result = lastApplied(seed, play)
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
     expect(thirdOut).toEqual(
       Option.some({
-        origin: Option.some(RunnerOrigins.Batter),
-        kind: Option.some(ThirdOutKinds.BatterBeforeFirst),
+        origin: Option.some(RunnerOrigin.enums.Batter),
+        kind: Option.some(ThirdOutKind.enums.BatterBeforeFirst),
       }),
     )
   })
 
   it("is none when the play makes no third out", () => {
-    const seed = { bases: { [Bases.First]: "d5" } }
-    const play = strikeout("d1", { alongside: [caughtStealing(Bases.Second)] })
+    const seed = { bases: { [Base.enums.First]: "d5" } }
+    const play = strikeout("d1", {
+      alongside: [caughtStealing(Base.enums.Second)],
+    })
     const result = lastApplied(seed, play)
     const thirdOut = Option.flatMap(result.resolution, (each) => each.thirdOut)
     expect(thirdOut).toEqual(Option.none())

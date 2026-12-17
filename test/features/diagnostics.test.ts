@@ -2,7 +2,7 @@
 // is the same in the original order, reversed, and in 200 generated
 // orders, with and without repeats (coordinator ruling F8).
 import { describe, expect, it } from "@effect/vitest"
-import { ReferenceRoles } from "../../src/domain/ledger.ts"
+import { ReferenceRole } from "../../src/domain/ledger.ts"
 import {
   IdentifierConflict,
   MissingReference,
@@ -79,7 +79,7 @@ describe("the diagnostics of section 6.3", () => {
         new IdentifierConflict({ id: ref("4@A") }),
         new MissingReference({
           entry: ref("10@A"),
-          role: ReferenceRoles.Anchor,
+          role: ReferenceRole.enums.Anchor,
           missing: ref("99@C"),
         }),
       ],

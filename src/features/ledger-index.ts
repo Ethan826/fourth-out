@@ -6,7 +6,7 @@
  */
 import { Array as Arr, HashMap, Option, Record as Rec, pipe } from "effect"
 import {
-  EntryKinds,
+  EntryKind,
   type Entry,
   type EntryId,
   type RetractAct,
@@ -311,7 +311,7 @@ const withSubject = <S, E>(
   subjects: HashMap.HashMap<string, EntryId>,
   entry: Entry<S, E>,
 ): HashMap.HashMap<string, EntryId> =>
-  kindOf(entry.act) === EntryKinds.Correct
+  kindOf(entry.act) === EntryKind.enums.Correct
     ? Option.match(targetOf(entry.act), {
         onNone: () => subjects,
         onSome: subjectAdded(subjects, entry.id),

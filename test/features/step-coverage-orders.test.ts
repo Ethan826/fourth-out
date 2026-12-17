@@ -8,11 +8,11 @@
 // against the oracle.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
-import { Bases, DestinationKinds } from "../../src/domain/bases.ts"
-import { GameEventKinds } from "../../src/domain/events.ts"
+import { Base, DestinationKind } from "../../src/domain/bases.ts"
+import { GameEventKind } from "../../src/domain/events.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
-import { PendingResults } from "../../src/domain/pitch.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { PendingResult } from "../../src/domain/pitch.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import { checkOracle, checkRows } from "../support/game-checks.ts"
 import { parkMiller, playScript, type Stepped } from "../support/games.ts"
 
@@ -46,8 +46,8 @@ const statedOf = (
   row: Stepped,
 ): Partial<Record<string, Option.Option<RunnerOutcome>>> => {
   const event = row.event.event
-  return Predicate.isTagged(event, GameEventKinds.BatterPlay) ||
-    Predicate.isTagged(event, GameEventKinds.RunnerPlay)
+  return Predicate.isTagged(event, GameEventKind.enums.BatterPlay) ||
+    Predicate.isTagged(event, GameEventKind.enums.RunnerPlay)
     ? event.runners
     : {}
 }
@@ -55,7 +55,7 @@ const statedOf = (
 /** Whether a row's play states a crossing for an origin. */
 const crosses = (row: Stepped, origin: string) =>
   Option.exists(statedOf(row)[origin] ?? Option.none(), (each) =>
-    Predicate.isTagged(each, DestinationKinds.Home),
+    Predicate.isTagged(each, DestinationKind.enums.Home),
   )
 
 /** Whether a row is refused as one crossing before the runner ahead's. */
@@ -78,13 +78,13 @@ const refusedByItsPitch = (row: Stepped) => {
   const event = row.event.event
   const plate = row.before.plateAppearance
   const free =
-    Option.isNone(row.before.bases[Bases.First]) || row.before.outs === 2
+    Option.isNone(row.before.bases[Base.enums.First]) || row.before.outs === 2
   return (
-    Predicate.isTagged(event, GameEventKinds.BatterPlay) &&
-    event.result === BatterResults.Strikeout &&
+    Predicate.isTagged(event, GameEventKind.enums.BatterPlay) &&
+    event.result === BatterResult.enums.Strikeout &&
     Result.isFailure(row.result) &&
     Predicate.isTagged(row.result.failure, "BatterMayNotRun") &&
-    plate.pending === PendingResults.Open &&
+    plate.pending === PendingResult.enums.Open &&
     Option.isNone(plate.count) &&
     free
   )

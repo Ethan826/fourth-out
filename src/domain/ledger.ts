@@ -3,45 +3,36 @@
  * that decode them (design section 5). The setup and the event are type
  * parameters here; T03 supplies `GameSetup` and `GameEvent`.
  */
-import { Order, Record as Rec, Schema } from "effect"
+import { Order, Schema } from "effect"
 import type { Array as Arr } from "effect"
 
 /** The four kinds of entry, design section 5.3. */
-export const EntryKinds = {
+export const EntryKind = Schema.Enum({
   Setup: "setup",
   Record: "record",
   Correct: "correct",
   Retract: "retract",
-} as const
+})
 
 /** Why a `retract` entry was written: by the scorer, or by undo (5.3). */
-export const RetractionCauses = { Scorer: "scorer", Undo: "undo" } as const
+export const RetractionCause = Schema.Enum({ Scorer: "scorer", Undo: "undo" })
 
 /**
  * The three fields through which an entry names another entry: a member
  * of `parents`, an `anchor` or a `target` (design section 6.3, check 1).
  * Refusals that report a reference name its role with these values.
  */
-export const ReferenceRoles = {
+export const ReferenceRole = Schema.Enum({
   Parent: "parent",
   Anchor: "anchor",
   Target: "target",
-} as const
-
-/** The schema of an entry kind, derived from {@link EntryKinds}. */
-export const EntryKind = Schema.Literals(Rec.values(EntryKinds))
+})
 
 /** One of the four entry kinds. */
 export type EntryKind = typeof EntryKind.Type
 
-/** The schema of a retraction cause, from {@link RetractionCauses}. */
-export const RetractionCause = Schema.Literals(Rec.values(RetractionCauses))
-
 /** `scorer` or `undo`. */
 export type RetractionCause = typeof RetractionCause.Type
-
-/** The schema of a reference role, from {@link ReferenceRoles}. */
-export const ReferenceRole = Schema.Literals(Rec.values(ReferenceRoles))
 
 /** `parent`, `anchor` or `target`. */
 export type ReferenceRole = typeof ReferenceRole.Type
@@ -75,13 +66,13 @@ export type EntryId = typeof EntryId.Type
 
 /** The content of a `setup` entry, and a setup offered as a replacement. */
 export interface SetupContent<S> {
-  readonly _tag: typeof EntryKinds.Setup
+  readonly _tag: typeof EntryKind.enums.Setup
   readonly setup: S
 }
 
 /** The events of a `record` entry, and events offered as a replacement. */
 export interface EventsContent<E> {
-  readonly _tag: typeof EntryKinds.Record
+  readonly _tag: typeof EntryKind.enums.Record
   readonly events: Arr.NonEmptyReadonlyArray<E>
 }
 
@@ -99,14 +90,14 @@ export interface RecordAct<E> extends EventsContent<E> {
 
 /** A `correct` entry's act: a new version of `target`'s subject (5.3). */
 export interface CorrectAct<S, E> {
-  readonly _tag: typeof EntryKinds.Correct
+  readonly _tag: typeof EntryKind.enums.Correct
   readonly target: EntryId
   readonly replacement: Content<S, E>
 }
 
 /** A `retract` entry's act: takes `target` out of force (5.3, 6.5). */
 export interface RetractAct {
-  readonly _tag: typeof EntryKinds.Retract
+  readonly _tag: typeof EntryKind.enums.Retract
   readonly target: EntryId
   readonly cause: RetractionCause
 }
@@ -151,8 +142,8 @@ export const Content = <S extends Schema.Top, E extends Schema.Top>(
   event: E,
 ) =>
   Schema.Union([
-    Schema.TaggedStruct(EntryKinds.Setup, { setup }),
-    Schema.TaggedStruct(EntryKinds.Record, {
+    Schema.TaggedStruct(EntryKind.enums.Setup, { setup }),
+    Schema.TaggedStruct(EntryKind.enums.Record, {
       events: Schema.NonEmptyArray(event),
     }),
   ])
@@ -163,16 +154,16 @@ export const Act = <S extends Schema.Top, E extends Schema.Top>(
   event: E,
 ) =>
   Schema.Union([
-    Schema.TaggedStruct(EntryKinds.Setup, { setup }),
-    Schema.TaggedStruct(EntryKinds.Record, {
+    Schema.TaggedStruct(EntryKind.enums.Setup, { setup }),
+    Schema.TaggedStruct(EntryKind.enums.Record, {
       anchor: EntryId,
       events: Schema.NonEmptyArray(event),
     }),
-    Schema.TaggedStruct(EntryKinds.Correct, {
+    Schema.TaggedStruct(EntryKind.enums.Correct, {
       target: EntryId,
       replacement: Content(setup, event),
     }),
-    Schema.TaggedStruct(EntryKinds.Retract, {
+    Schema.TaggedStruct(EntryKind.enums.Retract, {
       target: EntryId,
       cause: RetractionCause,
     }),

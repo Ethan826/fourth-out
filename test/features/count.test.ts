@@ -5,11 +5,9 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Arbitrary, Option, Record as Rec, Schema } from "effect"
 import {
-  PendingResults,
+  PendingResult,
   PitchOutcome,
-  PitchOutcomes,
   type Count,
-  type PendingResult,
 } from "../../src/domain/pitch.ts"
 import {
   countAfter,
@@ -17,8 +15,8 @@ import {
   startingCount,
 } from "../../src/features/count.ts"
 
-const P = PitchOutcomes
-const R = PendingResults
+const P = PitchOutcome.enums
+const R = PendingResult.enums
 
 /** A known count. */
 const known = (balls: number, strikes: number): Count =>
@@ -104,7 +102,7 @@ const fromUnknown: Readonly<Record<PitchOutcome, Row>> = {
 
 describe("the count of section 8.3, every outcome", () => {
   it("covers every outcome in each table", () => {
-    const outcomes = [...Rec.values(PitchOutcomes)].sort()
+    const outcomes = [...Rec.values(PitchOutcome.enums)].sort()
     for (const table of [fromNothing, fromFull, fromUnknown]) {
       expect(Object.keys(table).sort()).toEqual(outcomes)
     }
@@ -180,7 +178,7 @@ const ending: ReadonlyArray<string> = [
   P.InPlayOnPitchout,
   P.HitBatter,
 ]
-const continuing = Rec.values(PitchOutcomes).filter(
+const continuing = Rec.values(PitchOutcome.enums).filter(
   (outcome) => !ending.includes(outcome),
 )
 

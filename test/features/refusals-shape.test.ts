@@ -2,7 +2,7 @@
 // on its own case (claim L7), with the whole diagnostic asserted under
 // every permutation of the ledger. Includes claim L11's two parents.
 import { describe, expect, it } from "@effect/vitest"
-import { ReferenceRoles } from "../../src/domain/ledger.ts"
+import { ReferenceRole } from "../../src/domain/ledger.ts"
 import {
   AnchorNotEvent,
   Fork,
@@ -39,12 +39,12 @@ describe("one root, and it is the setup", () => {
       [
         new MissingReference({
           entry: ref("2@A"),
-          role: ReferenceRoles.Parent,
+          role: ReferenceRole.enums.Parent,
           missing: ref("1@A"),
         }),
         new MissingReference({
           entry: ref("2@A"),
-          role: ReferenceRoles.Anchor,
+          role: ReferenceRole.enums.Anchor,
           missing: ref("1@A"),
         }),
         new SetupMissing(),

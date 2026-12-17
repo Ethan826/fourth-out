@@ -7,11 +7,11 @@
 // at second.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { Bases, PlateBases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import {
-  BatterResults,
-  PlayMarks,
-  ThirdOutKinds,
+  BatterResult,
+  PlayMark,
+  ThirdOutKind,
 } from "../../src/domain/plays.ts"
 import { RunnerPassed } from "../../src/features/step.ts"
 import { home, out, play } from "../support/plays.ts"
@@ -19,8 +19,8 @@ import { expectRefusal } from "../support/refusal-cases.ts"
 import { codesOf, thirdOut, thirdOutOf } from "../support/resolved.ts"
 import { lastApplied, view } from "../support/step.ts"
 
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 
 /** Runners on second and third, with the outs given. */
 const cornersAhead = (outs: number) => ({
@@ -33,7 +33,7 @@ const cornersAhead = (outs: number) => ({
  * orders given: the runner from second, the batter, the runner from third.
  */
 const single = (second: number, batter: number, third: number) =>
-  play(BatterResults.Single, "d1", {
+  play(BatterResult.enums.Single, "d1", {
     runners: {
       [B]: out(Second, { order: batter }),
       [Second]: home(second),
@@ -64,8 +64,8 @@ describe("a trailing runner who crosses first is refused", () => {
     expectRefusal({
       seed: { bases: { [First]: "d5" } },
       events: [
-        play(BatterResults.HomeRun, "d1", {
-          marks: [PlayMarks.InsideTheParkHomeRun],
+        play(BatterResult.enums.HomeRun, "d1", {
+          marks: [PlayMark.enums.InsideTheParkHomeRun],
           runners: { [B]: home(1), [First]: home(2) },
         }),
       ],
@@ -78,14 +78,18 @@ describe("the runner ahead crossing first is accepted", () => {
   it("two out, the third out between: only the first run counts", () => {
     const applied = lastApplied(cornersAhead(2), single(3, 2, 1))
     expect(codesOf(applied)).toEqual({ [B]: "X2", [Second]: "h", [Third]: "H" })
-    expect(thirdOutOf(applied)).toEqual(thirdOut(B, ThirdOutKinds.TimePlay))
+    expect(thirdOutOf(applied)).toEqual(
+      thirdOut(B, ThirdOutKind.enums.TimePlay),
+    )
     expect(view(applied.after)).toMatchObject({ inn: "B1", score: "1-0" })
   })
 
   it("two out, the third out last: both runs count", () => {
     const applied = lastApplied(cornersAhead(2), single(2, 3, 1))
     expect(codesOf(applied)).toEqual({ [B]: "X2", [Second]: "H", [Third]: "H" })
-    expect(thirdOutOf(applied)).toEqual(thirdOut(B, ThirdOutKinds.TimePlay))
+    expect(thirdOutOf(applied)).toEqual(
+      thirdOut(B, ThirdOutKind.enums.TimePlay),
+    )
     expect(view(applied.after)).toMatchObject({ inn: "B1", score: "2-0" })
   })
 
@@ -99,8 +103,8 @@ describe("the runner ahead crossing first is accepted", () => {
   it("the inside-the-park homer with the runner from first in first", () => {
     const applied = lastApplied(
       { bases: { [First]: "d5" } },
-      play(BatterResults.HomeRun, "d1", {
-        marks: [PlayMarks.InsideTheParkHomeRun],
+      play(BatterResult.enums.HomeRun, "d1", {
+        marks: [PlayMark.enums.InsideTheParkHomeRun],
         runners: { [B]: home(2), [First]: home(1) },
       }),
     )
@@ -111,7 +115,7 @@ describe("the runner ahead crossing first is accepted", () => {
   it("two crossings with no orders on a play that leaves the half open", () => {
     const applied = lastApplied(
       cornersAhead(0),
-      play(BatterResults.Single, "d1", {
+      play(BatterResult.enums.Single, "d1", {
         runners: { [Second]: home(), [Third]: home() },
       }),
     )
@@ -122,10 +126,10 @@ describe("the runner ahead crossing first is accepted", () => {
   it("the runner ahead out at home after the trailing runner crossed", () => {
     const applied = lastApplied(
       cornersAhead(0),
-      play(BatterResults.Single, "d1", {
+      play(BatterResult.enums.Single, "d1", {
         runners: {
           [Second]: home(1),
-          [Third]: out(PlateBases.HomePlate, { order: 2 }),
+          [Third]: out(PlateBase.enums.HomePlate, { order: 2 }),
         },
       }),
     )

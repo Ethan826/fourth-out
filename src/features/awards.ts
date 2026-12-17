@@ -6,12 +6,10 @@
  * say beside the award. The home run's and the ground-rule double's
  * awards, and each result's, are in `batter-awards.ts`.
  */
-import { Array as Arr, Option, pipe } from "effect"
+import { Array as Arr, Option, Order, pipe } from "effect"
 import {
-  Bases,
-  RunnerOrigins,
-  type Base,
-  type RunnerOrigin,
+  Base,
+  RunnerOrigin,
 } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
 import type { RunnerOutcome } from "../domain/outcomes.ts"
@@ -19,7 +17,7 @@ import type { Destination } from "../domain/resolution.ts"
 import type { GameState } from "../domain/state.ts"
 import { OutcomeConflictsWithAward } from "./inconsistencies.ts"
 import {
-  destinationRank,
+  byDistance,
   isOut,
   oneBaseAhead,
   originOrder,
@@ -50,7 +48,7 @@ export interface Award {
  * any out, and any destination at or beyond the award.
  */
 export const liveBallAllows: Allows = (claimed, awarded) =>
-  isOut(claimed) || destinationRank(claimed) >= destinationRank(awarded)
+  isOut(claimed) || Order.isGreaterThanOrEqualTo(byDistance)(claimed, awarded)
 
 /**
  * A dead-ball award other than the balk is exact (design section 7.7):
@@ -60,8 +58,8 @@ export const liveBallAllows: Allows = (claimed, awarded) =>
  */
 export const deadBallAllows: Allows = (claimed, awarded) =>
   isOut(claimed)
-    ? destinationRank(claimed) <= destinationRank(awarded)
-    : destinationRank(claimed) === destinationRank(awarded)
+    ? Order.isLessThanOrEqualTo(byDistance)(claimed, awarded)
+    : byDistance(claimed, awarded) === 0
 
 /**
  * The balk's award is a minimum (OBR rule 6.02(a); coordinator ruling
@@ -74,8 +72,8 @@ export const balkAllows =
   (playHasError: boolean): Allows =>
   (claimed, awarded) =>
     isOut(claimed) ||
-    destinationRank(claimed) === destinationRank(awarded) ||
-    (playHasError && destinationRank(claimed) > destinationRank(awarded))
+    byDistance(claimed, awarded) === 0 ||
+    (playHasError && Order.isGreaterThan(byDistance)(claimed, awarded))
 
 /**
  * Whether any stated outcome of a play charges an error: one throw can
@@ -164,10 +162,10 @@ export const runnersAwarded = (
   const ofBase = (base: Base) =>
     Option.flatMap(state.bases[base], () => awardOf(base))
   return {
-    [RunnerOrigins.Batter]: batter,
-    [Bases.First]: ofBase(Bases.First),
-    [Bases.Second]: ofBase(Bases.Second),
-    [Bases.Third]: ofBase(Bases.Third),
+    [RunnerOrigin.enums.Batter]: batter,
+    [Base.enums.First]: ofBase(Base.enums.First),
+    [Base.enums.Second]: ofBase(Base.enums.Second),
+    [Base.enums.Third]: ofBase(Base.enums.Third),
   }
 }
 
@@ -194,7 +192,11 @@ const forcedAdvances = (
     Arr.every(Arr.takeWhile(originOrder, isBehind(base)), occupied(state))
   const awardOf = (base: Base) =>
     forced(base) ? Option.some(oneBaseAhead[base]) : unforced(base)
-  return runnersAwarded(state, Option.some(reachedAt(Bases.First)), awardOf)
+  return runnersAwarded(
+    state,
+    Option.some(reachedAt(Base.enums.First)),
+    awardOf,
+  )
 }
 
 /** No award: the runner is not covered by it. */
@@ -208,4 +210,4 @@ const toNextBase: AwardOf = (base) => Option.some(oneBaseAhead[base])
 
 /** Whether the base before `origin` would be filled by a forced runner. */
 const occupied = (state: GameState) => (origin: RunnerOrigin) =>
-  origin === RunnerOrigins.Batter || Option.isSome(state.bases[origin])
+  origin === RunnerOrigin.enums.Batter || Option.isSome(state.bases[origin])

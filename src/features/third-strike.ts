@@ -9,20 +9,18 @@
  * read as coordinator ruling R8, F2, says.
  */
 import { Array as Arr, Option } from "effect"
-import { Bases, RunnerOrigins } from "../domain/bases.ts"
+import { Base, RunnerOrigin } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
 import type { BatterPlay } from "../domain/events.ts"
 import type { RunnerOutcome } from "../domain/outcomes.ts"
 import {
-  CountEffects,
-  PendingResults,
-  PitchOutcomes,
+  CountEffect,
+  PendingResult,
+  PitchOutcome,
   countEffectOf,
   type Count,
-  type CountEffect,
-  type PitchOutcome,
 } from "../domain/pitch.ts"
-import { BatterResults } from "../domain/plays.ts"
+import { BatterResult } from "../domain/plays.ts"
 import type { GameState } from "../domain/state.ts"
 import { countAfter, pendingAfter } from "./count.ts"
 import { BatterMayNotRun } from "./inconsistencies.ts"
@@ -38,10 +36,10 @@ const twoOut = 2
  * ruling R6, F2).
  */
 const neverRun: ReadonlyArray<PitchOutcome> = [
-  PitchOutcomes.FoulBunt,
-  PitchOutcomes.FoulTip,
-  PitchOutcomes.FoulTipOnBunt,
-  PitchOutcomes.AutomaticStrike,
+  PitchOutcome.enums.FoulBunt,
+  PitchOutcome.enums.FoulTip,
+  PitchOutcome.enums.FoulTipOnBunt,
+  PitchOutcome.enums.AutomaticStrike,
 ]
 
 /**
@@ -50,8 +48,8 @@ const neverRun: ReadonlyArray<PitchOutcome> = [
  * Terms, "Strike"; coordinator ruling R8, F2).
  */
 const addsAStrike: ReadonlyArray<CountEffect> = [
-  CountEffects.AddStrike,
-  CountEffects.AddStrikeAlways,
+  CountEffect.enums.AddStrike,
+  CountEffect.enums.AddStrikeAlways,
 ]
 
 /**
@@ -90,8 +88,8 @@ export const batterMayNotRun = (
     state.plateAppearance.mayRunOnThirdStrike,
     () => mayRunIn(state),
   )
-  return play.result === BatterResults.Strikeout &&
-    Option.exists(play.runners[RunnerOrigins.Batter], statesRunner) &&
+  return play.result === BatterResult.enums.Strikeout &&
+    Option.exists(play.runners[RunnerOrigin.enums.Batter], statesRunner) &&
     !mayRun
     ? Option.some(new BatterMayNotRun({ event: ref }))
     : Option.none()
@@ -103,13 +101,13 @@ export const batterMayNotRun = (
  * unknown.
  */
 const mayBeThirdStrike = (count: Count, outcome: PitchOutcome): boolean =>
-  pendingAfter(count, outcome) === PendingResults.ThirdStrike ||
+  pendingAfter(count, outcome) === PendingResult.enums.ThirdStrike ||
   (Option.isNone(countAfter(count, outcome)) &&
     Arr.contains(addsAStrike, countEffectOf[outcome]))
 
 /** First base unoccupied, or occupied with two out. */
 const mayRunIn = (state: GameState): boolean =>
-  Option.isNone(state.bases[Bases.First]) || state.outs === twoOut
+  Option.isNone(state.bases[Base.enums.First]) || state.outs === twoOut
 
 /** Whether a stated outcome says the batter became a runner. */
 const statesRunner = (outcome: RunnerOutcome): boolean =>

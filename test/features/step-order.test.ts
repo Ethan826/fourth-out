@@ -6,11 +6,11 @@
 // has no count check. The cases of ruling 3 themselves are in
 // ./step-support.test.ts.
 import { describe, it } from "@effect/vitest"
-import { Bases, PlateBases } from "../../src/domain/bases.ts"
+import { Base, PlateBase } from "../../src/domain/bases.ts"
 import type { EventRef } from "../../src/domain/effective.ts"
-import { Halves } from "../../src/domain/game.ts"
-import { PendingResults } from "../../src/domain/pitch.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { Half } from "../../src/domain/game.ts"
+import { PendingResult } from "../../src/domain/pitch.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import { reachedAt } from "../../src/features/places.ts"
 import {
   AssertedBatterMismatch,
@@ -62,20 +62,24 @@ const forT06 = (event: EventRef) =>
   new NotYetSupported({ event, tranche: LaterTranches.T06 })
 
 const loaded = {
-  bases: { [Bases.First]: "d5", [Bases.Second]: "d6", [Bases.Third]: "d7" },
+  bases: {
+    [Base.enums.First]: "d5",
+    [Base.enums.Second]: "d6",
+    [Base.enums.Third]: "d7",
+  },
 }
 
 /** Each neighboring pair of the order, with one event that breaks both. */
 const pairs: ReadonlyArray<Case> = [
   {
     name: "(a) before (b): batting out of turn after the top of the ninth",
-    seed: { inning: 9, half: Halves.Bottom },
+    seed: { inning: 9, half: Half.enums.Bottom },
     events: [battingOrderAdjustment],
     refusal: forT06,
   },
   {
     name: "(c) before (d): a balk alongside, by another batter",
-    seed: { bases: { [Bases.First]: "d5" } },
+    seed: { bases: { [Base.enums.First]: "d5" } },
     events: [strikeout("d2", { alongside: [balk] })],
     refusal: (event) => new BalkAlongsideBatterPlay({ event }),
   },
@@ -97,57 +101,66 @@ const pairs: ReadonlyArray<Case> = [
     refusal: (event) =>
       new PlayInconsistentWithPitch({
         event,
-        pending: PendingResults.ThirdStrike,
-        result: BatterResults.Walk,
+        pending: PendingResult.enums.ThirdStrike,
+        result: BatterResult.enums.Walk,
       }),
   },
   {
     name: "(g) before (h): an onPitch play with no pitch, naming an empty base",
     seed: {},
-    events: [onPitch([wildPitch], { [Bases.Second]: reached(Bases.Third) })],
+    events: [
+      onPitch([wildPitch], { [Base.enums.Second]: reached(Base.enums.Third) }),
+    ],
     refusal: (event) => new NoPitchForRunnerPlay({ event }),
   },
   {
     name: "(h) origins before (h) conflicting parts",
-    seed: { bases: { [Bases.First]: "d5" } },
+    seed: { bases: { [Base.enums.First]: "d5" } },
     events: [
       ball,
       onPitch([
-        stolenBase(Bases.Second),
-        caughtStealing(Bases.Second),
-        stolenBase(Bases.Third),
+        stolenBase(Base.enums.Second),
+        caughtStealing(Base.enums.Second),
+        stolenBase(Base.enums.Third),
       ]),
     ],
-    refusal: (event) => new RunnerNotOnBase({ event, origin: Bases.Second }),
+    refusal: (event) =>
+      new RunnerNotOnBase({ event, origin: Base.enums.Second }),
   },
   {
     name: "(h) conflicting parts before (i) awards",
-    seed: { bases: { [Bases.First]: "d5", [Bases.Second]: "d6" } },
+    seed: { bases: { [Base.enums.First]: "d5", [Base.enums.Second]: "d6" } },
     events: [
       between(
-        [balk, stolenBase(Bases.Second), caughtStealing(Bases.Second)],
-        { [Bases.Second]: reached(Bases.Second) },
+        [
+          balk,
+          stolenBase(Base.enums.Second),
+          caughtStealing(Base.enums.Second),
+        ],
+        { [Base.enums.Second]: reached(Base.enums.Second) },
       ),
     ],
     refusal: (event) =>
-      new ConflictingRunnerParts({ event, origin: Bases.First }),
+      new ConflictingRunnerParts({ event, origin: Base.enums.First }),
   },
   {
     name: "(i) awards before (j) two runners on one base",
-    seed: { bases: { [Bases.First]: "d5", [Bases.Third]: "d6" } },
+    seed: { bases: { [Base.enums.First]: "d5", [Base.enums.Third]: "d6" } },
     events: [
       ball,
       ball,
       ball,
       ball,
-      walk("d1", { runners: { [Bases.First]: reached(Bases.First) } }),
+      walk("d1", {
+        runners: { [Base.enums.First]: reached(Base.enums.First) },
+      }),
     ],
     refusal: (event) =>
       new OutcomeConflictsWithAward({
         event,
-        origin: Bases.First,
-        stated: reachedAt(Bases.First),
-        awarded: reachedAt(Bases.Second),
+        origin: Base.enums.First,
+        stated: reachedAt(Base.enums.First),
+        awarded: reachedAt(Base.enums.Second),
       }),
   },
   {
@@ -155,13 +168,13 @@ const pairs: ReadonlyArray<Case> = [
     seed: loaded,
     events: [
       ball,
-      onPitch([wildPitch], { [Bases.First]: reached(Bases.Third) }),
+      onPitch([wildPitch], { [Base.enums.First]: reached(Base.enums.Third) }),
     ],
     refusal: (event) =>
       new RunnersOnOneBase({
         event,
-        base: Bases.Third,
-        origins: [Bases.First, Bases.Third],
+        base: Base.enums.Third,
+        origins: [Base.enums.First, Base.enums.Third],
       }),
   },
   {
@@ -170,21 +183,28 @@ const pairs: ReadonlyArray<Case> = [
     events: [
       strikeout("d1", {
         runners: {
-          [Bases.Third]: out(PlateBases.HomePlate),
-          [Bases.First]: reached(Bases.Third),
+          [Base.enums.Third]: out(PlateBase.enums.HomePlate),
+          [Base.enums.First]: reached(Base.enums.Third),
         },
       }),
     ],
     refusal: (event) =>
-      new RunnerPassed({ event, origin: Bases.First, passed: Bases.Second }),
+      new RunnerPassed({
+        event,
+        origin: Base.enums.First,
+        passed: Base.enums.Second,
+      }),
   },
   {
     name: "(l) too many outs before (n): a crossing with no order",
-    seed: { outs: 2, bases: { [Bases.First]: "d5", [Bases.Third]: "d7" } },
+    seed: {
+      outs: 2,
+      bases: { [Base.enums.First]: "d5", [Base.enums.Third]: "d7" },
+    },
     events: [
       strikeout("d1", {
-        alongside: [caughtStealing(Bases.Second)],
-        runners: { [Bases.Third]: home() },
+        alongside: [caughtStealing(Base.enums.Second)],
+        runners: { [Base.enums.Third]: home() },
       }),
     ],
     refusal: (event) => new TooManyOuts({ event, outs: 4 }),

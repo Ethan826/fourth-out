@@ -2,21 +2,27 @@
 // section 13.8 says `decideRecord` refuses before it is written is kept
 // apart from the ledger, as the event the scorer attempted (coordinator
 // ruling F4).
-import { GameEventKinds } from "../../../src/domain/events.ts"
-import { CallReasons } from "../../../src/domain/game.ts"
+import { GameEventKind } from "../../../src/domain/events.ts"
+import { CallReason } from "../../../src/domain/game.ts"
 import type { EncodedGameEntry } from "../../../src/domain/game-ledger.ts"
-import { BatterResults } from "../../../src/domain/plays.ts"
-import { FieldingPositions } from "../../../src/domain/positions.ts"
+import { BatterResult } from "../../../src/domain/plays.ts"
+import { FieldingPosition } from "../../../src/domain/positions.ts"
 import { appended, batterPlay, recordEntry } from "../encoded.ts"
-import { baltimoreOrder, detroitOrder, dueForStrikeouts, setupOneA } from "./setup.ts"
+import {
+  baltimoreOrder,
+  detroitOrder,
+  dueForStrikeouts,
+  setupOneA,
+} from "./setup.ts"
 
 /** A strikeout by `batter`. */
-const strikeout = (batter: string) => batterPlay(BatterResults.Strikeout, batter)
+const strikeout = (batter: string) =>
+  batterPlay(BatterResult.enums.Strikeout, batter)
 
 /** The call, for weather. */
 export const calledForWeather = {
-  _tag: GameEventKinds.GameCalled,
-  reason: CallReasons.Weather,
+  _tag: GameEventKind.enums.GameCalled,
+  reason: CallReason.enums.Weather,
 } as const
 
 /**
@@ -37,7 +43,12 @@ const laterStrikeouts: ReadonlyArray<string> = [
 const fiveInnings: ReadonlyArray<EncodedGameEntry> = [
   setupOneA,
   ...appended("1@A", 2, ["d1", "d2", "d3"].map(strikeout)),
-  recordEntry("5@A", "4@A", "4@A", batterPlay(BatterResults.HomeRun, "bumba001")),
+  recordEntry(
+    "5@A",
+    "4@A",
+    "4@A",
+    batterPlay(BatterResult.enums.HomeRun, "bumba001"),
+  ),
   ...appended("5@A", 6, laterStrikeouts.map(strikeout)),
 ]
 
@@ -60,17 +71,27 @@ export const prefixC: ReadonlyArray<EncodedGameEntry> = [
     "33@A",
     "32@A",
     "32@A",
-    batterPlay(BatterResults.Single, "d7", {
-      fielders: [FieldingPositions.CenterField],
+    batterPlay(BatterResult.enums.Single, "d7", {
+      fielders: [FieldingPosition.enums.CenterField],
     }),
   ),
-  recordEntry("34@A", "33@A", "33@A", batterPlay(BatterResults.HomeRun, "d8")),
+  recordEntry(
+    "34@A",
+    "33@A",
+    "33@A",
+    batterPlay(BatterResult.enums.HomeRun, "d8"),
+  ),
 ]
 
 /** Prefix D: D7's home run ties the game 1-1. */
 export const prefixD: ReadonlyArray<EncodedGameEntry> = [
   ...fiveInnings,
-  recordEntry("33@A", "32@A", "32@A", batterPlay(BatterResults.HomeRun, "d7")),
+  recordEntry(
+    "33@A",
+    "32@A",
+    "32@A",
+    batterPlay(BatterResult.enums.HomeRun, "d7"),
+  ),
 ]
 
 /**

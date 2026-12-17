@@ -5,9 +5,9 @@
  * batter play (design section 7.5; coordinator ruling F2).
  */
 import { Schema } from "effect"
-import { Base, Bases, PlateBases } from "./bases.ts"
+import { Base, PlateBase } from "./bases.ts"
 import { FieldingPosition } from "./positions.ts"
-import { RunnerPlayKinds } from "./plays.ts"
+import { RunnerPlayKind } from "./plays.ts"
 
 /** The fielders who handled the ball on the part, in order. */
 const fielders = Schema.Array(FieldingPosition)
@@ -16,11 +16,14 @@ const fielders = Schema.Array(FieldingPosition)
  * The base a steal or a caught stealing is toward: second, third or home,
  * the `%` of Retrosheet `SB%`, `CS%` and `POCS%` (coordinator ruling 3).
  */
-export const StealBase = Schema.Literals([
-  Bases.Second,
-  Bases.Third,
-  PlateBases.HomePlate,
-])
+export const StealBase = Schema.Enum({
+  Second: PlateBase.enums.Second,
+  Third: PlateBase.enums.Third,
+  HomePlate: PlateBase.enums.HomePlate,
+})
+
+/** The destination base of a steal attempt. */
+export type StealBase = typeof StealBase.Type
 
 /** A part toward the base of {@link StealBase}. */
 const toward = <K extends string>(kind: K) =>
@@ -38,15 +41,15 @@ const baseless = <K extends string>(kind: K) =>
  * ruling 3, from Retrosheet's forms of each kind).
  */
 export const RunnerPlayPart = Schema.Union([
-  toward(RunnerPlayKinds.StolenBase),
-  toward(RunnerPlayKinds.CaughtStealing),
-  toward(RunnerPlayKinds.PickoffCaughtStealing),
-  Schema.TaggedStruct(RunnerPlayKinds.Pickoff, { base: Base, fielders }),
-  baseless(RunnerPlayKinds.Balk),
-  baseless(RunnerPlayKinds.DefensiveIndifference),
-  baseless(RunnerPlayKinds.OtherAdvance),
-  baseless(RunnerPlayKinds.PassedBall),
-  baseless(RunnerPlayKinds.WildPitch),
+  toward(RunnerPlayKind.enums.StolenBase),
+  toward(RunnerPlayKind.enums.CaughtStealing),
+  toward(RunnerPlayKind.enums.PickoffCaughtStealing),
+  Schema.TaggedStruct(RunnerPlayKind.enums.Pickoff, { base: Base, fielders }),
+  baseless(RunnerPlayKind.enums.Balk),
+  baseless(RunnerPlayKind.enums.DefensiveIndifference),
+  baseless(RunnerPlayKind.enums.OtherAdvance),
+  baseless(RunnerPlayKind.enums.PassedBall),
+  baseless(RunnerPlayKind.enums.WildPitch),
 ])
 
 /** One part of a runner play. */

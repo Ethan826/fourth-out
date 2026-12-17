@@ -31,9 +31,10 @@ declare const process: { cwd: () => string }
  * set of marks and two types; and T04 added 117: the state, the
  * resolution, the count and the step with its refusals; and T05 added 41
  * and removed 4: the third out's kinds, seven refusals, forces, orders,
- * awards and the third out, less T04's deferrals.
+ * awards and the third out, less T04's deferrals. V01 removed 25 records
+ * and two ranks, and added nine type aliases, two orders and memberOrder.
  */
-const exportsAddedByT02 = 406
+const exportsAddedByT02 = 391
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

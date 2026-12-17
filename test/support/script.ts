@@ -5,7 +5,7 @@
 // functions would. The same script always gives the same ledger, and a
 // shrunk script gives a shorter one.
 import { Arbitrary, Option, Predicate, Schema } from "effect"
-import { EntryKinds, type EntryId } from "../../src/domain/ledger.ts"
+import { EntryKind, type EntryId } from "../../src/domain/ledger.ts"
 import { targetOf } from "../../src/features/fields.ts"
 import { inForce } from "../../src/features/force.ts"
 import { gameOrder } from "../../src/features/order.ts"
@@ -97,7 +97,9 @@ const writeStep = (state: Scripted, step: number, index: number): Scripted => {
   const checked = checkedOf(writer.entries)
   const entries = writer.entries
   const inForceNow = (entry: TestEntry) => inForce(checked, entry.id)
-  const records = entries.filter((entry) => isKind(entry, EntryKinds.Record))
+  const records = entries.filter((entry) =>
+    isKind(entry, EntryKind.enums.Record),
+  )
   switch (step % 7) {
     case 2:
       return Option.match(pick(gameOrder(checked).slice(1), step), {
@@ -125,7 +127,8 @@ const writeStep = (state: Scripted, step: number, index: number): Scripted => {
       return Option.match(
         pick(
           entries.filter(
-            (entry) => !isKind(entry, EntryKinds.Retract) && inForceNow(entry),
+            (entry) =>
+              !isKind(entry, EntryKind.enums.Retract) && inForceNow(entry),
           ),
           step,
         ),
@@ -148,7 +151,8 @@ const writeStep = (state: Scripted, step: number, index: number): Scripted => {
       return Option.match(
         pick(
           entries.filter(
-            (entry) => !isKind(entry, EntryKinds.Setup) && inForceNow(entry),
+            (entry) =>
+              !isKind(entry, EntryKind.enums.Setup) && inForceNow(entry),
           ),
           step,
         ),
@@ -175,8 +179,8 @@ export const isSetupSubject = (
   entries: ReadonlyArray<TestEntry>,
   target: TestEntry,
 ): boolean => {
-  if (isKind(target, EntryKinds.Setup)) return true
-  if (!isKind(target, EntryKinds.Correct)) return false
+  if (isKind(target, EntryKind.enums.Setup)) return true
+  if (!isKind(target, EntryKind.enums.Correct)) return false
   const aimedAt = Option.getOrUndefined(targetOf(target.act))
   const next = entries.find(
     (entry) => aimedAt !== undefined && show(entry.id) === show(aimedAt),

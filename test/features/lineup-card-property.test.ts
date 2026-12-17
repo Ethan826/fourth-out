@@ -10,13 +10,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Arbitrary, Option, Record as Rec, Result, Schema } from "effect"
 import {
-  IllegalLineupReasons,
-  Teams,
+  IllegalLineupReason,
+  Team,
   type GameSetup,
-  type IllegalLineupReason,
-  type Team,
 } from "../../src/domain/game.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 import {
   checkLineupCards,
   IllegalLineupCard,
@@ -64,7 +62,8 @@ const fromPool = (pool: number) =>
   pool < 10 ? player(`x${String(pool + 1)}`) : player(`outsider${String(pool)}`)
 
 /** The position at an index. */
-const positionAt = (index: number) => positions[index] ?? FieldingPositions.Pitcher
+const positionAt = (index: number) =>
+  positions[index] ?? FieldingPosition.enums.Pitcher
 
 /** The card a change makes. */
 const changedCard = ({ kind, change, at, other, pool }: Change): Card => {
@@ -126,7 +125,8 @@ const caseOf = (change: Change): Case => ({
 })
 
 /** The team a case's card is on. */
-const teamOf = ({ home }: Case) => (home ? Teams.HomeTeam : Teams.VisitingTeam)
+const teamOf = ({ home }: Case) =>
+  home ? Team.enums.HomeTeam : Team.enums.VisitingTeam
 
 /** The setup of a case, decoded once. */
 const setupOf = ({ card, home }: Case) =>
@@ -224,7 +224,7 @@ describe("the card check agrees with the set relations of section 7.8", () => {
         "accepted 2",
         "accepted 3",
         "accepted 4",
-        ...Rec.values(IllegalLineupReasons),
+        ...Rec.values(IllegalLineupReason.enums),
       ].sort(),
     )
   })

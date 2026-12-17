@@ -3,11 +3,11 @@
 // Codes: "1" to "3" safe there, "H" a run that counts.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import type { EventRef } from "../../src/domain/effective.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
-import { Teams } from "../../src/domain/game.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { Team } from "../../src/domain/game.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import { crossed, reachedAt } from "../../src/features/places.ts"
 import {
   OutcomeConflictsWithAward,
@@ -19,9 +19,9 @@ import { home, play, reached, walk } from "../support/plays.ts"
 import { codesOf, success } from "../support/resolved.ts"
 import { at, seeded, type Seed } from "../support/step.ts"
 
-const R = BatterResults
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const R = BatterResult.enums
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 
 /** A row: before, the play, and the codes and runs, or the refusal. */
 type Row = readonly [
@@ -160,6 +160,6 @@ describe("claim R9: the replay table of section 7.7", () => {
     }
     const applied = success(stepped)
     expect(codesOf(applied)).toEqual(expected)
-    expect(applied.after.score[Teams.VisitingTeam]).toBe(runs)
+    expect(applied.after.score[Team.enums.VisitingTeam]).toBe(runs)
   })
 })

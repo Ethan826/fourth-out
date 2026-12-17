@@ -6,10 +6,10 @@
 // is the base he holds before the play. Every case runs from the state
 // `start` gives. Codes: "1" to "3" safe there, "H" a run that counts.
 import { describe, expect, it } from "@effect/vitest"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import { crossed, reachedAt } from "../../src/features/places.ts"
 import { OutcomeConflictsWithAward } from "../../src/features/step.ts"
 import type { EncodedOutcome } from "../support/encoded.ts"
@@ -28,12 +28,12 @@ import { expectRefusal } from "../support/refusal-cases.ts"
 import { codesOf } from "../support/resolved.ts"
 import { lastApplied, view } from "../support/step.ts"
 
-const R = BatterResults
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const R = BatterResult.enums
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 
 /** An in-play pitch. */
-const inPlay = thrown(PitchOutcomes.InPlay)
+const inPlay = thrown(PitchOutcome.enums.InPlay)
 
 /** D2's ground-rule double, with the runners' outcomes given. */
 const groundRule = (runners: Record<string, EncodedOutcome> = {}) =>

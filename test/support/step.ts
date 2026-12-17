@@ -5,7 +5,7 @@
 // are in ./step-rows.ts.
 import { assert } from "@effect/vitest"
 import { Option, Result, Schema } from "effect"
-import { Bases, type Base } from "../../src/domain/bases.ts"
+import { Base } from "../../src/domain/bases.ts"
 import type { EffectiveEvent, EventRef } from "../../src/domain/effective.ts"
 import {
   decodeGameEvent,
@@ -13,12 +13,11 @@ import {
   type GameEvent,
 } from "../../src/domain/events.ts"
 import {
-  Halves,
-  Teams,
+  Half,
+  Team,
   decodeGameSetup,
   type EncodedGameSetup,
   type GameSetup,
-  type Half,
 } from "../../src/domain/game.ts"
 import { PlayerId } from "../../src/domain/players.ts"
 import type {
@@ -126,7 +125,11 @@ const shownRunner = (runner: Option.Option<RunnerOnBase>): string =>
   Option.match(runner, { onNone: () => "-", onSome: (each) => each.player })
 
 /** The bases in order. */
-const baseList: ReadonlyArray<Base> = [Bases.First, Bases.Second, Bases.Third]
+const baseList: ReadonlyArray<Base> = [
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
+]
 
 /**
  * A state as the tables of section 13 show it: `Inn` (T1, B1), `Out`,
@@ -134,12 +137,12 @@ const baseList: ReadonlyArray<Base> = [Bases.First, Bases.Second, Bases.Third]
  * at the plate, and `Count` ("?" when unknown).
  */
 export const view = (state: GameState) => ({
-  inn: `${state.half === Halves.Top ? "T" : "B"}${String(state.inning)}`,
+  inn: `${state.half === Half.enums.Top ? "T" : "B"}${String(state.inning)}`,
   out: state.outs,
   bases: baseList.map((base) => shownRunner(state.bases[base])).join(" "),
   score:
-    `${String(state.score[Teams.VisitingTeam])}-` +
-    String(state.score[Teams.HomeTeam]),
+    `${String(state.score[Team.enums.VisitingTeam])}-` +
+    String(state.score[Team.enums.HomeTeam]),
   due: state.plateAppearance.batter,
   count: Option.match(state.plateAppearance.count, {
     onNone: () => "?",
@@ -161,7 +164,7 @@ export const runner = (player: string, reachedOn = "99@Z#0"): RunnerOnBase => ({
 })
 
 /** A team. */
-type TeamName = typeof Teams.VisitingTeam | typeof Teams.HomeTeam
+type TeamName = typeof Team.enums.VisitingTeam | typeof Team.enums.HomeTeam
 
 /** What a seeded state changes from `start`. */
 export interface Seed {
@@ -185,8 +188,9 @@ export const seeded = (
   setup: EncodedGameSetup = boxFourSetup,
 ): GameState => {
   const initial = startOf(setup)
-  const half = seed.half ?? Halves.Top
-  const fielding = half === Halves.Top ? Teams.HomeTeam : Teams.VisitingTeam
+  const half = seed.half ?? Half.enums.Top
+  const fielding =
+    half === Half.enums.Top ? Team.enums.HomeTeam : Team.enums.VisitingTeam
   const battery = initial.lineups[fielding].fielders
   const onBase = (base: Base) =>
     Option.map(Option.fromNullishOr(seed.bases?.[base]), (player) => ({
@@ -195,7 +199,8 @@ export const seeded = (
       catcher: battery.catcher,
     }))
   const due = { ...initial.due, ...seed.due }
-  const batting = half === Halves.Top ? Teams.VisitingTeam : Teams.HomeTeam
+  const batting =
+    half === Half.enums.Top ? Team.enums.VisitingTeam : Team.enums.HomeTeam
   const slots = initial.lineups[batting].slots
   const score = seed.score ?? [0, 0]
   return {
@@ -203,11 +208,14 @@ export const seeded = (
     inning: seed.inning ?? 1,
     half,
     outs: seed.outs ?? 0,
-    score: { [Teams.VisitingTeam]: score[0], [Teams.HomeTeam]: score[1] },
+    score: {
+      [Team.enums.VisitingTeam]: score[0],
+      [Team.enums.HomeTeam]: score[1],
+    },
     bases: {
-      [Bases.First]: onBase(Bases.First),
-      [Bases.Second]: onBase(Bases.Second),
-      [Bases.Third]: onBase(Bases.Third),
+      [Base.enums.First]: onBase(Base.enums.First),
+      [Base.enums.Second]: onBase(Base.enums.Second),
+      [Base.enums.Third]: onBase(Base.enums.Third),
     },
     due,
     plateAppearance: {

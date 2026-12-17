@@ -5,7 +5,7 @@
 // are in `setup.test.ts`.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { Bases } from "../../src/domain/bases.ts"
+import { Base } from "../../src/domain/bases.ts"
 import { decodeGameEvent } from "../../src/domain/events.ts"
 import {
   observedCountControl,
@@ -27,11 +27,15 @@ describe("range", () => {
   })
 
   it.each([0, -1, 1.5])("order %d", (order) => {
-    expect(refused(withOutcome(Bases.First, { ...outOutcome, order }))).toEqual([["runners", Bases.First, "order"]])
+    expect(
+      refused(withOutcome(Base.enums.First, { ...outOutcome, order })),
+    ).toEqual([["runners", Base.enums.First, "order"]])
   })
 
   it("order 1 decodes", () => {
-    expect(accepted(withOutcome(Bases.First, { ...outOutcome, order: 1 }))).toBe(true)
+    expect(
+      accepted(withOutcome(Base.enums.First, { ...outOutcome, order: 1 })),
+    ).toBe(true)
   })
 
   it.each([

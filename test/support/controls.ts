@@ -3,36 +3,44 @@
 // Refusal tests change one fact of a control and assert where the decoder
 // points; the controls themselves must decode.
 import {
-  Bases,
-  DestinationKinds,
-  PlateBases,
-  RunnerOrigins,
+  Base,
+  DestinationKind,
+  PlateBase,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
-import { GameEventKinds, type EncodedGameEvent } from "../../src/domain/events.ts"
-import { CallReasons, Teams, type EncodedGameSetup } from "../../src/domain/game.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
 import {
-  BattedBallTypes,
-  BatterResults,
-  PlayMarks,
-  RbiMarks,
-  RunMarks,
-  RunnerPlayKinds,
-  RunnerPlayTimings,
+  GameEventKind,
+  type EncodedGameEvent,
+} from "../../src/domain/events.ts"
+import {
+  CallReason,
+  Team,
+  type EncodedGameSetup,
+} from "../../src/domain/game.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
+import {
+  BattedBallType,
+  BatterResult,
+  PlayMark,
+  RbiMark,
+  RunMark,
+  RunnerPlayKind,
+  RunnerPlayTiming,
 } from "../../src/domain/plays.ts"
 import {
-  FieldingPositions,
-  SubstitutionRoles,
+  FieldingPosition,
+  SubstitutionRoleTag,
 } from "../../src/domain/positions.ts"
 import type { EncodedOf, EncodedOutcome } from "./encoded.ts"
 import { boxFourSetup } from "./worked/setup.ts"
 
-const { Catcher, FirstBase, Pitcher, SecondBase, Shortstop } = FieldingPositions
+const { Catcher, FirstBase, Pitcher, SecondBase, Shortstop } =
+  FieldingPosition.enums
 
 /** A part with a base: a caught stealing of second, catcher to second. */
 export const caughtStealingPart = {
-  _tag: RunnerPlayKinds.CaughtStealing,
-  base: Bases.Second,
+  _tag: RunnerPlayKind.enums.CaughtStealing,
+  base: Base.enums.Second,
   fielders: [Catcher, SecondBase],
 } as const
 
@@ -49,27 +57,27 @@ const creditGroup = {
 type OutcomeTo<K> = Extract<EncodedOutcome, { readonly _tag: K }>
 
 /** A `reached` outcome with every field. */
-export const reachedOutcome: OutcomeTo<typeof DestinationKinds.Reached> = {
-  _tag: DestinationKinds.Reached,
-  base: Bases.Third,
+export const reachedOutcome: OutcomeTo<typeof DestinationKind.enums.Reached> = {
+  _tag: DestinationKind.enums.Reached,
+  base: Base.enums.Third,
   credits: [creditGroup],
   cause: caughtStealingPart,
 }
 
 /** A `home` outcome with every field. */
-export const homeOutcome: OutcomeTo<typeof DestinationKinds.Home> = {
-  _tag: DestinationKinds.Home,
+export const homeOutcome: OutcomeTo<typeof DestinationKind.enums.Home> = {
+  _tag: DestinationKind.enums.Home,
   credits: [],
-  cause: { _tag: RunnerPlayKinds.WildPitch, fielders: [] },
+  cause: { _tag: RunnerPlayKind.enums.WildPitch, fielders: [] },
   order: 1,
-  runMark: RunMarks.TeamUnearned,
-  rbi: RbiMarks.Denied,
+  runMark: RunMark.enums.TeamUnearned,
+  rbi: RbiMark.enums.Denied,
 }
 
 /** An `out` outcome with every field. */
-export const outOutcome: OutcomeTo<typeof DestinationKinds.Out> = {
-  _tag: DestinationKinds.Out,
-  at: PlateBases.HomePlate,
+export const outOutcome: OutcomeTo<typeof DestinationKind.enums.Out> = {
+  _tag: DestinationKind.enums.Out,
+  at: PlateBase.enums.HomePlate,
   credits: [creditGroup],
   cause: caughtStealingPart,
   order: 2,
@@ -77,111 +85,138 @@ export const outOutcome: OutcomeTo<typeof DestinationKinds.Out> = {
 }
 
 /** A pitch with both markers. */
-export const pitchControl: EncodedOf<typeof GameEventKinds.Pitch> = {
-  _tag: GameEventKinds.Pitch,
-  outcome: PitchOutcomes.FoulTipOnBunt,
+export const pitchControl: EncodedOf<typeof GameEventKind.enums.Pitch> = {
+  _tag: GameEventKind.enums.Pitch,
+  outcome: PitchOutcome.enums.FoulTipOnBunt,
   catcherBlocked: true,
   runnerGoing: true,
 }
 
 /** A pickoff throw by the catcher. */
-export const pickoffThrowControl: EncodedOf<typeof GameEventKinds.PickoffThrow> = {
-  _tag: GameEventKinds.PickoffThrow,
-  base: Bases.Third,
+export const pickoffThrowControl: EncodedOf<
+  typeof GameEventKind.enums.PickoffThrow
+> = {
+  _tag: GameEventKind.enums.PickoffThrow,
+  base: Base.enums.Third,
   byCatcher: true,
 }
 
 /** A runner play with two parts and an outcome for every runner. */
-export const runnerPlayControl: EncodedOf<typeof GameEventKinds.RunnerPlay> = {
-  _tag: GameEventKinds.RunnerPlay,
+export const runnerPlayControl: EncodedOf<
+  typeof GameEventKind.enums.RunnerPlay
+> = {
+  _tag: GameEventKind.enums.RunnerPlay,
   parts: [
-    { _tag: RunnerPlayKinds.StolenBase, base: PlateBases.HomePlate, fielders: [] },
-    { _tag: RunnerPlayKinds.Pickoff, base: Bases.First, fielders: [Pitcher, FirstBase] },
+    {
+      _tag: RunnerPlayKind.enums.StolenBase,
+      base: PlateBase.enums.HomePlate,
+      fielders: [],
+    },
+    {
+      _tag: RunnerPlayKind.enums.Pickoff,
+      base: Base.enums.First,
+      fielders: [Pitcher, FirstBase],
+    },
   ],
-  timing: RunnerPlayTimings.BetweenPitches,
+  timing: RunnerPlayTiming.enums.BetweenPitches,
   runners: {
-    [Bases.First]: reachedOutcome,
-    [Bases.Second]: outOutcome,
-    [Bases.Third]: homeOutcome,
+    [Base.enums.First]: reachedOutcome,
+    [Base.enums.Second]: outOutcome,
+    [Base.enums.Third]: homeOutcome,
   },
 }
 
 /** A batter play with every field, and an outcome for every runner. */
-export const batterPlayControl: EncodedOf<typeof GameEventKinds.BatterPlay> = {
-  _tag: GameEventKinds.BatterPlay,
-  result: BatterResults.FieldersChoice,
+export const batterPlayControl: EncodedOf<
+  typeof GameEventKind.enums.BatterPlay
+> = {
+  _tag: GameEventKind.enums.BatterPlay,
+  result: BatterResult.enums.FieldersChoice,
   fielders: [Shortstop, SecondBase],
   assertedBatter: "murre001",
   alongside: [caughtStealingPart],
-  battedBall: { type: BattedBallTypes.GroundBunt, location: "56" },
-  marks: [PlayMarks.ForceOut, PlayMarks.SacrificeHit],
+  battedBall: { type: BattedBallType.enums.GroundBunt, location: "56" },
+  marks: [PlayMark.enums.ForceOut, PlayMark.enums.SacrificeHit],
   runners: {
-    [RunnerOrigins.Batter]: reachedOutcome,
-    [Bases.First]: outOutcome,
-    [Bases.Second]: homeOutcome,
-    [Bases.Third]: homeOutcome,
+    [RunnerOrigin.enums.Batter]: reachedOutcome,
+    [Base.enums.First]: outOutcome,
+    [Base.enums.Second]: homeOutcome,
+    [Base.enums.Third]: homeOutcome,
   },
 }
 
 /** A substitution with a slot. */
-export const substitutionControl: EncodedOf<typeof GameEventKinds.Substitution> = {
-  _tag: GameEventKinds.Substitution,
-  team: Teams.HomeTeam,
+export const substitutionControl: EncodedOf<
+  typeof GameEventKind.enums.Substitution
+> = {
+  _tag: GameEventKind.enums.Substitution,
+  team: Team.enums.HomeTeam,
   player: { id: "pr", name: "PR" },
   slot: 9,
-  role: { _tag: SubstitutionRoles.Fielder, position: FieldingPositions.LeftField },
+  role: {
+    _tag: SubstitutionRoleTag.enums.Fielder,
+    position: FieldingPosition.enums.LeftField,
+  },
 }
 
 /** An observed count at its largest. */
-export const observedCountControl: EncodedOf<typeof GameEventKinds.ObservedCount> = {
-  _tag: GameEventKinds.ObservedCount,
+export const observedCountControl: EncodedOf<
+  typeof GameEventKind.enums.ObservedCount
+> = {
+  _tag: GameEventKind.enums.ObservedCount,
   balls: 3,
   strikes: 2,
 }
 
 /** A responsibility override. */
-export const overrideControl: EncodedOf<typeof GameEventKinds.ResponsibilityOverride> = {
-  _tag: GameEventKinds.ResponsibilityOverride,
-  base: Bases.Second,
+export const overrideControl: EncodedOf<
+  typeof GameEventKind.enums.ResponsibilityOverride
+> = {
+  _tag: GameEventKind.enums.ResponsibilityOverride,
+  base: Base.enums.Second,
   responsiblePitcher: "morrj001",
 }
 
 /** A called game. */
-export const gameCalledControl: EncodedOf<typeof GameEventKinds.GameCalled> = {
-  _tag: GameEventKinds.GameCalled,
-  reason: CallReasons.Curfew,
+export const gameCalledControl: EncodedOf<
+  typeof GameEventKind.enums.GameCalled
+> = {
+  _tag: GameEventKind.enums.GameCalled,
+  reason: CallReason.enums.Curfew,
 }
 
 /** A comment. */
-export const commentControl: EncodedOf<typeof GameEventKinds.Comment> = {
-  _tag: GameEventKinds.Comment,
+export const commentControl: EncodedOf<typeof GameEventKind.enums.Comment> = {
+  _tag: GameEventKind.enums.Comment,
   text: "rain delay",
 }
 
 /** The reserved batting-order adjustment. */
-export const adjustmentControl: EncodedOf<typeof GameEventKinds.BattingOrderAdjustment> = {
-  _tag: GameEventKinds.BattingOrderAdjustment,
+export const adjustmentControl: EncodedOf<
+  typeof GameEventKind.enums.BattingOrderAdjustment
+> = {
+  _tag: GameEventKind.enums.BattingOrderAdjustment,
 }
 
 /** The control of each event kind. */
 export const eventControls: Readonly<Record<string, EncodedGameEvent>> = {
-  [GameEventKinds.Pitch]: pitchControl,
-  [GameEventKinds.PickoffThrow]: pickoffThrowControl,
-  [GameEventKinds.RunnerPlay]: runnerPlayControl,
-  [GameEventKinds.BatterPlay]: batterPlayControl,
-  [GameEventKinds.Substitution]: substitutionControl,
-  [GameEventKinds.ObservedCount]: observedCountControl,
-  [GameEventKinds.ResponsibilityOverride]: overrideControl,
-  [GameEventKinds.GameCalled]: gameCalledControl,
-  [GameEventKinds.Comment]: commentControl,
-  [GameEventKinds.BattingOrderAdjustment]: adjustmentControl,
+  [GameEventKind.enums.Pitch]: pitchControl,
+  [GameEventKind.enums.PickoffThrow]: pickoffThrowControl,
+  [GameEventKind.enums.RunnerPlay]: runnerPlayControl,
+  [GameEventKind.enums.BatterPlay]: batterPlayControl,
+  [GameEventKind.enums.Substitution]: substitutionControl,
+  [GameEventKind.enums.ObservedCount]: observedCountControl,
+  [GameEventKind.enums.ResponsibilityOverride]: overrideControl,
+  [GameEventKind.enums.GameCalled]: gameCalledControl,
+  [GameEventKind.enums.Comment]: commentControl,
+  [GameEventKind.enums.BattingOrderAdjustment]: adjustmentControl,
 }
 
 /** The setup of section 13: both teams with a separate designated hitter. */
 export const separateDesignatedHitter: EncodedGameSetup = boxFourSetup
 
 /** The visitors' card of section 13. */
-const visitors = boxFourSetup.lineups[Teams.VisitingTeam]
+const visitors = boxFourSetup.lineups[Team.enums.VisitingTeam]
 
 /** A card with no designated hitter: Morris bats seventh in place of D7. */
 const noDesignatedHitterCard = {
@@ -202,7 +237,10 @@ const noDesignatedHitterCard = {
 /** The setup with the visitors under no designated hitter. */
 export const noDesignatedHitter: EncodedGameSetup = {
   ...boxFourSetup,
-  lineups: { ...boxFourSetup.lineups, [Teams.VisitingTeam]: noDesignatedHitterCard },
+  lineups: {
+    ...boxFourSetup.lineups,
+    [Team.enums.VisitingTeam]: noDesignatedHitterCard,
+  },
 }
 
 /** The setup with the visitors' pitcher as their designated hitter (5.11(b)). */
@@ -210,6 +248,9 @@ export const pitcherAsDesignatedHitter: EncodedGameSetup = {
   ...boxFourSetup,
   lineups: {
     ...boxFourSetup.lineups,
-    [Teams.VisitingTeam]: { ...noDesignatedHitterCard, designatedHitterSlot: 7 },
+    [Team.enums.VisitingTeam]: {
+      ...noDesignatedHitterCard,
+      designatedHitterSlot: 7,
+    },
   },
 }

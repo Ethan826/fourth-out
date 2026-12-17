@@ -2,10 +2,10 @@
  * Fielding positions and the roles a substitution gives a player (design
  * sections 7.8 and 9).
  */
-import { Record as Rec, Schema } from "effect"
+import { Schema } from "effect"
 
 /** The nine fielding positions, pitcher to right field (section 9). */
-export const FieldingPositions = {
+export const FieldingPosition = Schema.Enum({
   Pitcher: "pitcher",
   Catcher: "catcher",
   FirstBase: "firstBase",
@@ -15,21 +15,21 @@ export const FieldingPositions = {
   LeftField: "leftField",
   CenterField: "centerField",
   RightField: "rightField",
-} as const
+})
 
 /**
  * The roles of a substitution (design section 7.8): a fielding position,
  * the designated hitter, pinch hitter, or pinch runner.
  */
-export const SubstitutionRoles = {
+export const SubstitutionRoleTag = Schema.Enum({
   Fielder: "fielder",
   DesignatedHitter: "designatedHitter",
   PinchHitter: "pinchHitter",
   PinchRunner: "pinchRunner",
-} as const
+})
 
-/** The schema of a fielding position, from {@link FieldingPositions}. */
-export const FieldingPosition = Schema.Literals(Rec.values(FieldingPositions))
+/** The role tag of a substitution. */
+export type SubstitutionRoleTag = typeof SubstitutionRoleTag.Type
 
 /** One of the nine fielding positions. */
 export type FieldingPosition = typeof FieldingPosition.Type
@@ -39,9 +39,12 @@ export type FieldingPosition = typeof FieldingPosition.Type
  * with no batting slot, for a pitcher under an active designated hitter
  * (design section 7.8; coordinator ruling F3).
  */
-export const PitcherRole = Schema.TaggedStruct(SubstitutionRoles.Fielder, {
-  position: Schema.Literal(FieldingPositions.Pitcher),
-})
+export const PitcherRole = Schema.TaggedStruct(
+  SubstitutionRoleTag.enums.Fielder,
+  {
+    position: Schema.Literal(FieldingPosition.enums.Pitcher),
+  },
+)
 
 /**
  * The role a substitution gives its player, a tagged union (coordinator
@@ -49,12 +52,12 @@ export const PitcherRole = Schema.TaggedStruct(SubstitutionRoles.Fielder, {
  * hitter or a pinch runner. Only a fielder has a position.
  */
 export const SubstitutionRole = Schema.Union([
-  Schema.TaggedStruct(SubstitutionRoles.Fielder, {
+  Schema.TaggedStruct(SubstitutionRoleTag.enums.Fielder, {
     position: FieldingPosition,
   }),
-  Schema.TaggedStruct(SubstitutionRoles.DesignatedHitter, {}),
-  Schema.TaggedStruct(SubstitutionRoles.PinchHitter, {}),
-  Schema.TaggedStruct(SubstitutionRoles.PinchRunner, {}),
+  Schema.TaggedStruct(SubstitutionRoleTag.enums.DesignatedHitter, {}),
+  Schema.TaggedStruct(SubstitutionRoleTag.enums.PinchHitter, {}),
+  Schema.TaggedStruct(SubstitutionRoleTag.enums.PinchRunner, {}),
 ])
 
 /** A substitution's role. */

@@ -6,8 +6,8 @@
 // changes one fact of a fixed control and asserts the path of the error.
 import { describe, expect, it } from "@effect/vitest"
 import { Record as Rec } from "effect"
-import { Bases } from "../../src/domain/bases.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import { Base } from "../../src/domain/bases.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 import {
   adjustmentControl,
   batterPlayControl,
@@ -62,12 +62,41 @@ describe("fields of each kind", () => {
 
 describe("nested values", () => {
   it("an unknown field in a player, an outcome, a part, a handler and a role", () => {
-    expect(refused({ ...substitutionControl, player: { id: "pr", name: "PR", bats: "L" } })).toEqual([["player", "bats"]])
-    expect(refused(withOutcome(Bases.First, { ...reachedOutcome, safe: true }))).toEqual([["runners", Bases.First, "safe"]])
-    expect(refused(withPart({ ...caughtStealingPart, catcherArm: 1 }))).toEqual([["parts", 0, "catcherArm"]])
-    const group = { handlers: [{ position: FieldingPositions.Catcher, madeError: false, assist: true }], throwingError: false }
-    expect(refused(withOutcome(Bases.First, { ...reachedOutcome, credits: [group] }))).toEqual([["runners", Bases.First, "credits", 0, "handlers", 0, "assist"]])
-    expect(refused({ ...substitutionControl, role: { ...substitutionControl.role, slot: 9 } })).toEqual([["role", "slot"]])
+    expect(
+      refused({
+        ...substitutionControl,
+        player: { id: "pr", name: "PR", bats: "L" },
+      }),
+    ).toEqual([["player", "bats"]])
+    expect(
+      refused(withOutcome(Base.enums.First, { ...reachedOutcome, safe: true })),
+    ).toEqual([["runners", Base.enums.First, "safe"]])
+    expect(refused(withPart({ ...caughtStealingPart, catcherArm: 1 }))).toEqual(
+      [["parts", 0, "catcherArm"]],
+    )
+    const group = {
+      handlers: [
+        {
+          position: FieldingPosition.enums.Catcher,
+          madeError: false,
+          assist: true,
+        },
+      ],
+      throwingError: false,
+    }
+    expect(
+      refused(
+        withOutcome(Base.enums.First, { ...reachedOutcome, credits: [group] }),
+      ),
+    ).toEqual([
+      ["runners", Base.enums.First, "credits", 0, "handlers", 0, "assist"],
+    ])
+    expect(
+      refused({
+        ...substitutionControl,
+        role: { ...substitutionControl.role, slot: 9 },
+      }),
+    ).toEqual([["role", "slot"]])
   })
 
   it("an unknown field in a batted ball and in the outcomes", () => {
@@ -78,16 +107,24 @@ describe("nested values", () => {
 
 describe("values of the wrong kind", () => {
   it("a number written as text", () => {
-    expect(refused({ ...observedCountControl, balls: "2" })).toEqual([["balls"]])
+    expect(refused({ ...observedCountControl, balls: "2" })).toEqual([
+      ["balls"],
+    ])
     expect(refused({ ...substitutionControl, slot: "9" })).toEqual([["slot"]])
-    expect(refused(withOutcome(Bases.First, { ...outOutcome, order: "2" }))).toEqual([["runners", Bases.First, "order"]])
+    expect(
+      refused(withOutcome(Base.enums.First, { ...outOutcome, order: "2" })),
+    ).toEqual([["runners", Base.enums.First, "order"]])
   })
 
   it("an empty list where one item is required", () => {
     // A nonempty list reports its missing first item (ruling R2).
     expect(refused({ ...runnerPlayControl, parts: [] })).toEqual([["parts", 0]])
     const group = { handlers: [], throwingError: false }
-    expect(refused(withOutcome(Bases.First, { ...reachedOutcome, credits: [group] }))).toEqual([["runners", Bases.First, "credits", 0, "handlers", 0]])
+    expect(
+      refused(
+        withOutcome(Base.enums.First, { ...reachedOutcome, credits: [group] }),
+      ),
+    ).toEqual([["runners", Base.enums.First, "credits", 0, "handlers", 0]])
   })
 
   it("an empty PlayerId", () => {
@@ -102,14 +139,33 @@ describe("values of the wrong kind", () => {
   })
 
   it("undefined, null and none where only absence is allowed", () => {
-    expect(refused({ ...batterPlayControl, battedBall: undefined })).toEqual([["battedBall"]])
-    expect(refused({ ...batterPlayControl, battedBall: null })).toEqual([["battedBall"]])
-    expect(refused({ ...batterPlayControl, battedBall: { type: null, location: "7" } })).toEqual([["battedBall", "type"]])
-    expect(refused({ ...substitutionControl, slot: "none" })).toEqual([["slot"]])
+    expect(refused({ ...batterPlayControl, battedBall: undefined })).toEqual([
+      ["battedBall"],
+    ])
+    expect(refused({ ...batterPlayControl, battedBall: null })).toEqual([
+      ["battedBall"],
+    ])
+    expect(
+      refused({
+        ...batterPlayControl,
+        battedBall: { type: null, location: "7" },
+      }),
+    ).toEqual([["battedBall", "type"]])
+    expect(refused({ ...substitutionControl, slot: "none" })).toEqual([
+      ["slot"],
+    ])
     expect(refused({ ...substitutionControl, slot: null })).toEqual([["slot"]])
-    expect(refused(withOutcome(Bases.Third, { ...homeOutcome, rbi: "none" }))).toEqual([["runners", Bases.Third, "rbi"]])
-    expect(refused(withOutcome(Bases.First, { ...outOutcome, order: undefined }))).toEqual([["runners", Bases.First, "order"]])
-    expect(refused({ ...batterPlayControl, runners: { [Bases.First]: null } })).toEqual([["runners", Bases.First]])
+    expect(
+      refused(withOutcome(Base.enums.Third, { ...homeOutcome, rbi: "none" })),
+    ).toEqual([["runners", Base.enums.Third, "rbi"]])
+    expect(
+      refused(
+        withOutcome(Base.enums.First, { ...outOutcome, order: undefined }),
+      ),
+    ).toEqual([["runners", Base.enums.First, "order"]])
+    expect(
+      refused({ ...batterPlayControl, runners: { [Base.enums.First]: null } }),
+    ).toEqual([["runners", Base.enums.First]])
   })
 
   it("a comment's text that is not text", () => {

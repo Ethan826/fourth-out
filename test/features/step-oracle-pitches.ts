@@ -5,13 +5,13 @@
 // 5.09(a)(4), owner ruling R3, point B, and coordinator rulings R6, F2,
 // and R8, F2.
 import { Option, Predicate } from "effect"
-import { DestinationKinds } from "../../src/domain/bases.ts"
+import { DestinationKind } from "../../src/domain/bases.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
-import { PitchOutcomes, type PitchOutcome } from "../../src/domain/pitch.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { statedPlace } from "./step-oracle-places.ts"
 import type { Plain } from "./step-oracle-state.ts"
 
-const P = PitchOutcomes
+const P = PitchOutcome.enums
 const balls: ReadonlyArray<string> = [
   P.Ball,
   P.IntentionalBall,
@@ -61,7 +61,7 @@ export const mayNotRun = (
 ): boolean => {
   if (batter === undefined) return false
   const removed =
-    Predicate.isTagged(batter, DestinationKinds.Out) &&
+    Predicate.isTagged(batter, DestinationKind.enums.Out) &&
     Option.isSome(batter.forceRemovedAtOut)
   const runs = statedPlace(batter) !== -1 || removed
   const onPitch = state.ended === "strikeThree" || state.strikeUnseen

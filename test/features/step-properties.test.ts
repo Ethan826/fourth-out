@@ -7,8 +7,8 @@
 // each property makes are in ../support/game-checks.ts.
 import { describe, expect, it } from "@effect/vitest"
 import { Arbitrary, Option, Predicate, Result, Schema } from "effect"
-import { Bases, type Base } from "../../src/domain/bases.ts"
-import { GameEventKinds } from "../../src/domain/events.ts"
+import { Base } from "../../src/domain/bases.ts"
+import { GameEventKind } from "../../src/domain/events.ts"
 import { step } from "../../src/features/step.ts"
 import type { EncodedOutcome } from "../support/encoded.ts"
 import {
@@ -103,7 +103,7 @@ describe("the generated games reach the cases that matter", () => {
         const thirdOut = Option.flatMap(resolution, (each) => each.thirdOut)
         const isRunnerPlay = Predicate.isTagged(
           row.event.event,
-          GameEventKinds.RunnerPlay,
+          GameEventKind.enums.RunnerPlay,
         )
         if (isRunnerPlay && Option.isSome(thirdOut)) {
           const team = batting(row.before)
@@ -120,31 +120,35 @@ describe("the generated games reach the cases that matter", () => {
 
 /** Each runner's advance of one base: valid together on any bases. */
 const oneBaseEach = (base: Base): EncodedOutcome =>
-  base === Bases.First
-    ? reached(Bases.Second)
-    : base === Bases.Second
-      ? reached(Bases.Third)
+  base === Base.enums.First
+    ? reached(Base.enums.Second)
+    : base === Base.enums.Second
+      ? reached(Base.enums.Third)
       : home()
 
 /** The players a seeded state puts on each base. */
 const players: Readonly<Record<Base, string>> = {
-  [Bases.First]: "d5",
-  [Bases.Second]: "d6",
-  [Bases.Third]: "d7",
+  [Base.enums.First]: "d5",
+  [Base.enums.Second]: "d6",
+  [Base.enums.Third]: "d7",
 }
 
 /** The bases in order. */
-const baseList: ReadonlyArray<Base> = [Bases.First, Bases.Second, Bases.Third]
+const baseList: ReadonlyArray<Base> = [
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
+]
 
 describe("P9: a play whose last outcome alone is wrong changes nothing", () => {
   const masks = Arbitrary.schema(
     Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3 })),
   )
   const occupancies: ReadonlyArray<ReadonlyArray<Base>> = [
-    [Bases.First, Bases.Second],
-    [Bases.First, Bases.Third],
-    [Bases.Second, Bases.Third],
-    [Bases.First, Bases.Second, Bases.Third],
+    [Base.enums.First, Base.enums.Second],
+    [Base.enums.First, Base.enums.Third],
+    [Base.enums.Second, Base.enums.Third],
+    [Base.enums.First, Base.enums.Second, Base.enums.Third],
   ]
 
   it.prop(
@@ -163,8 +167,8 @@ describe("P9: a play whose last outcome alone is wrong changes nothing", () => {
       const empty = baseList.find((base) => !occupied.includes(base))
       const last =
         empty === undefined
-          ? { [Bases.Third]: reached(Bases.First) }
-          : { [empty]: reached(Bases.Third) }
+          ? { [Base.enums.Third]: reached(Base.enums.First) }
+          : { [empty]: reached(Base.enums.Third) }
       const state = seeded(seed)
       const before = JSON.stringify(state)
       const valid = between([otherAdvance], advances)

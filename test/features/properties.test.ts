@@ -3,7 +3,7 @@
 // corrections, retractions and undos (design section 14, claims L2, L3,
 // L4 and L6).
 import { describe, expect, it } from "@effect/vitest"
-import { ReferenceRoles } from "../../src/domain/ledger.ts"
+import { ReferenceRole } from "../../src/domain/ledger.ts"
 import {
   Fork,
   IdentifierConflict,
@@ -45,7 +45,7 @@ const defects: ReadonlyArray<Defect> = [
     entries: [record("500@Q", "400@Z", "1@A", "q")],
     refusal: new MissingReference({
       entry: ref("500@Q"),
-      role: ReferenceRoles.Parent,
+      role: ReferenceRole.enums.Parent,
       missing: ref("400@Z"),
     }),
   },

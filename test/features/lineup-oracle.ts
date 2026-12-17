@@ -5,11 +5,10 @@
 // players are compared by identifier alone (claim V2).
 import { Option } from "effect"
 import {
-  IllegalLineupReasons,
-  type IllegalLineupReason,
+  IllegalLineupReason,
   type Lineup,
 } from "../../src/domain/game.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 
 /** `left` minus `right`. */
 const minus = <A>(left: ReadonlySet<A>, right: ReadonlySet<A>): Set<A> =>
@@ -21,7 +20,7 @@ const sameSet = <A>(left: ReadonlySet<A>, right: ReadonlySet<A>): boolean =>
 
 /**
  * Every relation of section 7.8 the card breaks, in the order of
- * `IllegalLineupReasons`:
+ * `IllegalLineupReason`:
  *
  * - any card: nine distinct players in the slots;
  * - no DH: B = F;
@@ -39,24 +38,27 @@ export const brokenRelations = (
   const B = new Set(batters)
   const fielders = Object.entries(lineup.fielders)
   const F = new Set<string>(fielders.map(([, player]) => player.id))
-  const P: string = lineup.fielders[FieldingPositions.Pitcher].id
+  const P: string = lineup.fielders[FieldingPosition.enums.Pitcher].id
   const broken: Array<IllegalLineupReason> = []
-  if (B.size !== 9) broken.push(IllegalLineupReasons.DuplicateBatter)
+  if (B.size !== 9) broken.push(IllegalLineupReason.enums.DuplicateBatter)
   const slot = Option.getOrUndefined(lineup.designatedHitterSlot)
   if (slot === undefined) {
-    if (!sameSet(B, F)) broken.push(IllegalLineupReasons.BattersAreNotFielders)
+    if (!sameSet(B, F))
+      broken.push(IllegalLineupReason.enums.BattersAreNotFielders)
     return broken
   }
   const D = batters[slot - 1] ?? ""
   const elsewhere = new Set<string>(
     fielders
-      .filter(([position]) => position !== FieldingPositions.Pitcher)
+      .filter(([position]) => position !== FieldingPosition.enums.Pitcher)
       .map(([, player]) => player.id),
   )
-  if (elsewhere.has(D)) broken.push(IllegalLineupReasons.DesignatedHitterFields)
-  if (minus(B, new Set([D])).has(P)) broken.push(IllegalLineupReasons.PitcherBats)
+  if (elsewhere.has(D))
+    broken.push(IllegalLineupReason.enums.DesignatedHitterFields)
+  if (minus(B, new Set([D])).has(P))
+    broken.push(IllegalLineupReason.enums.PitcherBats)
   if (!sameSet(minus(B, new Set([D])), minus(F, new Set([P])))) {
-    broken.push(IllegalLineupReasons.BattingAndFieldingDiffer)
+    broken.push(IllegalLineupReason.enums.BattingAndFieldingDiffer)
   }
   return broken
 }

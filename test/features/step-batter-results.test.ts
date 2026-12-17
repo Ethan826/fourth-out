@@ -5,8 +5,8 @@
 // view after the play, or the refusal with every field.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { BatterResults, type BatterResult } from "../../src/domain/plays.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import {
   RunnerPassed,
   RunnersOnOneBase,
@@ -17,9 +17,9 @@ import { play } from "../support/plays.ts"
 import { codesOf, success } from "../support/resolved.ts"
 import { at, seeded, view, type Seed } from "../support/step.ts"
 
-const R = BatterResults
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const R = BatterResult.enums
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 
 /** What a row expects: the codes and the bases, score and batter after. */
 interface Scored {

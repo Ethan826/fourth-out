@@ -5,12 +5,11 @@
  */
 import { Array as Arr, Match, Option, Order, pipe } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  RunnerOrigins,
-  type RunnerOrigin,
+  Base,
+  DestinationKind,
+  RunnerOrigin,
 } from "../domain/bases.ts"
-import { ThirdOutKinds, type ThirdOutKind } from "../domain/plays.ts"
+import { ThirdOutKind } from "../domain/plays.ts"
 import type {
   ResolvedOutcome,
   ResolvedOutcomes,
@@ -58,10 +57,10 @@ export const scored = (
     Option.map(outcomes[origin], (each) => counted(each, countsFor(origin)))
   return {
     outcomes: {
-      [RunnerOrigins.Batter]: withCount(RunnerOrigins.Batter),
-      [Bases.First]: withCount(Bases.First),
-      [Bases.Second]: withCount(Bases.Second),
-      [Bases.Third]: withCount(Bases.Third),
+      [RunnerOrigin.enums.Batter]: withCount(RunnerOrigin.enums.Batter),
+      [Base.enums.First]: withCount(Base.enums.First),
+      [Base.enums.Second]: withCount(Base.enums.Second),
+      [Base.enums.Third]: withCount(Base.enums.Third),
     },
     thirdOut: Option.map(made, ({ origin, kind }) => ({ origin, kind })),
   }
@@ -137,7 +136,7 @@ const commonKind = (
 
 /** Whether a crossing with this order counts before the third out. */
 const countsBefore = (third: Made, order: Option.Option<number>): boolean =>
-  Option.contains(third.kind, ThirdOutKinds.TimePlay) &&
+  Option.contains(third.kind, ThirdOutKind.enums.TimePlay) &&
   Option.exists(Option.all([order, third.order]), ([crossing, out]) =>
     crossing < out,
   )
@@ -148,9 +147,9 @@ const counted = (
   counts: boolean,
 ): ResolvedOutcome =>
   Match.value(outcome.destination).pipe(
-    Match.tag(DestinationKinds.Home, () => ({
+    Match.tag(DestinationKind.enums.Home, () => ({
       ...outcome,
-      destination: { _tag: DestinationKinds.Home, counted: counts },
+      destination: { _tag: DestinationKind.enums.Home, counted: counts },
     })),
     Match.orElse(() => outcome),
   )

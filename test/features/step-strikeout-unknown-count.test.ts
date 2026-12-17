@@ -7,8 +7,8 @@
 // unrecorded, so the state before the play decides, as before.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { PitchOutcomes } from "../../src/domain/pitch.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { BatterMayNotRun } from "../../src/features/step.ts"
 import {
   foul,
@@ -23,9 +23,9 @@ import {
 import { expectRefusal } from "../support/refusal-cases.ts"
 import { lastApplied, played, view } from "../support/step.ts"
 
-const B = RunnerOrigins.Batter
-const { First, Second } = Bases
-const P = PitchOutcomes
+const B = RunnerOrigin.enums.Batter
+const { First, Second } = Base.enums
+const P = PitchOutcome.enums
 const unknown = thrown(P.Unknown)
 
 /** A strikeout with its batter stated safe at first. */

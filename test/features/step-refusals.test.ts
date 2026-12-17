@@ -2,19 +2,18 @@
 // on its own case, with every field and the event's reference, and the
 // state it was given is unchanged afterwards (ruling 10). Also `start`'s
 // IllegalLineup with the identifiers it copies (claim R13's unit test).
-// The cases of OutcomeConflictsWithAward are in
-// ./step-refusals-awards.test.ts.
+// See step-refusals-awards.test.ts for OutcomeConflictsWithAward.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import type { EffectiveSetup } from "../../src/domain/effective.ts"
 import {
-  IllegalLineupReasons,
-  Teams,
+  IllegalLineupReason,
+  Team,
   type GameSetup,
 } from "../../src/domain/game.ts"
-import { PendingResults, PitchOutcomes } from "../../src/domain/pitch.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { PendingResult, PitchOutcome } from "../../src/domain/pitch.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import {
   AssertedBatterMismatch,
   BattingOutOfTurnNotSupported,
@@ -56,7 +55,7 @@ import {
 } from "../support/refusal-cases.ts"
 import { playerId } from "../support/step.ts"
 
-const onFirst = { bases: { [Bases.First]: "d5" } }
+const onFirst = { bases: { [Base.enums.First]: "d5" } }
 
 describe("start: IllegalLineup copies the setup entry and the version", () => {
   it("refuses a repeated batter: setup, version, team and reason", () => {
@@ -77,8 +76,8 @@ describe("start: IllegalLineup copies the setup entry and the version", () => {
         new IllegalLineup({
           setup: ref("1@A"),
           version: ref("5@B"),
-          team: Teams.HomeTeam,
-          reason: IllegalLineupReasons.DuplicateBatter,
+          team: Team.enums.HomeTeam,
+          reason: IllegalLineupReason.enums.DuplicateBatter,
         }),
       ),
     )
@@ -101,74 +100,90 @@ const cases: ReadonlyArray<Case> = [
   {
     name: "RunnerNotOnBase: a stated outcome for an empty base",
     seed: onFirst,
-    events: [between([wildPitch], { [Bases.Second]: reached(Bases.Third) })],
-    refusal: (event) => new RunnerNotOnBase({ event, origin: Bases.Second }),
+    events: [
+      between([wildPitch], { [Base.enums.Second]: reached(Base.enums.Third) }),
+    ],
+    refusal: (event) =>
+      new RunnerNotOnBase({ event, origin: Base.enums.Second }),
   },
   {
     name: "RunnerNotOnBase: an implied runner, an outcome stated for another",
     seed: onFirst,
     events: [
       ball,
-      onPitch([stolenBase(Bases.Third)], {
-        [Bases.First]: reached(Bases.Second),
+      onPitch([stolenBase(Base.enums.Third)], {
+        [Base.enums.First]: reached(Base.enums.Second),
       }),
     ],
-    refusal: (event) => new RunnerNotOnBase({ event, origin: Bases.Second }),
+    refusal: (event) =>
+      new RunnerNotOnBase({ event, origin: Base.enums.Second }),
   },
   {
     name: "RunnerNotOnBase: a responsibility override of an empty base",
     seed: onFirst,
-    events: [override(Bases.Third, "relief1")],
-    refusal: (event) => new RunnerNotOnBase({ event, origin: Bases.Third }),
+    events: [override(Base.enums.Third, "relief1")],
+    refusal: (event) =>
+      new RunnerNotOnBase({ event, origin: Base.enums.Third }),
   },
   {
     name: "ConflictingRunnerParts: two parts imply the runner on first",
     seed: onFirst,
     events: [
       ball,
-      onPitch([stolenBase(Bases.Second), caughtStealing(Bases.Second)]),
+      onPitch([
+        stolenBase(Base.enums.Second),
+        caughtStealing(Base.enums.Second),
+      ]),
     ],
     refusal: (event) =>
-      new ConflictingRunnerParts({ event, origin: Bases.First }),
+      new ConflictingRunnerParts({ event, origin: Base.enums.First }),
   },
   {
     name: "RunnersOnOneBase: an uncaught third strike onto a runner who stays",
-    seed: { outs: 2, bases: { [Bases.First]: "d5" } },
+    seed: { outs: 2, bases: { [Base.enums.First]: "d5" } },
     events: [
       strikeout("d1", {
-        runners: { [RunnerOrigins.Batter]: reached(Bases.First) },
+        runners: { [RunnerOrigin.enums.Batter]: reached(Base.enums.First) },
       }),
     ],
     refusal: (event) =>
       new RunnersOnOneBase({
         event,
-        base: Bases.First,
-        origins: [RunnerOrigins.Batter, Bases.First],
+        base: Base.enums.First,
+        origins: [RunnerOrigin.enums.Batter, Base.enums.First],
       }),
   },
   {
     name: "RunnerPassed: the runner from first ends ahead of second's",
-    seed: { bases: { [Bases.First]: "d5", [Bases.Second]: "d6" } },
+    seed: { bases: { [Base.enums.First]: "d5", [Base.enums.Second]: "d6" } },
     events: [
       ball,
       onPitch([wildPitch], {
-        [Bases.First]: home(),
-        [Bases.Second]: reached(Bases.Third),
+        [Base.enums.First]: home(),
+        [Base.enums.Second]: reached(Base.enums.Third),
       }),
     ],
     refusal: (event) =>
-      new RunnerPassed({ event, origin: Bases.First, passed: Bases.Second }),
+      new RunnerPassed({
+        event,
+        origin: Base.enums.First,
+        passed: Base.enums.Second,
+      }),
   },
   {
     name: "TooManyOuts: the total the play would make",
-    seed: { outs: 2, bases: { [Bases.First]: "d5" } },
-    events: [strikeout("d1", { alongside: [caughtStealing(Bases.Second)] })],
+    seed: { outs: 2, bases: { [Base.enums.First]: "d5" } },
+    events: [
+      strikeout("d1", { alongside: [caughtStealing(Base.enums.Second)] }),
+    ],
     refusal: (event) => new TooManyOuts({ event, outs: 4 }),
   },
   {
     name: "NoPitchForRunnerPlay: an onPitch play as the plate appearance opens",
     seed: onFirst,
-    events: [onPitch([wildPitch], { [Bases.First]: reached(Bases.Second) })],
+    events: [
+      onPitch([wildPitch], { [Base.enums.First]: reached(Base.enums.Second) }),
+    ],
     refusal: (event) => new NoPitchForRunnerPlay({ event }),
   },
   {
@@ -178,17 +193,17 @@ const cases: ReadonlyArray<Case> = [
     refusal: (event) =>
       new PitchAfterPlateAppearanceEnded({
         event,
-        pending: PendingResults.FourthBall,
+        pending: PendingResult.enums.FourthBall,
       }),
   },
   {
     name: "PitchAfterPlateAppearanceEnded: a count observed after a ball hit",
     seed: {},
-    events: [thrown(PitchOutcomes.InPlay), observed(1, 1)],
+    events: [thrown(PitchOutcome.enums.InPlay), observed(1, 1)],
     refusal: (event) =>
       new PitchAfterPlateAppearanceEnded({
         event,
-        pending: PendingResults.BallInPlay,
+        pending: PendingResult.enums.BallInPlay,
       }),
   },
   {
@@ -211,12 +226,12 @@ const cases: ReadonlyArray<Case> = [
   {
     name: "PlayInconsistentWithPitch: the pending result and the result",
     seed: {},
-    events: [thrown(PitchOutcomes.HitBatter), walk("d1")],
+    events: [thrown(PitchOutcome.enums.HitBatter), walk("d1")],
     refusal: (event) =>
       new PlayInconsistentWithPitch({
         event,
-        pending: PendingResults.PitchHitBatter,
-        result: BatterResults.Walk,
+        pending: PendingResult.enums.PitchHitBatter,
+        result: BatterResult.enums.Walk,
       }),
   },
   {

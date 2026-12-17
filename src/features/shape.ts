@@ -5,9 +5,8 @@
  */
 import { Array as Arr, HashMap, Option, pipe } from "effect"
 import {
-  EntryKinds,
+  EntryKind,
   type EntryId,
-  type EntryKind,
 } from "../domain/ledger.ts"
 import type { KnownEntry } from "./known.ts"
 import { keyOf } from "./ledger-index.ts"
@@ -24,17 +23,17 @@ type Kinds = HashMap.HashMap<string, Option.Option<EntryKind>>
 
 /** The kinds each act may name as its anchor or target (check 6). */
 const namable: Readonly<Record<EntryKind, ReadonlyArray<EntryKind>>> = {
-  [EntryKinds.Setup]: [],
-  [EntryKinds.Record]: [EntryKinds.Setup, EntryKinds.Record],
-  [EntryKinds.Correct]: [
-    EntryKinds.Setup,
-    EntryKinds.Record,
-    EntryKinds.Correct,
+  [EntryKind.enums.Setup]: [],
+  [EntryKind.enums.Record]: [EntryKind.enums.Setup, EntryKind.enums.Record],
+  [EntryKind.enums.Correct]: [
+    EntryKind.enums.Setup,
+    EntryKind.enums.Record,
+    EntryKind.enums.Correct,
   ],
-  [EntryKinds.Retract]: [
-    EntryKinds.Record,
-    EntryKinds.Correct,
-    EntryKinds.Retract,
+  [EntryKind.enums.Retract]: [
+    EntryKind.enums.Record,
+    EntryKind.enums.Correct,
+    EntryKind.enums.Retract,
   ],
 }
 
@@ -107,7 +106,7 @@ const anchorRefusal =
 const isUnnamableAnchor =
   (kinds: Kinds) =>
   (anchor: EntryId): boolean =>
-    isUnnamable(kinds, EntryKinds.Record, anchor)
+    isUnnamable(kinds, EntryKind.enums.Record, anchor)
 
 /** The refusal for `entry` anchored on the anchor given. */
 const anchorNotEvent = (entry: EntryId) => (anchor: EntryId) =>

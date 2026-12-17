@@ -3,12 +3,12 @@
 // there, "H" a run that counts, "h" a crossing that does not, "X1" to
 // "XH" out there.
 import { describe, expect, it } from "@effect/vitest"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { Teams } from "../../src/domain/game.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { Team } from "../../src/domain/game.ts"
 import {
-  BatterResults,
-  PlayMarks,
-  ThirdOutKinds,
+  BatterResult,
+  PlayMark,
+  ThirdOutKind,
 } from "../../src/domain/plays.ts"
 import { crossed, reachedAt } from "../../src/features/places.ts"
 import {
@@ -29,15 +29,15 @@ import { codesOf, thirdOut, thirdOutOf } from "../support/resolved.ts"
 import { expectRefusal } from "../support/refusal-cases.ts"
 import { lastApplied, played, view } from "../support/step.ts"
 
-const R = BatterResults
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const R = BatterResult.enums
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 const onFirst = { bases: { [First]: "d5" } }
 
 describe("ruling 2: a mark of interference or obstruction", () => {
   const groundRule = (marked: boolean) =>
     play(R.GroundRuleDouble, "d1", {
-      marks: marked ? [PlayMarks.Interference] : [],
+      marks: marked ? [PlayMark.enums.Interference] : [],
       runners: { [First]: home() },
     })
 
@@ -63,7 +63,7 @@ describe("ruling 2: a mark of interference or obstruction", () => {
 
   const hitBy = (marked: boolean) =>
     play(R.HitByPitch, "d1", {
-      marks: marked ? [PlayMarks.Obstruction] : [],
+      marks: marked ? [PlayMark.enums.Obstruction] : [],
       runners: { [First]: reached(Third) },
     })
 
@@ -93,7 +93,7 @@ describe("ruling 2: a mark of interference or obstruction", () => {
 describe("an award is exact, a default is not (task ruling 3)", () => {
   const homeRun = (marked: boolean) =>
     play(R.HomeRun, "d1", {
-      marks: marked ? [PlayMarks.InsideTheParkHomeRun] : [],
+      marks: marked ? [PlayMark.enums.InsideTheParkHomeRun] : [],
       runners: { [B]: reached(Second), [First]: reached(Third) },
     })
 
@@ -106,7 +106,7 @@ describe("an award is exact, a default is not (task ruling 3)", () => {
   it("an unstated runner scores by default on it", () => {
     const applied = lastApplied(
       onFirst,
-      play(R.HomeRun, "d1", { marks: [PlayMarks.InsideTheParkHomeRun] }),
+      play(R.HomeRun, "d1", { marks: [PlayMark.enums.InsideTheParkHomeRun] }),
     )
     expect(codesOf(applied)).toEqual({ [B]: "H", [First]: "H" })
   })
@@ -148,14 +148,14 @@ describe("ruling 1: a foul-fly error keeps the batter at the plate", () => {
 /** D4's double play on one out, D3 on first and D1 on third. */
 const doublePlay = (runners: object) =>
   play(R.FieldedOut, "d4", {
-    marks: [PlayMarks.ForceOut, PlayMarks.DoublePlay],
+    marks: [PlayMark.enums.ForceOut, PlayMark.enums.DoublePlay],
     runners,
   })
 
 const prefixX = {
   outs: 1,
   bases: { [First]: "d3", [Third]: "d1" },
-  due: { [Teams.VisitingTeam]: 4 },
+  due: { [Team.enums.VisitingTeam]: 4 },
 }
 
 describe("the batter's out removes the force (ruling R1, item 7)", () => {
@@ -172,7 +172,7 @@ describe("the batter's out removes the force (ruling R1, item 7)", () => {
       refusal: (event) =>
         new MarkInconsistentWithOuts({
           event,
-          mark: PlayMarks.ForceOut,
+          mark: PlayMark.enums.ForceOut,
           outs: 2,
         }),
     })
@@ -188,7 +188,7 @@ describe("the batter's out removes the force (ruling R1, item 7)", () => {
       }),
     )
     expect(thirdOutOf(applied)).toEqual(
-      thirdOut(B, ThirdOutKinds.BatterBeforeFirst),
+      thirdOut(B, ThirdOutKind.enums.BatterBeforeFirst),
     )
   })
 })
@@ -196,7 +196,7 @@ describe("the batter's out removes the force (ruling R1, item 7)", () => {
 /** The runner from first out at second, then the batter out at first. */
 const forcedThenBatter = (result: typeof R.FieldedOut | typeof R.Strikeout) =>
   play(result, "d1", {
-    marks: [PlayMarks.ForceOut],
+    marks: [PlayMark.enums.ForceOut],
     runners: {
       [First]: out(Second, { order: 1 }),
       [B]: out(First, { order: 2 }),
@@ -209,7 +209,7 @@ describe("no force and no batter-runner on a strikeout (R1, item 7)", () => {
   it("a fielded out: the out at second is a force", () => {
     const applied = lastApplied(seed, forcedThenBatter(R.FieldedOut))
     expect(thirdOutOf(applied)).toEqual(
-      thirdOut(B, ThirdOutKinds.BatterBeforeFirst),
+      thirdOut(B, ThirdOutKind.enums.BatterBeforeFirst),
     )
   })
 
@@ -220,7 +220,7 @@ describe("no force and no batter-runner on a strikeout (R1, item 7)", () => {
       refusal: (event) =>
         new MarkInconsistentWithOuts({
           event,
-          mark: PlayMarks.ForceOut,
+          mark: PlayMark.enums.ForceOut,
           outs: 2,
         }),
     })

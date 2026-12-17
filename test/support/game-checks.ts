@@ -5,14 +5,13 @@
 import { expect } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
 import {
-  Bases,
-  DestinationKinds,
-  RunnerOrigins,
-  type RunnerOrigin,
+  Base,
+  DestinationKind,
+  RunnerOrigin,
 } from "../../src/domain/bases.ts"
-import { GameEventKinds } from "../../src/domain/events.ts"
-import { Halves, Teams } from "../../src/domain/game.ts"
-import { BatterResults } from "../../src/domain/plays.ts"
+import { GameEventKind } from "../../src/domain/events.ts"
+import { Half, Team } from "../../src/domain/game.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import type { Resolution } from "../../src/domain/resolution.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { oracleView } from "../features/step-oracle.ts"
@@ -21,35 +20,35 @@ import { codesOf, thirdOutView } from "./resolved.ts"
 import { view } from "./step.ts"
 
 /** The destination kind of an out. */
-const Outs = DestinationKinds.Out
+const Outs = DestinationKind.enums.Out
 
 /** The origins of a play's runners, the batter first. */
 const origins: ReadonlyArray<RunnerOrigin> = [
-  RunnerOrigins.Batter,
-  Bases.First,
-  Bases.Second,
-  Bases.Third,
+  RunnerOrigin.enums.Batter,
+  Base.enums.First,
+  Base.enums.Second,
+  Base.enums.Third,
 ]
 
 /** The side at bat in a state. */
 export const batting = (state: GameState) =>
-  state.half === Halves.Top ? Teams.VisitingTeam : Teams.HomeTeam
+  state.half === Half.enums.Top ? Team.enums.VisitingTeam : Team.enums.HomeTeam
 
 /** The players on base. */
 const onBase = (state: GameState) =>
-  [Bases.First, Bases.Second, Bases.Third].flatMap((base) =>
+  [Base.enums.First, Base.enums.Second, Base.enums.Third].flatMap((base) =>
     Option.toArray(state.bases[base]).map((each) => each.player),
   )
 
 /** Whether an event is a play: a batter play or a runner play. */
 const isPlay = (row: Stepped) =>
-  Predicate.isTagged(row.event.event, GameEventKinds.BatterPlay) ||
-  Predicate.isTagged(row.event.event, GameEventKinds.RunnerPlay)
+  Predicate.isTagged(row.event.event, GameEventKind.enums.BatterPlay) ||
+  Predicate.isTagged(row.event.event, GameEventKind.enums.RunnerPlay)
 
 /** How many of a play's resolved outcomes end with a destination kind. */
 const endingAs = (
   resolution: Option.Option<Resolution>,
-  kind: typeof DestinationKinds.Out | typeof DestinationKinds.Reached,
+  kind: typeof DestinationKind.enums.Out | typeof DestinationKind.enums.Reached,
 ): number =>
   Option.match(resolution, {
     onNone: () => 0,
@@ -63,7 +62,7 @@ const endingAs = (
 
 /** The outs a play makes, from its resolved outcomes. */
 export const outsOnPlay = (resolution: Option.Option<Resolution>): number =>
-  endingAs(resolution, DestinationKinds.Out)
+  endingAs(resolution, DestinationKind.enums.Out)
 
 /** The stated order of each out of a play, by origin. */
 const outOrders = (resolution: Option.Option<Resolution>) =>
@@ -115,7 +114,7 @@ export const uncounted = (resolution: Option.Option<Resolution>): number =>
         Option.exists(
           each.play.outcomes[origin],
           (one) =>
-            Predicate.isTagged(one.destination, DestinationKinds.Home) &&
+            Predicate.isTagged(one.destination, DestinationKind.enums.Home) &&
             !one.destination.counted,
         ),
       ).length,
@@ -123,8 +122,8 @@ export const uncounted = (resolution: Option.Option<Resolution>): number =>
 
 /** Whether an event is a foul-fly error, which completes no appearance. */
 export const isFoulFlyError = (row: Stepped) =>
-  Predicate.isTagged(row.event.event, GameEventKinds.BatterPlay) &&
-  row.event.event.result === BatterResults.FoulFlyError
+  Predicate.isTagged(row.event.event, GameEventKind.enums.BatterPlay) &&
+  row.event.event.result === BatterResult.enums.FoulFlyError
 
 /** Asserts P9, the runner property and the third out on every row. */
 export const checkRows = (rows: ReadonlyArray<Stepped>) => {
@@ -200,14 +199,14 @@ export const checkBalance = (rows: ReadonlyArray<Stepped>) => {
     const team = batting(row.before)
     const isBatterPlay = Predicate.isTagged(
       row.event.event,
-      GameEventKinds.BatterPlay,
+      GameEventKind.enums.BatterPlay,
     )
     if (isBatterPlay && !isFoulFlyError(row)) tally.completed += 1
     tally.runs += after.score[team] - row.before.score[team]
     tally.crossed += uncounted(resolution)
     const thirdOut = Option.flatMap(resolution, (each) => each.thirdOut)
     if (Option.isSome(thirdOut)) {
-      const left = endingAs(resolution, DestinationKinds.Reached)
+      const left = endingAs(resolution, DestinationKind.enums.Reached)
       expect(tally.completed).toBe(tally.runs + 3 + left + tally.crossed)
       finished += 1
       stranded += left
@@ -224,20 +223,23 @@ export const checkBalance = (rows: ReadonlyArray<Stepped>) => {
  */
 export const checkBattingOrder = (rows: ReadonlyArray<Stepped>) => {
   const seen: Record<string, Array<string>> = {
-    [Teams.VisitingTeam]: [],
-    [Teams.HomeTeam]: [],
+    [Team.enums.VisitingTeam]: [],
+    [Team.enums.HomeTeam]: [],
   }
   for (const row of rows) {
     const event = row.event.event
-    const isBatterPlay = Predicate.isTagged(event, GameEventKinds.BatterPlay)
+    const isBatterPlay = Predicate.isTagged(
+      event,
+      GameEventKind.enums.BatterPlay,
+    )
     const completes = isBatterPlay && !isFoulFlyError(row)
     if (Result.isSuccess(row.result) && completes) {
       seen[batting(row.before)]?.push(event.assertedBatter)
     }
   }
   const [detroit, baltimore] = orders
-  const visitors = seen[Teams.VisitingTeam] ?? []
-  const home = seen[Teams.HomeTeam] ?? []
+  const visitors = seen[Team.enums.VisitingTeam] ?? []
+  const home = seen[Team.enums.HomeTeam] ?? []
   const expected = (order: ReadonlyArray<string>, count: number) =>
     Array.from({ length: count }, (_, index) => order[index % order.length])
   expect(visitors).toEqual(expected(detroit, visitors.length))

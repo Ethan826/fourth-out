@@ -3,35 +3,32 @@
  * and the open plate appearance as it starts.
  */
 import { Array as Arr, Option } from "effect"
-import { Bases } from "../domain/bases.ts"
+import { Base } from "../domain/bases.ts"
 import {
-  Halves,
-  Teams,
+  Half,
+  Team,
   type GameSetup,
-  type Half,
   type Lineup,
-  type Team,
 } from "../domain/game.ts"
 import type { PlayerId } from "../domain/players.ts"
 import {
-  FieldingPositions,
-  type FieldingPosition,
+  FieldingPosition,
 } from "../domain/positions.ts"
 import type {
   GameState,
   PlateAppearanceState,
   TeamLineup,
 } from "../domain/state.ts"
-import { PendingResults } from "../domain/pitch.ts"
+import { PendingResult } from "../domain/pitch.ts"
 import { startingCount } from "./count.ts"
 
 /** The side at bat: the visitors in the top half, home in the bottom. */
 export const battingTeam = (half: Half): Team =>
-  half === Halves.Top ? Teams.VisitingTeam : Teams.HomeTeam
+  half === Half.enums.Top ? Team.enums.VisitingTeam : Team.enums.HomeTeam
 
 /** The side in the field: the other one. */
 export const fieldingTeam = (half: Half): Team =>
-  half === Halves.Top ? Teams.HomeTeam : Teams.VisitingTeam
+  half === Half.enums.Top ? Team.enums.HomeTeam : Team.enums.VisitingTeam
 
 /**
  * The player in a batting slot, 1 to 9, read by rotating the order so
@@ -57,13 +54,13 @@ export const openingPlateAppearance = (
   firstEvent: Option.none(),
   count: startingCount,
   pitchRecorded: false,
-  pending: PendingResults.Open,
+  pending: PendingResult.enums.Open,
   afterPitch: false,
   mayRunOnThirdStrike: Option.none(),
   runnersAtPitch: {
-    [Bases.First]: Option.none(),
-    [Bases.Second]: Option.none(),
-    [Bases.Third]: Option.none(),
+    [Base.enums.First]: Option.none(),
+    [Base.enums.Second]: Option.none(),
+    [Base.enums.Third]: Option.none(),
   },
 })
 
@@ -84,23 +81,25 @@ export const plateAppearanceDue = (
  * and the visitors' leadoff batter at the plate.
  */
 export const initialState = (setup: GameSetup): GameState => {
-  const noRuns = { [Teams.VisitingTeam]: 0, [Teams.HomeTeam]: 0 }
+  const noRuns = { [Team.enums.VisitingTeam]: 0, [Team.enums.HomeTeam]: 0 }
   const state: Omit<GameState, "plateAppearance"> = {
     inning: 1,
-    half: Halves.Top,
+    half: Half.enums.Top,
     outs: 0,
     score: noRuns,
     inningStartScore: noRuns,
     bases: {
-      [Bases.First]: Option.none(),
-      [Bases.Second]: Option.none(),
-      [Bases.Third]: Option.none(),
+      [Base.enums.First]: Option.none(),
+      [Base.enums.Second]: Option.none(),
+      [Base.enums.Third]: Option.none(),
     },
     lineups: {
-      [Teams.VisitingTeam]: lineupOf(setup.lineups[Teams.VisitingTeam]),
-      [Teams.HomeTeam]: lineupOf(setup.lineups[Teams.HomeTeam]),
+      [Team.enums.VisitingTeam]: lineupOf(
+        setup.lineups[Team.enums.VisitingTeam],
+      ),
+      [Team.enums.HomeTeam]: lineupOf(setup.lineups[Team.enums.HomeTeam]),
     },
-    due: { [Teams.VisitingTeam]: 1, [Teams.HomeTeam]: 1 },
+    due: { [Team.enums.VisitingTeam]: 1, [Team.enums.HomeTeam]: 1 },
   }
   return { ...state, plateAppearance: plateAppearanceDue(state) }
 }
@@ -109,8 +108,8 @@ export const initialState = (setup: GameSetup): GameState => {
 export const batteryOf = (state: GameState) => {
   const fielders = state.lineups[fieldingTeam(state.half)].fielders
   return {
-    pitcher: fielders[FieldingPositions.Pitcher],
-    catcher: fielders[FieldingPositions.Catcher],
+    pitcher: fielders[FieldingPosition.enums.Pitcher],
+    catcher: fielders[FieldingPosition.enums.Catcher],
   }
 }
 
@@ -130,14 +129,20 @@ const fielderIdsOf = (
 ): TeamLineup["fielders"] => {
   const idAt = (position: FieldingPosition) => fielders[position].id
   return {
-    [FieldingPositions.Pitcher]: idAt(FieldingPositions.Pitcher),
-    [FieldingPositions.Catcher]: idAt(FieldingPositions.Catcher),
-    [FieldingPositions.FirstBase]: idAt(FieldingPositions.FirstBase),
-    [FieldingPositions.SecondBase]: idAt(FieldingPositions.SecondBase),
-    [FieldingPositions.ThirdBase]: idAt(FieldingPositions.ThirdBase),
-    [FieldingPositions.Shortstop]: idAt(FieldingPositions.Shortstop),
-    [FieldingPositions.LeftField]: idAt(FieldingPositions.LeftField),
-    [FieldingPositions.CenterField]: idAt(FieldingPositions.CenterField),
-    [FieldingPositions.RightField]: idAt(FieldingPositions.RightField),
+    [FieldingPosition.enums.Pitcher]: idAt(FieldingPosition.enums.Pitcher),
+    [FieldingPosition.enums.Catcher]: idAt(FieldingPosition.enums.Catcher),
+    [FieldingPosition.enums.FirstBase]: idAt(FieldingPosition.enums.FirstBase),
+    [FieldingPosition.enums.SecondBase]: idAt(
+      FieldingPosition.enums.SecondBase,
+    ),
+    [FieldingPosition.enums.ThirdBase]: idAt(FieldingPosition.enums.ThirdBase),
+    [FieldingPosition.enums.Shortstop]: idAt(FieldingPosition.enums.Shortstop),
+    [FieldingPosition.enums.LeftField]: idAt(FieldingPosition.enums.LeftField),
+    [FieldingPosition.enums.CenterField]: idAt(
+      FieldingPosition.enums.CenterField,
+    ),
+    [FieldingPosition.enums.RightField]: idAt(
+      FieldingPosition.enums.RightField,
+    ),
   }
 }

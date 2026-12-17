@@ -13,7 +13,7 @@
 import { Match, Option, Result } from "effect"
 import type { EffectiveEvent, EventRef } from "../domain/effective.ts"
 import {
-  GameEventKinds,
+  GameEventKind,
   type BatterPlay,
   type GameEvent,
   type ResponsibilityOverride,
@@ -105,25 +105,28 @@ const stepOfKind = (
 ): Stepped =>
   Match.value(event).pipe(
     Match.tagsExhaustive({
-      [GameEventKinds.Pitch]: ({ outcome }) => stepPitch(state, ref, outcome),
-      [GameEventKinds.ObservedCount]: (count) =>
+      [GameEventKind.enums.Pitch]: ({ outcome }) =>
+        stepPitch(state, ref, outcome),
+      [GameEventKind.enums.ObservedCount]: (count) =>
         stepObservedCount(state, ref, count),
-      [GameEventKinds.PickoffThrow]: () =>
+      [GameEventKind.enums.PickoffThrow]: () =>
         applied(
           withPlate(state, afterThrowOrRunnerPlay(state.plateAppearance, ref)),
         ),
-      [GameEventKinds.Comment]: () =>
+      [GameEventKind.enums.Comment]: () =>
         applied(withPlate(state, noted(state.plateAppearance, ref))),
-      [GameEventKinds.ResponsibilityOverride]: (override) =>
+      [GameEventKind.enums.ResponsibilityOverride]: (override) =>
         stepOverride(state, ref, override),
-      [GameEventKinds.BattingOrderAdjustment]: () =>
+      [GameEventKind.enums.BattingOrderAdjustment]: () =>
         Result.fail(new BattingOutOfTurnNotSupported({ event: ref })),
-      [GameEventKinds.Substitution]: () =>
+      [GameEventKind.enums.Substitution]: () =>
         Result.fail(notYet(ref, LaterTranches.T06)),
-      [GameEventKinds.GameCalled]: () =>
+      [GameEventKind.enums.GameCalled]: () =>
         Result.fail(notYet(ref, LaterTranches.T06)),
-      [GameEventKinds.RunnerPlay]: (play) => stepRunnerPlay(state, ref, play),
-      [GameEventKinds.BatterPlay]: (play) => stepBatterPlay(state, ref, play),
+      [GameEventKind.enums.RunnerPlay]: (play) =>
+        stepRunnerPlay(state, ref, play),
+      [GameEventKind.enums.BatterPlay]: (play) =>
+        stepBatterPlay(state, ref, play),
     }),
   )
 

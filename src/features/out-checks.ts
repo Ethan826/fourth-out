@@ -11,9 +11,9 @@ import {
   Record as Rec,
   pipe,
 } from "effect"
-import { Bases, RunnerOrigins } from "../domain/bases.ts"
+import { Base, RunnerOrigin } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
-import { PlayMarks, ThirdOutKinds, type PlayMark } from "../domain/plays.ts"
+import { PlayMark, ThirdOutKind } from "../domain/plays.ts"
 import type { ResolvedOutcomes } from "../domain/resolution.ts"
 import { kindsInOrder, ordersOf, type Forces, type PlayOut } from "./forces.ts"
 import {
@@ -46,8 +46,8 @@ export const forceRemovedInvalid = (
     out.forceRemoved &&
     Match.value(out.origin).pipe(
       Match.when(
-        RunnerOrigins.Batter,
-        () => !forces.batterRuns || out.place !== Bases.First,
+        RunnerOrigin.enums.Batter,
+        () => !forces.batterRuns || out.place !== Base.enums.First,
       ),
       Match.orElse((base) => !forces.forced[base]),
     )
@@ -61,7 +61,7 @@ export const forceRemovedInvalid = (
 }
 
 /**
- * The first mark, in the order of `PlayMarks`, that the play's outs do
+ * The first mark, in the order of `PlayMark`, that the play's outs do
  * not bear out (task ruling 6): a double-play mark with fewer than two
  * outs, the triple-play mark with fewer than three, and `forceOut` with
  * no out derived as a force: in the stated order, or with none stated,
@@ -83,21 +83,21 @@ export const markInconsistent = (
   const fails = (mark: PlayMark) =>
     Match.value(mark).pipe(
       Match.whenOr(
-        PlayMarks.DoublePlay,
-        PlayMarks.GroundedIntoDoublePlay,
-        PlayMarks.LinedIntoDoublePlay,
+        PlayMark.enums.DoublePlay,
+        PlayMark.enums.GroundedIntoDoublePlay,
+        PlayMark.enums.LinedIntoDoublePlay,
         () => outs < outsForDoublePlay,
       ),
-      Match.when(PlayMarks.TriplePlay, () => outs < outsForTriplePlay),
+      Match.when(PlayMark.enums.TriplePlay, () => outs < outsForTriplePlay),
       Match.when(
-        PlayMarks.ForceOut,
+        PlayMark.enums.ForceOut,
         () => !kindOpen && !someForce(forces, moments),
       ),
       Match.orElse(() => false),
     )
   const isFailing = (mark: PlayMark) => HashSet.has(marks, mark) && fails(mark)
   return pipe(
-    Arr.findFirst(Rec.values(PlayMarks), isFailing),
+    Arr.findFirst(Rec.values(PlayMark.enums), isFailing),
     Option.map(
       (mark) => new MarkInconsistentWithOuts({ event: ref, mark, outs }),
     ),
@@ -107,7 +107,7 @@ export const markInconsistent = (
 /** Whether some out is a force: in the stated order, or in any order. */
 const someForce = (forces: Forces, moments: ReadonlyArray<Moment>) => {
   const hasForce = (outs: ReadonlyArray<PlayOut>) =>
-    Arr.contains(kindsInOrder(forces, outs), ThirdOutKinds.Force)
+    Arr.contains(kindsInOrder(forces, outs), ThirdOutKind.enums.Force)
   const outMoments = outsAmong(moments)
   return Option.match(inStatedOrder(outMoments), {
     onNone: () => Arr.some(ordersOf(outsOf(outMoments)), hasForce),

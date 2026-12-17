@@ -6,8 +6,8 @@
 // section 13.8's prefix C through the home run at 34@A#0.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
-import { Bases, RunnerOrigins } from "../../src/domain/bases.ts"
-import { ThirdOutKinds } from "../../src/domain/plays.ts"
+import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { ThirdOutKind } from "../../src/domain/plays.ts"
 import { RunnerNotOnBase } from "../../src/features/step.ts"
 import { strikeout } from "../support/plays.ts"
 import { codesOf, thirdOut, thirdOutOf } from "../support/resolved.ts"
@@ -24,8 +24,8 @@ import * as s2 from "../support/worked/section-13-2.ts"
 import * as s4 from "../support/worked/section-13-4.ts"
 import * as s8 from "../support/worked/section-13-8.ts"
 
-const B = RunnerOrigins.Batter
-const { First, Second, Third } = Bases
+const B = RunnerOrigin.enums.Batter
+const { First, Second, Third } = Base.enums
 
 /** Section 13.1's prefix, `2@A#0` to `7@A#0`. */
 const prefixRows: ReadonlyArray<Expected> = [
@@ -143,7 +143,7 @@ describe("section 13.4 from the first pitch", () => {
       ["6@A#0", "B1", 0, "- - -", "1-0", "bumba001", "0-0"],
     ])
     expect(thirdOutOf(appliedAt(rows[4]))).toEqual(
-      thirdOut(First, ThirdOutKinds.TimePlay),
+      thirdOut(First, ThirdOutKind.enums.TimePlay),
     )
   })
 

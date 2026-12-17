@@ -7,10 +7,9 @@
 import { Schema } from "effect"
 import {
   Base,
-  Bases,
-  DestinationKinds,
+  DestinationKind,
   PlateBase,
-  RunnerOrigins,
+  RunnerOrigin,
 } from "./bases.ts"
 import { RbiMark, RunMark } from "./plays.ts"
 import { FieldingPosition } from "./positions.ts"
@@ -65,14 +64,17 @@ const everyOutcome = {
  * `forceRemovedAtOut`, true or absent (coordinator ruling F3).
  */
 export const RunnerOutcome = Schema.Union([
-  Schema.TaggedStruct(DestinationKinds.Reached, { base: Base, ...everyOutcome }),
-  Schema.TaggedStruct(DestinationKinds.Home, {
+  Schema.TaggedStruct(DestinationKind.enums.Reached, {
+    base: Base,
+    ...everyOutcome,
+  }),
+  Schema.TaggedStruct(DestinationKind.enums.Home, {
     ...everyOutcome,
     order: Schema.OptionFromOptionalKey(PlayOrder),
     runMark: Schema.OptionFromOptionalKey(RunMark),
     rbi: Schema.OptionFromOptionalKey(RbiMark),
   }),
-  Schema.TaggedStruct(DestinationKinds.Out, {
+  Schema.TaggedStruct(DestinationKind.enums.Out, {
     at: PlateBase,
     ...everyOutcome,
     order: Schema.OptionFromOptionalKey(PlayOrder),
@@ -94,9 +96,9 @@ const stated = Schema.OptionFromOptionalKey(RunnerOutcome)
  * (coordinator rulings 3 and F3).
  */
 export const RunnerPlayOutcomes = Schema.Struct({
-  [Bases.First]: stated,
-  [Bases.Second]: stated,
-  [Bases.Third]: stated,
+  [Base.enums.First]: stated,
+  [Base.enums.Second]: stated,
+  [Base.enums.Third]: stated,
 })
 
 /** A runner play's stated outcomes. */
@@ -107,7 +109,7 @@ export type RunnerPlayOutcomes = typeof RunnerPlayOutcomes.Type
  * one each (design section 7.5, `runners`).
  */
 export const BatterPlayOutcomes = Schema.Struct({
-  [RunnerOrigins.Batter]: stated,
+  [RunnerOrigin.enums.Batter]: stated,
   ...RunnerPlayOutcomes.fields,
 })
 

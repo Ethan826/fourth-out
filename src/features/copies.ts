@@ -12,7 +12,7 @@
 import { Array as Arr, Match } from "effect"
 import {
   EntryIdOrder,
-  EntryKinds,
+  EntryKind,
   type Act,
   type Content,
   type Entry,
@@ -55,22 +55,22 @@ export const copyEventsVersion = <E>(
 /** A copy of an act and the identifiers and content it holds. */
 const copyAct = <S, E>(act: Act<S, E>): Act<S, E> =>
   Match.valueTags(act, {
-    [EntryKinds.Setup]: (found): Act<S, E> => ({
-      _tag: EntryKinds.Setup,
+    [EntryKind.enums.Setup]: (found): Act<S, E> => ({
+      _tag: EntryKind.enums.Setup,
       setup: found.setup,
     }),
-    [EntryKinds.Record]: (found): Act<S, E> => ({
-      _tag: EntryKinds.Record,
+    [EntryKind.enums.Record]: (found): Act<S, E> => ({
+      _tag: EntryKind.enums.Record,
       anchor: copyId(found.anchor),
       events: Arr.copy(found.events),
     }),
-    [EntryKinds.Correct]: (found): Act<S, E> => ({
-      _tag: EntryKinds.Correct,
+    [EntryKind.enums.Correct]: (found): Act<S, E> => ({
+      _tag: EntryKind.enums.Correct,
       target: copyId(found.target),
       replacement: copyContent(found.replacement),
     }),
-    [EntryKinds.Retract]: (found): Act<S, E> => ({
-      _tag: EntryKinds.Retract,
+    [EntryKind.enums.Retract]: (found): Act<S, E> => ({
+      _tag: EntryKind.enums.Retract,
       target: copyId(found.target),
       cause: found.cause,
     }),
@@ -79,12 +79,12 @@ const copyAct = <S, E>(act: Act<S, E>): Act<S, E> =>
 /** A copy of a replacement, down to its list of events. */
 const copyContent = <S, E>(content: Content<S, E>): Content<S, E> =>
   Match.valueTags(content, {
-    [EntryKinds.Setup]: (found): Content<S, E> => ({
-      _tag: EntryKinds.Setup,
+    [EntryKind.enums.Setup]: (found): Content<S, E> => ({
+      _tag: EntryKind.enums.Setup,
       setup: found.setup,
     }),
-    [EntryKinds.Record]: (found): Content<S, E> => ({
-      _tag: EntryKinds.Record,
+    [EntryKind.enums.Record]: (found): Content<S, E> => ({
+      _tag: EntryKind.enums.Record,
       events: Arr.copy(found.events),
     }),
   })

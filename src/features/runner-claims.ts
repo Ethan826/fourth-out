@@ -8,11 +8,8 @@
  */
 import { Array as Arr, Match, Option, pipe } from "effect"
 import {
-  Bases,
-  PlateBases,
-  RunnerOrigins,
-  type Base,
-  type RunnerOrigin,
+  Base,
+  RunnerOrigin,
 } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
 import type {
@@ -20,9 +17,9 @@ import type {
   RunnerOutcome,
   RunnerPlayOutcomes,
 } from "../domain/outcomes.ts"
-import { RunnerPlayKinds } from "../domain/plays.ts"
+import { RunnerPlayKind } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
-import type { RunnerPlayPart, StealBase } from "../domain/runner-parts.ts"
+import { StealBase, type RunnerPlayPart } from "../domain/runner-parts.ts"
 import type { GameState } from "../domain/state.ts"
 import { ConflictingRunnerParts, RunnerNotOnBase } from "./inconsistencies.ts"
 import {
@@ -32,9 +29,6 @@ import {
   outAt,
   reachedAt,
 } from "./places.ts"
-
-/** A base a steal, or a caught stealing, is toward. */
-type StealTarget = typeof StealBase.Type
 
 /**
  * The outcomes a play states, one per origin, none for a runner it does
@@ -60,17 +54,17 @@ export interface Claim {
 export type Claims = Readonly<Record<RunnerOrigin, Option.Option<Claim>>>
 
 /** The base a runner stealing toward `target` began on. */
-const startOf: Readonly<Record<StealTarget, Base>> = {
-  [Bases.Second]: Bases.First,
-  [Bases.Third]: Bases.Second,
-  [PlateBases.HomePlate]: Bases.Third,
+const startOf: Readonly<Record<StealBase, Base>> = {
+  [StealBase.enums.Second]: Base.enums.First,
+  [StealBase.enums.Third]: Base.enums.Second,
+  [StealBase.enums.HomePlate]: Base.enums.Third,
 }
 
 /** The destination of a runner safe at `target`. */
-const safeAt: Readonly<Record<StealTarget, Destination>> = {
-  [Bases.Second]: reachedAt(Bases.Second),
-  [Bases.Third]: reachedAt(Bases.Third),
-  [PlateBases.HomePlate]: crossed,
+const safeAt: Readonly<Record<StealBase, Destination>> = {
+  [StealBase.enums.Second]: reachedAt(Base.enums.Second),
+  [StealBase.enums.Third]: reachedAt(Base.enums.Third),
+  [StealBase.enums.HomePlate]: crossed,
 }
 
 /**
@@ -80,10 +74,10 @@ const safeAt: Readonly<Record<StealTarget, Destination>> = {
 export const runnerPlayStated = (
   runners: RunnerPlayOutcomes,
 ): StatedOutcomes => ({
-  [RunnerOrigins.Batter]: Option.none(),
-  [Bases.First]: runners[Bases.First],
-  [Bases.Second]: runners[Bases.Second],
-  [Bases.Third]: runners[Bases.Third],
+  [RunnerOrigin.enums.Batter]: Option.none(),
+  [Base.enums.First]: runners[Base.enums.First],
+  [Base.enums.Second]: runners[Base.enums.Second],
+  [Base.enums.Third]: runners[Base.enums.Third],
 })
 
 /**
@@ -94,7 +88,7 @@ export const batterPlayStated = (
   runners: BatterPlayOutcomes,
 ): StatedOutcomes => ({
   ...runnerPlayStated(runners),
-  [RunnerOrigins.Batter]: runners[RunnerOrigins.Batter],
+  [RunnerOrigin.enums.Batter]: runners[RunnerOrigin.enums.Batter],
 })
 
 /**
@@ -108,16 +102,16 @@ export const implicationOf = (
   part: RunnerPlayPart,
 ): Option.Option<Implication> =>
   Match.value(part).pipe(
-    Match.tag(RunnerPlayKinds.StolenBase, ({ base }) =>
+    Match.tag(RunnerPlayKind.enums.StolenBase, ({ base }) =>
       Option.some([startOf[base], safeAt[base]] as const),
     ),
-    Match.tag(RunnerPlayKinds.CaughtStealing, ({ base }) =>
+    Match.tag(RunnerPlayKind.enums.CaughtStealing, ({ base }) =>
       Option.some([startOf[base], outAt(base)] as const),
     ),
-    Match.tag(RunnerPlayKinds.PickoffCaughtStealing, ({ base }) =>
+    Match.tag(RunnerPlayKind.enums.PickoffCaughtStealing, ({ base }) =>
       Option.some([startOf[base], outAt(base)] as const),
     ),
-    Match.tag(RunnerPlayKinds.Pickoff, ({ base }) =>
+    Match.tag(RunnerPlayKind.enums.Pickoff, ({ base }) =>
       Option.some([base, outAt(base)] as const),
     ),
     Match.orElse(() => Option.none()),
@@ -179,13 +173,13 @@ export const claimsOf = (
       impliedFor(base),
     )
   return {
-    [RunnerOrigins.Batter]: Option.map(
-      stated[RunnerOrigins.Batter],
+    [RunnerOrigin.enums.Batter]: Option.map(
+      stated[RunnerOrigin.enums.Batter],
       statedClaim,
     ),
-    [Bases.First]: onBase(Bases.First),
-    [Bases.Second]: onBase(Bases.Second),
-    [Bases.Third]: onBase(Bases.Third),
+    [Base.enums.First]: onBase(Base.enums.First),
+    [Base.enums.Second]: onBase(Base.enums.Second),
+    [Base.enums.Third]: onBase(Base.enums.Third),
   }
 }
 

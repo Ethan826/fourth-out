@@ -4,8 +4,12 @@
 // an unknown or missing field anywhere is an error with its path.
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { decodeGameSetup, encodeGameSetup, Teams } from "../../src/domain/game.ts"
-import { FieldingPositions } from "../../src/domain/positions.ts"
+import {
+  decodeGameSetup,
+  encodeGameSetup,
+  Team,
+} from "../../src/domain/game.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 import {
   noDesignatedHitter,
   pitcherAsDesignatedHitter,
@@ -17,7 +21,7 @@ import { decoded, refusedAt } from "../support/issues.ts"
 /** Where the decoder refuses a setup. */
 const refused = (input: unknown) => refusedAt(decodeGameSetup(input))
 
-const home = Teams.HomeTeam
+const home = Team.enums.HomeTeam
 const card = separateDesignatedHitter.lineups[home]
 
 /** The setup with the home card changed. */
@@ -36,7 +40,11 @@ describe("the setups of the three kinds of lineup", () => {
   })
 
   it("no designated hitter decodes to an absent slot", () => {
-    expect(decoded(decodeGameSetup(noDesignatedHitter)).lineups[Teams.VisitingTeam].designatedHitterSlot).toEqual(Option.none())
+    expect(
+      decoded(decodeGameSetup(noDesignatedHitter)).lineups[
+        Team.enums.VisitingTeam
+      ].designatedHitterSlot,
+    ).toEqual(Option.none())
   })
 })
 
@@ -88,8 +96,10 @@ describe("range", () => {
   })
 
   it("a missing position", () => {
-    const fielders = without(card.fielders, FieldingPositions.LeftField)
-    expect(refused(withCard({ fielders }))).toEqual([["lineups", home, "fielders", FieldingPositions.LeftField]])
+    const fielders = without(card.fielders, FieldingPosition.enums.LeftField)
+    expect(refused(withCard({ fielders }))).toEqual([
+      ["lineups", home, "fielders", FieldingPosition.enums.LeftField],
+    ])
   })
 
   it("a tenth position", () => {
