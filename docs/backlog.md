@@ -14,16 +14,15 @@ Read this first in a new session, then "Delegation" and the skill
   pitches, runner plays and plate appearances) and T05 (batter plays,
   awards and third outs). Each has a session record in `docs/plans/`.
 - Done on 2026-12-16: the vocabulary change in the skills repository
-  (v2.4.0, which closed its issue 13), and Effect 4.2.1 here.
-- Next, in this order:
-  1. V01, `docs/plans/2026-12-16-V01-schema-enum-task.md`: the code's
-     vocabularies become `Schema.Enum`. It comes before the new skills,
-     whose lint refuses the old form. It is the first task here with drawn
-     roles ("Live role draws", below);
-  2. re-vendor the skills at v2.4.0, and correct "Closed vocabularies" in
-     AGENTS.md and section 9 and claim V1 of the design;
-  3. T06, whose task starts from "Left by T05" and "Checks for the first
+  (v2.4.0), Effect 4.2.1 here, and V01, which made every vocabulary a
+  `Schema.Enum`.
+- Next, in this order (the owner wants the first one soon):
+  1. "Skills v2.4.0 and TypeScript", below. No task is written yet;
+  2. T06, whose task starts from "Left by T05" and "Checks for the first
      code tranches".
+- No session is open. tarlatan's worktree still has V01's changes
+  uncommitted, all of them in `14cc529`. Before the next task review,
+  confirm that and reset it to `main`, as for V01.
 - Ask for the push with the commits each time a task lands (2026-12-16).
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
@@ -92,6 +91,10 @@ the first ruling, never in the task file. Read "Live role draws" in
 `frozen-scripts.md`. The owner allows the push that each draw makes to
 the tarlatan repository's `measurement-anchors` branch without asking
 ("You may push draws to GH without asking."). That covers no other push.
+A corrector's draw freezes witnesses, checks that fail before the
+correction and pass after it. A witness tests only what the correction's
+notes state; if it needs an exact string, the notes say so. A frozen
+witness is never changed or judged again after the draw.
 
 The rules come first (owner, 2026-12-16: "We will ALWAYS follow the rules
 over what we've approved in a design."). When the Official Baseball Rules
@@ -290,31 +293,46 @@ From session `mxqjus4g-jrktnu`.
   it. The fix is in `stillAtBat` in `src/features/half-inning.ts`; the
   oracle's `strikeUnseen` probably needs it too.
 
-## How unions and orders are defined (owner, 2026-12-16)
+## Skills v2.4.0 and TypeScript
 
-The owner read the code and asked that Effect schemas define the unions,
-with orders and text forms derived from them. Starting from an `as const`
-record and then entering Effect is a smell. This covers every vocabulary,
-`ReferenceRoles` included.
+The owner wants both upgraded soon (2026-12-16). What is known:
 
-- Filed as github.com/Ethan826/skills/issues/13 on 2026-12-16, with the
-  evidence. The proposed form is `Schema.Enum({ First: "first", ... })`:
-  a member is `Base.enums.First`, so no bare string appears outside the
-  definition, which the owner also calls a smell. It keeps exact member
-  types with no casts, and a larger union spreads a smaller one's
-  `enums`. `Schema.Literals` would need bare strings at each use.
-- Order of work: the skill was changed first (v2.4.0). The conversion is a
-  task of its own, V01, between T05 and T06, with no change in behavior.
-  Re-vendoring follows it, because the new lint refuses the old form.
-- Text forms: nothing uses one yet, so V01 adds none. Derive one with
-  `Schema.toFormatter` when a log or a message first needs it.
-- Approved by the owner: `src/features/places.ts` exports `Order`
-  instances and keeps its ranks private. The order of where a runner ends
-  compares distance only, so its name says so, as `byDistance` does.
-- What has to change with it: the closed-vocabulary rules in the effect-v4
-  skill and its lint, both in the skills repository; "Closed
-  vocabularies" in AGENTS.md; section 9 and claim V1 of the design; and
-  about 1,300 uses in `src/` and `test/`. The saved strings stay the same.
+- The vendored skills are at `e02757f`. From there to the tag `v2.4.0`
+  eight files change in the four vendored skills, about 520 lines added.
+  `agent-baseline/baseline.md` does not change, so neither does the block
+  in AGENTS.md. Read the whole diff first: it is instructions for agents.
+- V01's code passes v2.4.0's reference lint config under our present
+  toolchain, with no finding.
+- That config was checked with eslint 10.16.0, @eslint/js 10.0.1,
+  typescript-eslint 8.74.0, eslint-plugin-functional 10.0.1 and TypeScript
+  6.0.3. We have 9.39.2, 9.39.2, 8.54.0, 9.0.4 and 5.9.3.
+- TypeScript 7.0.2 is the newest. typescript-eslint 8.76.0, also the
+  newest, supports only versions below 6.1 and stops under 7.0. So the
+  lint cannot run on 7 yet. The choices are 6.0.3 for everything, or 7.0.2
+  for compiling with 6.0.3 installed beside it for the lint. The first is
+  one version to keep; the second is what the skills repository checks.
+  The owner decides.
+- The vendored `tsdoc-gate.ts` now imports `typescript/unstable/*`, which
+  only 7.0 has. Our tests run a port of the old one,
+  `test/support/tsdoc-gate.ts`, on the compiler API, so it works on 6.0.3
+  and has to be ported again only if compiling moves to 7 alone.
+- `lint-fixtures/` and its `expected.json` come from the same skills
+  commit, and `test/lint/fixtures.test.ts` reads them. The fixtures changed
+  with v2.4.0, and inline directives are now reported as notices, so the
+  test needs to learn those.
+- Also to update: `.claude/skills/VENDORED.json` with every hash, and
+  `docs/dependency-intake.md`. Then drop the last sentence of "Closed
+  vocabularies" in AGENTS.md.
+- Suggested split: a toolchain task first (TypeScript and eslint, on the old
+  skills), then the re-vendoring with its fixtures. Both change checks, so
+  both are code tasks with drawn roles.
+
+## How unions and orders are defined
+
+Settled by the owner on 2026-12-16 and built by V01: "Closed vocabularies"
+in AGENTS.md, and section 9 of the design. Text forms: nothing uses one
+yet. Derive one with `Schema.toFormatter` when a log or a message first
+needs it.
 
 ## Checks for the first code tranches
 

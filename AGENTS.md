@@ -84,10 +84,14 @@ report what `lint-fixtures/expected.json` lists. No lint-disable comments.
 ### Closed vocabularies
 
 A closed vocabulary (event types, bases, fielding positions, pitch codes,
-batted-ball types) is defined once as a named `as const` object in Domain.
-Its schema and keys derive from that object, and no other file retypes the
-strings. When the first one lands, register it in `vocabularies` in
+batted-ball types) is defined once as a `Schema.Enum` in Domain, named in
+the singular, such as `Base`. A member is `Base.enums.First`, and no other
+file writes the strings. The type, the keys of records and any order derive
+from the schema: use `memberOrder` (`src/domain/vocabulary.ts`), and export
+the `Order`, never a rank. Register each one in `vocabularies` in
 `eslint.config.js` so ESLint bans its names as string literals elsewhere.
+Until the vendored skills are updated, this rule wins over the `as const`
+form in the effect-v4 skill (owner, 2026-12-16).
 A tag that only one Format decoder knows, such as a Retrosheet token, stays
 a constant at the top of that decoder.
 

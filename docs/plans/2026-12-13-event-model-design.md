@@ -124,8 +124,8 @@ worked:
 | Outs, score, bases, the inning, the side at bat and the expected batter are derived by replay and never stored. | AGENTS.md, "Architecture" |
 | Domain and Features are pure and total: failures are values, no throwing, no partial functions. | `decision-core-architecture` skill, "The core is pure and total" |
 | A stateful use case is a step function, and state after a restart is rebuilt by folding the persisted inputs through the same step. | `decision-core-architecture` skill, "State: the shell holds it, the core transforms it" |
-| Each closed vocabulary is defined once as a named `as const` object in Domain and registered in `vocabularies` in `eslint.config.js`; a tag only one Format decoder knows stays a constant at the top of that decoder. | AGENTS.md, "Closed vocabularies" |
-| TypeScript with Effect v4: `Result` for fallible pure functions, tagged errors, `Schema.Literals` over a vocabulary's values. | AGENTS.md; `effect-v4` skill, "v3 names that are wrong in v4", "Closed vocabularies" |
+| Each closed vocabulary is defined once as a `Schema.Enum` in Domain and registered in `vocabularies` in `eslint.config.js`; a tag only one Format decoder knows stays a constant at the top of that decoder. | AGENTS.md, "Closed vocabularies" |
+| TypeScript with Effect v4: `Result` for fallible pure functions, tagged errors, `Schema.Enum` for a vocabulary. | AGENTS.md; `effect-v4` skill, "v3 names that are wrong in v4", "Closed vocabularies" |
 | No behavior selected by a flag or environment check; implementations are injected. | AGENTS.md, "Architecture" |
 | Chadwick and boxball-rs give ideas only; no copied, translated or closely paraphrased code. | AGENTS.md, "Prior art and provenance" |
 | Published components are named with their sources; an invented algorithm is flagged. | AGENTS.md, "Architecture"; section 12 |
@@ -314,29 +314,29 @@ Sketch only, in Effect v4 style. Names are illustrative.
 // sketch: src/domain/ledger.ts
 import { Schema } from "effect"
 
-export const EntryKinds = {
+export const EntryKind = Schema.Enum({
   Setup: "setup",
   Record: "record",
   Correct: "correct",
   Retract: "retract",
-} as const
+})
 
-export const RetractionCauses = { Scorer: "scorer", Undo: "undo" } as const
+export const RetractionCause = Schema.Enum({ Scorer: "scorer", Undo: "undo" })
 
 export const DeviceId = Schema.String.pipe(Schema.brand("DeviceId"))
 export const Counter = Schema.Int.pipe(Schema.positive(), Schema.brand("Counter"))
 export const EntryId = Schema.Struct({ device: DeviceId, counter: Counter })
 
 export const Act = Schema.Union([
-  Schema.TaggedStruct(EntryKinds.Setup, { setup: GameSetup }),
-  Schema.TaggedStruct(EntryKinds.Record, {
+  Schema.TaggedStruct(EntryKind.enums.Setup, { setup: GameSetup }),
+  Schema.TaggedStruct(EntryKind.enums.Record, {
     anchor: EntryId,
     events: Schema.NonEmptyArray(GameEvent),
   }),
-  Schema.TaggedStruct(EntryKinds.Correct, { target: EntryId, replacement: Content }),
-  Schema.TaggedStruct(EntryKinds.Retract, {
+  Schema.TaggedStruct(EntryKind.enums.Correct, { target: EntryId, replacement: Content }),
+  Schema.TaggedStruct(EntryKind.enums.Retract, {
     target: EntryId,
-    cause: Schema.Literals(Record.values(RetractionCauses)),
+    cause: RetractionCause,
   }),
 ])
 
@@ -694,7 +694,7 @@ one meaning or because a type holds a rule better than a check:
   of a responsibility override are `designatedHitterSlot`,
   `assertedBatter` and `responsiblePitcher`.
 - The fields `visitors` and `home` of `GameSetup` are now `teams` and
-  `lineups`, each keyed by `Teams`.
+  `lineups`, each keyed by `Team`.
 - A runner outcome is tagged by its destination, with the destination's
   own fields beside the tag. `order` exists on `home` and `out` only,
   `forceRemovedAtOut` on `out` only, and `runMark` and `rbi` on `home` only.
@@ -723,7 +723,7 @@ one meaning or because a type holds a rule better than a check:
 
 ```ts
 // sketch: src/domain/pitch.ts
-export const Pitch = Schema.TaggedStruct(GameEventKinds.Pitch, {
+export const Pitch = Schema.TaggedStruct(GameEventKind.enums.Pitch, {
   outcome: PitchOutcome,       // section 9
   catcherBlocked: Schema.Boolean,
   runnerGoing: Schema.Boolean,
@@ -782,9 +782,9 @@ settles (section 15).
 
 ```ts
 // sketch
-export const RunnerPlay = Schema.TaggedStruct(GameEventKinds.RunnerPlay, {
+export const RunnerPlay = Schema.TaggedStruct(GameEventKind.enums.RunnerPlay, {
   parts: Schema.NonEmptyArray(RunnerPlayPart), // kind, base where the kind needs one, fielders
-  timing: Schema.Literals(Record.values(RunnerPlayTimings)),
+  timing: RunnerPlayTiming,
   runners: RunnerOutcomes,                     // explicit outcomes only, section 7.6
 })
 ```
@@ -951,7 +951,7 @@ The step's rules:
   the kind is open, and replay keeps both on the play's `applied` row
   (sections 8.2 and 8.7). Section 13.9 shows M1 and M2 with the
   crossing removed.
-- Its kind is derived, a value of `ThirdOutKinds` (section 9):
+- Its kind is derived, a value of `ThirdOutKind` (section 9):
   - `batterBeforeFirst`: the batter's own out at first with
     `forceRemovedAtOut` false, on a strikeout too. The batter's out at first
     after he touched it is `timePlay`, and so is his out at a base beyond
@@ -1166,7 +1166,7 @@ checks one rule; D = P is the case of rule 5.11(b), allowed only on the
 initial lineup card. A failure is `IllegalLineup { setup, version,
 team, reason }`, reported at the setup entry through replay's
 setup-failure outcome (section 8.7), with `reason` a value of
-`IllegalLineupReasons` (section 9): `duplicateBatter`,
+`IllegalLineupReason` (section 9): `duplicateBatter`,
 `battersAreNotFielders` (no DH, B differs from F),
 `designatedHitterFields` (D at a position other than pitcher),
 `pitcherBats` (DH, P in a slot other than the DH slot), or
@@ -1265,7 +1265,7 @@ to a new pitcher, is refused with
 
 | Field | Meaning | Retrosheet `sub` field |
 | --- | --- | --- |
-| `team` | a `Teams` value, `visitingTeam` or `homeTeam` | team |
+| `team` | a `Team` value, `visitingTeam` or `homeTeam` | team |
 | `player` | the player entering, a `Player` | player identifier and name |
 | `slot` | batting slot 1 to 9, or none for a pitcher under an active DH | batting slot; the value used for none is unverified |
 | `role` | a fielding position, the designated hitter, pinch hitter, or pinch runner | fielding position; 11 pinch hitter, 12 pinch runner [RN: Other records]; 10 for the DH is unverified |
@@ -1421,7 +1421,7 @@ export const step: (
 // sketch: src/domain/plays.ts
 export interface ThirdOut {
   readonly origin: Option.Option<RunnerOrigin> // the third out's runner; none when the outcomes leave it open
-  readonly kind: Option.Option<ThirdOutKind>   // a ThirdOutKinds value; none when the kind is open (section 7.6)
+  readonly kind: Option.Option<ThirdOutKind>   // a ThirdOutKind value; none when the kind is open (section 7.6)
 }
 export interface Resolution {
   readonly play: ResolvedPlay                  // every outcome, stated and default, each home marked counted or not
@@ -1505,7 +1505,7 @@ count is 3-1 (`vision.md`).
 The pending result. The count alone cannot say how a plate appearance
 ended: an in-play pitch and a hit batter both leave the count as it
 was. So the state also holds, for the open plate appearance, the
-pending result of its last known pitch, a value of `PendingResults`
+pending result of its last known pitch, a value of `PendingResult`
 (section 9). The step sets it from each pitch, and every check that
 needs it reads it from the state, so a correction to an earlier pitch
 changes it on the next replay, whichever editor wrote the pitch.
@@ -1711,7 +1711,7 @@ refuses the setup and reports its identifiers instead.
 
 ### 8.7 After a refusal
 
-`Replay` has two results, values of `ReplayResults` (section 9):
+`Replay` has two results, values of `ReplayResult` (section 9):
 
 | Result | Meaning |
 | --- | --- |
@@ -1741,13 +1741,13 @@ as type parameters, and Features fixes them:
 ```ts
 // sketch: src/domain/replay.ts
 export type ReplayRow<Refusal> =
-  | { readonly _tag: typeof ReplayOutcomes.Applied; readonly event: EventRef; readonly before: GameState; readonly after: GameState; readonly resolution: Option.Option<Resolution> }
-  | { readonly _tag: typeof ReplayOutcomes.Refused; readonly event: EventRef; readonly inconsistency: Refusal }
-  | { readonly _tag: typeof ReplayOutcomes.AfterError; readonly event: EventRef; readonly refused: EventRef }
+  | { readonly _tag: typeof ReplayOutcome.enums.Applied; readonly event: EventRef; readonly before: GameState; readonly after: GameState; readonly resolution: Option.Option<Resolution> }
+  | { readonly _tag: typeof ReplayOutcome.enums.Refused; readonly event: EventRef; readonly inconsistency: Refusal }
+  | { readonly _tag: typeof ReplayOutcome.enums.AfterError; readonly event: EventRef; readonly refused: EventRef }
 
 export type ReplayOf<SetupRefusal, Refusal> =
-  | { readonly _tag: typeof ReplayResults.Replayed; readonly initial: GameState; readonly rows: ReadonlyArray<ReplayRow<Refusal>> }
-  | { readonly _tag: typeof ReplayResults.SetupRefused; readonly refusal: SetupRefusal; readonly events: ReadonlyArray<EventRef> }
+  | { readonly _tag: typeof ReplayResult.enums.Replayed; readonly initial: GameState; readonly rows: ReadonlyArray<ReplayRow<Refusal>> }
+  | { readonly _tag: typeof ReplayResult.enums.SetupRefused; readonly refusal: SetupRefusal; readonly events: ReadonlyArray<EventRef> }
 
 // sketch: src/features/replay.ts
 export type Replay = ReplayOf<IllegalLineup, Inconsistency>
@@ -2186,9 +2186,9 @@ export interface DecodedEventFile {
 }
 
 export type DecodedRecord = { readonly line: number } & (
-  | { readonly _tag: typeof DecodedRecordKinds.PlayLine; readonly play: RawPlayLine }          // play, NP included
-  | { readonly _tag: typeof DecodedRecordKinds.GameEvent; readonly event: GameEvent }          // sub, presadj, com, ladj
-  | { readonly _tag: typeof DecodedRecordKinds.StatedPlacedRunner; readonly player: PlayerId; readonly base: Base } // radj; PlayerId from src/domain/players.ts, the type the lineups use, and a Bases value
+  | { readonly _tag: typeof DecodedRecordKind.enums.PlayLine; readonly play: RawPlayLine }          // play, NP included
+  | { readonly _tag: typeof DecodedRecordKind.enums.GameEvent; readonly event: GameEvent }          // sub, presadj, com, ladj
+  | { readonly _tag: typeof DecodedRecordKind.enums.StatedPlacedRunner; readonly player: PlayerId; readonly base: Base } // radj; PlayerId from src/domain/players.ts, the type the lineups use, and a Base value
 )
 ```
 
@@ -2303,9 +2303,12 @@ game, and the scorer can go on scoring from its last entry.
 
 ## 9. Closed vocabularies
 
-Each is a named `as const` object in Domain, with its schema derived by
-`Schema.Literals(Record.values(...))`, registered in `vocabularies` in
-`eslint.config.js` when it lands (AGENTS.md, "Closed vocabularies").
+Each is a `Schema.Enum` in Domain (owner, 2026-12-16; built by V01). The
+schema is the definition: a member is `Base.enums.First`, the type is
+`Base`, and an order comes from the order the members are written in, by
+`memberOrder` in `src/domain/vocabulary.ts`. It is registered in
+`vocabularies` in `eslint.config.js` when it lands (AGENTS.md, "Closed
+vocabularies").
 Values are words. No Domain vocabulary uses a Retrosheet letter as a
 value, because the lint bans a vocabulary's values as string literals
 everywhere else, and the Retrosheet decoder must be free to write `"B"`
@@ -2313,73 +2316,73 @@ and `"S"` as its own constants.
 
 | Constant | Module | Values |
 | --- | --- | --- |
-| `EntryKinds` | `src/domain/ledger.ts` | setup, record, correct, retract |
-| `RetractionCauses` | `src/domain/ledger.ts` | scorer, undo |
-| `GameEventKinds` | `src/domain/events.ts` | pitch, pickoffThrow, runnerPlay, batterPlay, substitution, observedCount, responsibilityOverride, gameCalled, comment, battingOrderAdjustment |
-| `Teams` | `src/domain/game.ts` | visitingTeam, homeTeam |
-| `Halves` | `src/domain/game.ts` | top, bottom |
-| `Bases` | `src/domain/bases.ts` | first, second, third |
-| `PlateBases` | `src/domain/bases.ts` | `Bases`' three values, by reference, and homePlate (where an out can be made) |
-| `RunnerOrigins` | `src/domain/bases.ts` | batter, and `Bases`' three values, by reference |
-| `DestinationKinds` | `src/domain/bases.ts` | reached, home, out |
-| `ThirdOutKinds` | `src/domain/plays.ts` | batterBeforeFirst, force, timePlay (derived by the step, section 7.6; a vocabulary because replay rows and diagnostics report it) |
-| `FieldingPositions` | `src/domain/positions.ts` | pitcher, catcher, firstBase, secondBase, thirdBase, shortstop, leftField, centerField, rightField |
-| `SubstitutionRoles` | `src/domain/positions.ts` | fielder, designatedHitter, pinchHitter, pinchRunner |
-| `DesignatedHitterStatuses` | `src/domain/game.ts` | notUsed, active, ended (section 7.8) |
-| `IllegalLineupReasons` | `src/domain/game.ts` | duplicateBatter, battersAreNotFielders, designatedHitterFields, pitcherBats, battingAndFieldingDiffer (section 7.8) |
-| `PitchSequenceItemKinds` | `src/domain/raw-line.ts` | pitchItem, pickoffThrowItem, runnerPlayMarker (section 8.8) |
-| `DecodedRecordKinds` | `src/domain/raw-line.ts` | playLine, gameEvent, statedPlacedRunner (section 8.11) |
-| `ExportResults` | `src/domain/export.ts` | exportComplete, exportIncomplete (section 11.5) |
-| `LeftOutReasons` | `src/domain/export.ts` | reimportRefused, reimportStateDiffers, notInSubset (section 11.5) |
-| `PitchOutcomes` | `src/domain/pitch.ts` | ball, calledStrike, swingingStrike, foul, foulTip, foulBunt, missedBunt, foulTipOnBunt, inPlay, hitBatter, intentionalBall, pitchout, swingingOnPitchout, foulOnPitchout, inPlayOnPitchout, automaticStrike, automaticBall, strikeOfUnknownType, unknown, noPitch |
-| `CountEffects` | `src/domain/pitch.ts` | addBall, addStrike, addStrikeBeforeTwo, addStrikeAlways, noEffect, endsPlateAppearance, makesCountUnknown |
-| `PendingResults` | `src/domain/pitch.ts` | open, fourthBall, thirdStrike, ballInPlay, pitchHitBatter (section 8.3) |
-| `RunnerPlayKinds` | `src/domain/plays.ts` | balk, caughtStealing, defensiveIndifference, otherAdvance, passedBall, wildPitch, pickoff, pickoffCaughtStealing, stolenBase |
-| `RunnerPlayTimings` | `src/domain/plays.ts` | onPitch, betweenPitches |
-| `BatterResults` | `src/domain/plays.ts` | fieldedOut, strikeout, single, double, triple, homeRun, groundRuleDouble, walk, intentionalWalk, intentionalWalkSignaled, hitByPitch, reachedOnError, fieldersChoice, catchersInterference, foulFlyError |
-| `BattedBallTypes` | `src/domain/plays.ts` | ground, line, pop, fly, groundBunt, popBunt, lineBunt |
-| `PlayMarks` | `src/domain/plays.ts` | forceOut, doublePlay, groundedIntoDoublePlay, linedIntoDoublePlay, triplePlay, sacrificeFly, sacrificeHit, interference, obstruction, insideTheParkHomeRun, throw |
-| `RunMarks` | `src/domain/plays.ts` | unearned, teamUnearned |
-| `RbiMarks` | `src/domain/plays.ts` | credited, denied |
-| `RulesProfiles` | `src/domain/game.ts` | mlbRegularSeason |
-| `GameEndReasons` | `src/domain/game.ts` | regulation, walkOff, called |
-| `CallReasons` | `src/domain/game.ts` | weather, darkness, curfew, other (the scorer's stated reason; the list is a product choice, section 16) |
-| `ReplayOutcomes` | `src/domain/replay.ts` | applied, refused, afterError |
-| `ReplayResults` | `src/domain/replay.ts` | replayed, setupRefused (section 8.7) |
+| `EntryKind` | `src/domain/ledger.ts` | setup, record, correct, retract |
+| `RetractionCause` | `src/domain/ledger.ts` | scorer, undo |
+| `GameEventKind` | `src/domain/events.ts` | pitch, pickoffThrow, runnerPlay, batterPlay, substitution, observedCount, responsibilityOverride, gameCalled, comment, battingOrderAdjustment |
+| `Team` | `src/domain/game.ts` | visitingTeam, homeTeam |
+| `Half` | `src/domain/game.ts` | top, bottom |
+| `Base` | `src/domain/bases.ts` | first, second, third |
+| `PlateBase` | `src/domain/bases.ts` | `Base`'s three values, by reference, and homePlate (where an out can be made) |
+| `RunnerOrigin` | `src/domain/bases.ts` | batter, and `Base`'s three values, by reference |
+| `DestinationKind` | `src/domain/bases.ts` | reached, home, out |
+| `ThirdOutKind` | `src/domain/plays.ts` | batterBeforeFirst, force, timePlay (derived by the step, section 7.6; a vocabulary because replay rows and diagnostics report it) |
+| `FieldingPosition` | `src/domain/positions.ts` | pitcher, catcher, firstBase, secondBase, thirdBase, shortstop, leftField, centerField, rightField |
+| `SubstitutionRoleTag` | `src/domain/positions.ts` | fielder, designatedHitter, pinchHitter, pinchRunner |
+| `DesignatedHitterStatus` | `src/domain/game.ts` | notUsed, active, ended (section 7.8) |
+| `IllegalLineupReason` | `src/domain/game.ts` | duplicateBatter, battersAreNotFielders, designatedHitterFields, pitcherBats, battingAndFieldingDiffer (section 7.8) |
+| `PitchSequenceItemKind` | `src/domain/raw-line.ts` | pitchItem, pickoffThrowItem, runnerPlayMarker (section 8.8) |
+| `DecodedRecordKind` | `src/domain/raw-line.ts` | playLine, gameEvent, statedPlacedRunner (section 8.11) |
+| `ExportResultKind` | `src/domain/export.ts` | exportComplete, exportIncomplete (section 11.5) |
+| `LeftOutReason` | `src/domain/export.ts` | reimportRefused, reimportStateDiffers, notInSubset (section 11.5) |
+| `PitchOutcome` | `src/domain/pitch.ts` | ball, calledStrike, swingingStrike, foul, foulTip, foulBunt, missedBunt, foulTipOnBunt, inPlay, hitBatter, intentionalBall, pitchout, swingingOnPitchout, foulOnPitchout, inPlayOnPitchout, automaticStrike, automaticBall, strikeOfUnknownType, unknown, noPitch |
+| `CountEffect` | `src/domain/pitch.ts` | addBall, addStrike, addStrikeBeforeTwo, addStrikeAlways, noEffect, endsPlateAppearance, makesCountUnknown |
+| `PendingResult` | `src/domain/pitch.ts` | open, fourthBall, thirdStrike, ballInPlay, pitchHitBatter (section 8.3) |
+| `RunnerPlayKind` | `src/domain/plays.ts` | balk, caughtStealing, defensiveIndifference, otherAdvance, passedBall, wildPitch, pickoff, pickoffCaughtStealing, stolenBase |
+| `RunnerPlayTiming` | `src/domain/plays.ts` | onPitch, betweenPitches |
+| `BatterResult` | `src/domain/plays.ts` | fieldedOut, strikeout, single, double, triple, homeRun, groundRuleDouble, walk, intentionalWalk, intentionalWalkSignaled, hitByPitch, reachedOnError, fieldersChoice, catchersInterference, foulFlyError |
+| `BattedBallType` | `src/domain/plays.ts` | ground, line, pop, fly, groundBunt, popBunt, lineBunt |
+| `PlayMark` | `src/domain/plays.ts` | forceOut, doublePlay, groundedIntoDoublePlay, linedIntoDoublePlay, triplePlay, sacrificeFly, sacrificeHit, interference, obstruction, insideTheParkHomeRun, throw |
+| `RunMark` | `src/domain/plays.ts` | unearned, teamUnearned |
+| `RbiMark` | `src/domain/plays.ts` | credited, denied |
+| `RulesProfile` | `src/domain/game.ts` | mlbRegularSeason |
+| `GameEndReason` | `src/domain/game.ts` | regulation, walkOff, called |
+| `CallReason` | `src/domain/game.ts` | weather, darkness, curfew, other (the scorer's stated reason; the list is a product choice, section 16) |
+| `ReplayOutcome` | `src/domain/replay.ts` | applied, refused, afterError |
+| `ReplayResult` | `src/domain/replay.ts` | replayed, setupRefused (section 8.7) |
 
 The refusal tags of sections 6.9, 8.6 and 8.8 are a closed vocabulary
 too. They are the `_tag` values of tagged error classes, each defined
 once where the error is produced (Features), so the class names are the
 one definition.
 
-`CountEffects` maps each `PitchOutcome` once, in `src/domain/pitch.ts`,
+`CountEffect` maps each `PitchOutcome` once, in `src/domain/pitch.ts`,
 with a `Record` keyed by the outcomes, so the table in section 8.3 has
 one home.
 
 One string, one vocabulary (ruling TR5; review `mxmf0wzm-frww07`, N3).
 A value with one meaning is defined in one vocabulary, and any other
-vocabulary that needs it refers to it there: `PlateBases` and
-`RunnerOrigins` are built by spreading `Bases` (`{ ...Bases, HomePlate:
-"homePlate" }`), so `first`, `second` and `third` are written once, in
-`Bases`, and only `homePlate` and `batter` are registered as their own
+vocabulary that needs it refers to it there: `PlateBase` and
+`RunnerOrigin` are built by spreading `Base.enums` (`{ ...Base.enums,
+HomePlate: "homePlate" }`), so `first`, `second` and `third` are written once, in
+`Base`, and only `homePlate` and `batter` are registered as their own
 names. A value with two meanings has two strings. The audit of this
 table found these collisions in the previous draft and renamed them:
 
 | Previous string | Vocabularies | Now |
 | --- | --- | --- |
-| `home` | `Teams`, `PlateBases`, `DestinationKinds` | `homeTeam` (and `visitingTeam`) in `Teams`; `homePlate` in `PlateBases`; `home`, the crossing, stays in `DestinationKinds` |
-| `other` | `ThirdOutKinds`, `CallReasons` | `timePlay` in `ThirdOutKinds`; `other` stays in `CallReasons` |
-| `pitch`, `pickoffThrow` | `GameEventKinds`, `PitchSequenceItemKinds` | `pitchItem`, `pickoffThrowItem` in `PitchSequenceItemKinds` |
-| `ball`, `unknown` | `PitchOutcomes`, `CountEffects` | `addBall`, `makesCountUnknown`, and the other `CountEffects` values renamed to name an effect |
-| `inPlay`, `hitBatter` | `PitchOutcomes`, `PendingResults` | `ballInPlay`, `pitchHitBatter` in `PendingResults`; a pending `ballInPlay` also follows an in-play pitchout, so it is not the pitch outcome |
-| `first`, `second`, `third` | `Bases`, `PlateBases`, `RunnerOrigins` | one meaning, so defined in `Bases` and spread into the other two |
+| `home` | `Team`, `PlateBase`, `DestinationKind` | `homeTeam` (and `visitingTeam`) in `Team`; `homePlate` in `PlateBase`; `home`, the crossing, stays in `DestinationKind` |
+| `other` | `ThirdOutKind`, `CallReason` | `timePlay` in `ThirdOutKind`; `other` stays in `CallReason` |
+| `pitch`, `pickoffThrow` | `GameEventKind`, `PitchSequenceItemKind` | `pitchItem`, `pickoffThrowItem` in `PitchSequenceItemKind` |
+| `ball`, `unknown` | `PitchOutcome`, `CountEffect` | `addBall`, `makesCountUnknown`, and the other `CountEffect` values renamed to name an effect |
+| `inPlay`, `hitBatter` | `PitchOutcome`, `PendingResult` | `ballInPlay`, `pitchHitBatter` in `PendingResult`; a pending `ballInPlay` also follows an in-play pitchout, so it is not the pitch outcome |
+| `first`, `second`, `third` | `Base`, `PlateBase`, `RunnerOrigin` | one meaning, so defined in `Base` and spread into the other two |
 
 The rename matters for the build as well as for reading. The vendored
 vocabulary rule lets each vocabulary's module spell its own names and
 no other vocabulary's (`.claude/skills/effect-v4/lint/eslint.rules.js`,
 "Each vocabulary's module may spell its own names, and no other
 vocabulary's"). So two modules whose vocabularies share a string could
-not both be written: `src/domain/game.ts` could not spell `Teams`'
+not both be written: `src/domain/game.ts` could not spell `Team`'
 `home` while `src/domain/bases.ts` registers `home` too. Claim V1 checks
 the result.
 
@@ -2405,19 +2408,19 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 
 | Module | Layer | Exports | Imports |
 | --- | --- | --- | --- |
-| `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKinds`, `RetractionCauses`, the total order on `EntryId` | domain |
+| `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKind`, `RetractionCause`, the total order on `EntryId` | domain |
 | `src/domain/players.ts` | Domain | `PlayerId` (a branded string), `Player` (a `PlayerId` and a name), section 7.8 | domain |
-| `src/domain/game.ts` | Domain | `GameSetup`, `Lineup`, `Teams`, `Halves`, `RulesProfiles`, `GameEndReasons`, `CallReasons` | domain |
-| `src/domain/bases.ts` | Domain | `Bases`, `PlateBases`, `RunnerOrigins`, `Destination`, `DestinationKinds` | domain |
-| `src/domain/positions.ts` | Domain | `FieldingPositions`, `SubstitutionRoles` | domain |
-| `src/domain/pitch.ts` | Domain | `Pitch`, `PickoffThrow`, `PitchOutcomes`, `CountEffects`, `countEffectOf`, `PendingResults`, `Count` | domain |
+| `src/domain/game.ts` | Domain | `GameSetup`, `Lineup`, `Team`, `Half`, `RulesProfile`, `GameEndReason`, `CallReason` | domain |
+| `src/domain/bases.ts` | Domain | `Base`, `PlateBase`, `RunnerOrigin`, `Destination`, `DestinationKind` | domain |
+| `src/domain/positions.ts` | Domain | `FieldingPosition`, `SubstitutionRoleTag` | domain |
+| `src/domain/pitch.ts` | Domain | `Pitch`, `PickoffThrow`, `PitchOutcome`, `CountEffect`, `countEffectOf`, `PendingResult`, `Count` | domain |
 | `src/domain/plays.ts` | Domain | `BatterPlay` (the normalized record), `RunnerPlay`, `RunnerOutcome`, `ResolvedPlay`, `ThirdOut` and `Resolution` (what the step works out for a play, section 8.2), their vocabularies | domain |
-| `src/domain/events.ts` | Domain | `GameEvent`, `GameEventKinds`, `Substitution`, `ObservedCount`, `ResponsibilityOverride`, `GameCalled`, `Comment` | domain |
+| `src/domain/events.ts` | Domain | `GameEvent`, `GameEventKind`, `Substitution`, `ObservedCount`, `ResponsibilityOverride`, `GameCalled`, `Comment` | domain |
 | `src/domain/effective.ts` | Domain | `EventRef`, `EffectiveGame`, `EffectiveEvent`, `EffectiveSetup` (the fold's output types; `start` takes `EffectiveSetup`, section 8.2) | domain |
 | `src/domain/state.ts` | Domain | `GameState`, `RunnerOnBase`, `PlateAppearanceState`, `Applied` (the step's success, section 8.2) | domain |
-| `src/domain/replay.ts` | Domain | `ReplayRow<Refusal>`, a row parameterized by the refusal type; `ReplayOf<SetupRefusal, Refusal>`, the replay result with its setup-failure case; `ReplayOutcomes`, `ReplayResults` (section 8.7) | domain |
-| `src/domain/raw-line.ts` | Domain | `RawPlayLine` (stated context plus decoded content), `StatedPlay`, `PitchSequenceItem`, `PitchSequenceItemKinds`, `DecodedEventFile`, `DecodedRecord`, `DecodedRecordKinds` (sections 8.8 and 8.11) | domain |
-| `src/domain/export.ts` | Domain | `ExportProjection`, `ExportRecord`, `LeftOut`, `ExportResult`, `ExportResults`, `LeftOutReasons` (section 11.5) | domain |
+| `src/domain/replay.ts` | Domain | `ReplayRow<Refusal>`, a row parameterized by the refusal type; `ReplayOf<SetupRefusal, Refusal>`, the replay result with its setup-failure case; `ReplayOutcome`, `ReplayResult` (section 8.7) | domain |
+| `src/domain/raw-line.ts` | Domain | `RawPlayLine` (stated context plus decoded content), `StatedPlay`, `PitchSequenceItem`, `PitchSequenceItemKind`, `DecodedEventFile`, `DecodedRecord`, `DecodedRecordKind` (sections 8.8 and 8.11) | domain |
+| `src/domain/export.ts` | Domain | `ExportProjection`, `ExportRecord`, `LeftOut`, `ExportResult`, `ExportResultKind`, `LeftOutReason` (section 11.5) | domain |
 | `src/features/fold.ts` | Features | `foldLedger`, `LedgerRefusal` and its members | domain |
 | `src/features/order.ts` | Features | `gameOrder` (the tree walk of section 6.7) | domain |
 | `src/features/force.ts` | Features | `inForce`, `versionInForce`, `undoCandidate` | domain |
@@ -2600,7 +2603,7 @@ entry,8@B,7@B,record,7@B,called:weather
     name as a `HandoffSyntaxError`.
 - A runner outcome's `cause` is written as the runner play's token in
   parentheses, as Retrosheet writes `(WP)` and `(SB2)`, for every
-  `RunnerPlayKinds` value, `(BK)` and `(DI)` included, whether or not
+  `RunnerPlayKind` value, `(BK)` and `(DI)` included, whether or not
   Retrosheet uses that token as a cause (unverified). The handoff reads
   only its own text, so each kind has its own text here.
 - Event kinds with no Retrosheet `play` syntax have their own item
@@ -2608,12 +2611,12 @@ entry,8@B,7@B,record,7@B,called:weather
   vocabularies, never with Retrosheet's numeric codes:
   - `observed:` with two digits, balls then strikes, the one encoding
     of `observedCount`;
-  - `override:<base>,<pitcher>`, a `Bases` value and a `PlayerId`;
-  - `called:` with a `CallReasons` value;
+  - `override:<base>,<pitcher>`, a `Base` value and a `PlayerId`;
+  - `called:` with a `CallReason` value;
   - `comment:` with quoted text;
-  - `sub:<side>,<slot>,<role>,<player>,"<name>"`: `<side>` a `Teams`
+  - `sub:<side>,<slot>,<role>,<player>,"<name>"`: `<side>` a `Team`
     value; `<slot>` 1 to 9, or `none` for a pitcher with no batting
-    slot under an active DH; `<role>` a `FieldingPositions` value, or
+    slot under an active DH; `<role>` a `FieldingPosition` value, or
     one of `designatedHitter`, `pinchHitter` and `pinchRunner`; then
     the `PlayerId` and the quoted name. Retrosheet's `sub` record does
     not serve here: its value for no slot and its position 10 for the
@@ -2625,22 +2628,22 @@ entry,8@B,7@B,record,7@B,called:weather
     Its fields arrive with the batting-out-of-turn tranche, in a new
     format version.
 - A `retract` entry writes its target, then its cause, a
-  `RetractionCauses` value: `entry,6@A,5@A,retract,3@A,scorer`.
+  `RetractionCause` value: `entry,6@A,5@A,retract,3@A,scorer`.
 - The setup is written as `setup` lines under its entry, one fact per
   line, all with item names of the handoff's own. It does not reuse
   Retrosheet's `info` and `start` records: the note verifies neither
   the `info` keys nor `start`'s DH position 10 (section 11.2), and
   `start` has no field for the rules profile. Each `GameSetup` field
   (section 7.8) has one line shape:
-  - `rules,<value>`: the `rulesProfile`, a `RulesProfiles` value; one
+  - `rules,<value>`: the `rulesProfile`, a `RulesProfile` value; one
     line.
-  - `team,<side>,<id>,"<name>"`: one line per side, a `Teams` value,
+  - `team,<side>,<id>,"<name>"`: one line per side, a `Team` value,
     `visitingTeam` and `homeTeam`, with the team identifier and its
-    quoted name. Every `<side>` below is a `Teams` value too.
+    quoted name. Every `<side>` below is a `Team` value too.
   - `bat,<side>,<slot>,<player>,"<name>"`: one line per batting slot, 1
     to 9, per side; `<player>` is the `PlayerId`, here and below.
   - `field,<side>,<position>,<player>,"<name>"`: one line per fielding
-    position, a `FieldingPositions` value, per side.
+    position, a `FieldingPosition` value, per side.
   - `dh,<side>,none` or `dh,<side>,slot,<n>`: the `designatedHitter`
     field, one line per side.
 
@@ -2689,18 +2692,18 @@ previous draft, and fixed each above:
 | `intentionalWalk` and `intentionalWalkSignaled` | both `play:IW` | `~result=intentionalWalkSignaled` on the signaled walk |
 | a substitution's slot none, and a slot Retrosheet's unverified code for none might name | the `sub` record's fields | `sub:` with `none` and the vocabularies' values |
 | a substitution's role `designatedHitter`, and a fielding position Retrosheet's unverified position 10 might name | the `sub` record's fields, plus a DH role with no stated place | `sub:` with the role's value |
-| a `cause` of each `RunnerPlayKinds` value | Retrosheet's causes, verified only for `(WP)`, `(PB)`, `(SB2)` and `(CS3(15))` | the kind's own token in parentheses |
+| a `cause` of each `RunnerPlayKind` value | Retrosheet's causes, verified only for `(WP)`, `(PB)`, `(SB2)` and `(CS3(15))` | the kind's own token in parentheses |
 | `retract` with cause `scorer`, and with cause `undo` | no place for the cause | the cause after the target |
 | `battingOrderAdjustment` and no event | no item | `ladj:` |
 | a runner out at his forced base after an overslide, and one out there after touching it and retreating (review `mxpda0mu-hvx9st`, F2) | both `~touched=1X2`, from a field that recorded the touch | the field records whether the force had been removed at the out: `~forceRemoved=1X2` on the overslide (O), nothing on the retreat (R) |
 
 Every other field already had text of its own for each value. Each
-`PitchOutcomes` value has its own pitch letter: twenty letters for
+`PitchOutcome` value has its own pitch letter: twenty letters for
 twenty values, with `V` only for `automaticBall`. The pitch marks and
 the catcher's pickoff mark are separate characters. Apart from the two
 intentional walks, each value of these vocabularies has its own
-Retrosheet token: `BatterResults`, `RunnerPlayKinds`, `PlayMarks`,
-`BattedBallTypes`, `RunMarks`, `RbiMarks` and the destinations. The
+Retrosheet token: `BatterResult`, `RunnerPlayKind`, `PlayMark`,
+`BattedBallType`, `RunMark`, `RbiMark` and the destinations. The
 fields Retrosheet cannot write have extensions of their own. The setup
 lines and the other items write vocabulary values as they are. The
 escape of quoted text (a name or a comment holding a quotation mark)
@@ -2765,7 +2768,7 @@ export interface ExportRecord {
 
 export interface LeftOut {
   readonly event: EventRef                    // an effective event no written record holds
-  readonly reason: LeftOutReason              // a LeftOutReasons value (section 9)
+  readonly reason: LeftOutReason              // a LeftOutReason value (section 9)
 }
 
 export interface ExportProjection {
@@ -2775,8 +2778,8 @@ export interface ExportProjection {
 }
 
 export type ExportResult =
-  | { readonly _tag: typeof ExportResults.Complete; readonly projection: ExportProjection }
-  | { readonly _tag: typeof ExportResults.Incomplete; readonly projection: ExportProjection }
+  | { readonly _tag: typeof ExportResultKind.enums.Complete; readonly projection: ExportProjection }
+  | { readonly _tag: typeof ExportResultKind.enums.Incomplete; readonly projection: ExportProjection }
 ```
 
 The promises, for a game whose replay applies every row:
@@ -2881,7 +2884,7 @@ two.
 
 Each example states its starting lineup or prefix ledger and gives the
 state after every effective event. Columns: `Inn` inning and half (`T1`
-top of the first), `Out`, `Bases` (first, second, third; `-` empty),
+top of the first), `Out`, `Base` (first, second, third; `-` empty),
 `Score` visitors-home, `Due` the batter at the plate or due, `Count`,
 `Flag`.
 
@@ -3785,9 +3788,9 @@ and a second generator that breaks them on purpose.
 | R7 | Defaults are recomputed; stated outcomes are not. An outcome is stated when the play lists it or gives it an `order`, whoever wrote the play. The step checks every stated outcome the same way (ruling TR4). | The first two cases of section 13.4 as tests. Section 13.4's fourth case as a test (acceptance check TR3(b)): the imported ledger replays with every row applied and the run counted; after `7@A`, the walk at `4@A#0` is applied with D1 staying on third, and `6@A#0` is `refused` with `RunnerNotOnBase { event: 6@A#0, origin: second }`. A schema inspection test finds no field on `RunnerOutcome`, `BatterPlay` or `Entry` that records who stated an outcome. A handoff round trip of a `63` play whose order includes the batter's out restores that outcome as stated, with its `order` (section 11.3). | A design that stored defaults would keep the walk's resolved play unchanged after the passed ball is removed. In the fourth case it would refuse the walk at `4@A#0` instead of the play at `6@A#0`. A design whose handoff wrote only the Retrosheet text of the `63` play would decode the batter's out as a default and lose its `order`. |
 | R8 | Each half-inning that has ended balances. | Property P10: a half-inning has ended when it reaches three outs, when the game ends in it on the winning run (section 8.5), or when an accepted `gameCalled` ends the game in it. All three are checked; a half still open at the end of the replay is not. Every batter who completed a plate appearance in the half, plus the placed runner if there is one, ends in exactly one terminal category: scored a run that counts, put out, left on base at the end of the half, or crossed the plate on a play where the crossing did not count (section 7.6, and runs after the winning run, section 8.5). Left on base means safe on a base among the resolved outcomes of the half's last event, or on a base before it if that event is not a play; for a third out that is the runners the third out strands, for a winning run or a call it is the runners on base when the game ends. So the completed plate appearances plus the placed runners equal the sum of the four categories. A plate appearance that ended with no result (section 8.4) is not a completed one, since that batter comes to the plate again. A pinch runner takes over his predecessor's place and adds none. The idea of the check is the box-score proof of OBR rule 9.03(c) (not in ruling R17); the four categories are this design's own, and the half-inning form is adapted from it. Fixed cases: section 13.2 (3 completed = 0 runs + 3 put out + 0 left + 0 crossed) and section 13.9's play Q (5 completed: D1 to D5 = 0 runs + 3 put out, D2, D4 and D3, + 1 left, D5 + 1 crossed, D1). Two ended halves with no third out. The called top of the sixth of section 13.8's prefix A has no completed plate appearance: 0 = 0. An illustrative walk-off, bottom of the ninth tied 1-1, no one out: H1 walks, H2 singles (H1 to second), H3 singles and H1 scores the winning run, with H2 to second and H3 on first. 3 completed = 1 run + 0 put out + 2 left (H2 and H3) + 0 crossed. The same with H2 also stated `home` on H3's single gives 3 = 1 + 0 + 1 + 1, since the crossing after the winning run does not count. | A step that lost a runner on a multi-runner play breaks the balance. A balance that counted left on base only at a third out gives 3 against 1 on the walk-off. A balance over every batter who came to the plate gives 4 against 3 in section 13.2. A balance with no category for a crossing that did not count gives 5 against 4 on play Q. |
 | R9 | Awarded advances replay with occupied bases, an unstated runner on a play with no award stays, a dead-ball award is exact, and a live-ball award is a minimum. | Every row of the table in section 7.7 as a test, which asserts the resolved play and the runs, or the refusal with every field. `DGR.1-H` and `HP.1-3` are `OutcomeConflictsWithAward`; `DGR.1-3` and `W.1-3` are applied. Section 13.8's prefix C asserts the home run's award inside a full replay. | A default table with only batter defaults leaves the runner on first after `HR` and scores 1, not 2; a `DGR` with no batter default refuses or leaves the batter at the plate; a default of "every runner advances as far as the batter" scores the runner from first on `S8` instead of refusing it. A rule where a stated outcome always wins, as in the previous draft, accepts `DGR.1-H` and scores 1, a run the ground rule forbids. A rule that treated every award as exact refuses `W.1-3`, where the runner went beyond his award on a live ball. |
-| R10 | Lineups follow OBR rules 5.10(a), 5.11(a) and 5.11(b). | Section 7.8's double switch beside its swap. The double switch's run is applied. At Detroit's next pitch P1 and L1 have left, with P2 in slot 5 and L2 in slot 9, and the pitch is applied. The swap's first substitution is refused with `BattingSlotChanged { team: visitingTeam, player: S, held: 1, named: 2 }`. The same pair in the other order is refused at T's substitution. A further case: the rule 5.11(b) player, replaced as DH and still pitching, given a batting slot by a substitution, is `BattingSlotChanged` with the DH slot as `held`. One accepted `start` test for each kind of lineup in section 7.8: no DH, a separate DH, and the starting pitcher as DH. One refused test for each `IllegalLineupReasons` value, with its team and reason. One step test for each DH transition in section 7.8, which asserts the DH status and the batting slots after it. The two examples at the end of section 7.8 as sequences: in the second, the move of D7 to the mound is applied with status `ended`. After it D7 is in slot 7 and at pitcher, and Detroit's next pitch is applied, at which Morris has left. The same run with a second substitution moving Morris to first base in the first baseman's slot keeps Morris in the game, at first base in that slot, and the first baseman has left; Detroit's next pitch is applied. The same run with a substitution giving the DH role to D7 is `PitcherAsDesignatedHitterAfterStart` with its team and player. A re-entry test: under no DH, PH bats for the home left fielder, PH's first pitch is applied, and at the top of the next inning a substitution putting the left fielder back into his slot at left field is `ReentryNotAllowed` with his player. Two step tests of a pinch hitter for a fielder, from section 7.8's timing rule. Test (a): under no DH, PH bats for the home left fielder in the bottom of an inning. Every later event of that half is applied with left field vacant. At the top of the next inning a substitution moves PH to left field. The visitors' first pitch is applied. Test (b): the same ledger without that substitution. The visitors' first pitch is refused with `DefenseIncomplete { team: homeTeam, positions: [leftField] }`, and every row before it is applied. Section 13.6 asserts that the pinch runner for the DH is accepted at `60@A` and `61@A`. | A check of "nine distinct batters and nine filled positions" accepts a no-DH lineup whose batters and fielders differ. A check that keeps the pitcher out of the order under the DH refuses the rule 5.11(b) card. A check at the next pitch for both teams refuses test (a) at the pinch hitter's own pitch. A check that never looks at the team that takes the field accepts test (b). A rule that refused any DH taking the mound after the start, as in the previous draft, refuses D7's legal move under rule 5.11(a). A rule that let the DH keep his role on the mound accepts the refused case and leaves one player in both roles. A rule under which a player already in the game displaces nobody, as the previous draft's general rule said, keeps Morris in the game with no position and no slot, so a later substitution could bring him back, which rule 5.10(d) forbids; the test asserts that a substitution naming Morris after Detroit's next pitch is `ReentryNotAllowed`. A rule that removed the displaced pitcher at once refuses the move of Morris to first base. A rule that ended the batting team's run only at its next pitch in the field accepts the left fielder's re-entry. A rule under which a player already in the game gives up his old slot for any new slot a substitution gives him, as the previous draft's said, accepts the swap of S and T, since B = F holds and nobody leaves. |
+| R10 | Lineups follow OBR rules 5.10(a), 5.11(a) and 5.11(b). | Section 7.8's double switch beside its swap. The double switch's run is applied. At Detroit's next pitch P1 and L1 have left, with P2 in slot 5 and L2 in slot 9, and the pitch is applied. The swap's first substitution is refused with `BattingSlotChanged { team: visitingTeam, player: S, held: 1, named: 2 }`. The same pair in the other order is refused at T's substitution. A further case: the rule 5.11(b) player, replaced as DH and still pitching, given a batting slot by a substitution, is `BattingSlotChanged` with the DH slot as `held`. One accepted `start` test for each kind of lineup in section 7.8: no DH, a separate DH, and the starting pitcher as DH. One refused test for each `IllegalLineupReason` value, with its team and reason. One step test for each DH transition in section 7.8, which asserts the DH status and the batting slots after it. The two examples at the end of section 7.8 as sequences: in the second, the move of D7 to the mound is applied with status `ended`. After it D7 is in slot 7 and at pitcher, and Detroit's next pitch is applied, at which Morris has left. The same run with a second substitution moving Morris to first base in the first baseman's slot keeps Morris in the game, at first base in that slot, and the first baseman has left; Detroit's next pitch is applied. The same run with a substitution giving the DH role to D7 is `PitcherAsDesignatedHitterAfterStart` with its team and player. A re-entry test: under no DH, PH bats for the home left fielder, PH's first pitch is applied, and at the top of the next inning a substitution putting the left fielder back into his slot at left field is `ReentryNotAllowed` with his player. Two step tests of a pinch hitter for a fielder, from section 7.8's timing rule. Test (a): under no DH, PH bats for the home left fielder in the bottom of an inning. Every later event of that half is applied with left field vacant. At the top of the next inning a substitution moves PH to left field. The visitors' first pitch is applied. Test (b): the same ledger without that substitution. The visitors' first pitch is refused with `DefenseIncomplete { team: homeTeam, positions: [leftField] }`, and every row before it is applied. Section 13.6 asserts that the pinch runner for the DH is accepted at `60@A` and `61@A`. | A check of "nine distinct batters and nine filled positions" accepts a no-DH lineup whose batters and fielders differ. A check that keeps the pitcher out of the order under the DH refuses the rule 5.11(b) card. A check at the next pitch for both teams refuses test (a) at the pinch hitter's own pitch. A check that never looks at the team that takes the field accepts test (b). A rule that refused any DH taking the mound after the start, as in the previous draft, refuses D7's legal move under rule 5.11(a). A rule that let the DH keep his role on the mound accepts the refused case and leaves one player in both roles. A rule under which a player already in the game displaces nobody, as the previous draft's general rule said, keeps Morris in the game with no position and no slot, so a later substitution could bring him back, which rule 5.10(d) forbids; the test asserts that a substitution naming Morris after Detroit's next pitch is `ReentryNotAllowed`. A rule that removed the displaced pitcher at once refuses the move of Morris to first base. A rule that ended the batting team's run only at its next pitch in the field accepts the left fielder's re-entry. A rule under which a player already in the game gives up his old slot for any new slot a substitution gives him, as the previous draft's said, accepts the swap of S and T, since B = F holds and nobody leaves. |
 | R11 | An early call is accepted only outside the three cases of rule 7.02(a), each refused by its own name. | Section 13.8 as a test: prefix A accepted, prefix B `GameNotYetOfficial`, prefix C `CalledWithVisitorsLeadUnanswered`, prefix D `CalledGameTied`, each with its fields. | A step that accepts any regulation, untied game accepts prefix C. A step that reports every suspension as `GameNotYetOfficial` fails the field assertions of C and D. |
-| R12 | The step checks each batter play against the pending result of the last known pitch, on every replay, and accepts any play after an unobserved one. | Section 13.4's third case as a test: `refused` at `8@B#0` with `pending: pitchHitBatter` and `result: single`, every earlier row applied. The first control (`7@B` corrected to `[pitch unknown]`) applies the single. The second control keeps `9@B` and adds `10@B`, which corrects `8@B` to the hit by pitch; it applies every row with D1 on first. A ledger built by hand (the decide function refuses to write this correction, section 5.4) that corrects `8@B` to the hit by pitch and leaves `7@B` in play gives `refused` at `8@B#0` with `pending: ballInPlay`, `result: hitByPitch`. Property P17: for generated plate appearances and batter results, the step applies the result exactly when section 8.3's table admits it for the pending result, and a correction that changes only the last pitch's outcome changes the replay row of the batter play accordingly. A unit test per value of `PendingResults`, and `PitchAfterPlateAppearanceEnded { pending: ballInPlay }` for a pitch after `X`. | A step that checked only the count accepts the single after the hit batter, since both leave 2-2. A check that ran only in `checkLine` passes every raw-line test and accepts section 13.4's third case, which no raw line wrote. A step that demanded an in-play pitch before every hit refuses the control with `[pitch unknown]`, and refuses section 13.1's prefix, whose plays have no pitches. |
+| R12 | The step checks each batter play against the pending result of the last known pitch, on every replay, and accepts any play after an unobserved one. | Section 13.4's third case as a test: `refused` at `8@B#0` with `pending: pitchHitBatter` and `result: single`, every earlier row applied. The first control (`7@B` corrected to `[pitch unknown]`) applies the single. The second control keeps `9@B` and adds `10@B`, which corrects `8@B` to the hit by pitch; it applies every row with D1 on first. A ledger built by hand (the decide function refuses to write this correction, section 5.4) that corrects `8@B` to the hit by pitch and leaves `7@B` in play gives `refused` at `8@B#0` with `pending: ballInPlay`, `result: hitByPitch`. Property P17: for generated plate appearances and batter results, the step applies the result exactly when section 8.3's table admits it for the pending result, and a correction that changes only the last pitch's outcome changes the replay row of the batter play accordingly. A unit test per value of `PendingResult`, and `PitchAfterPlateAppearanceEnded { pending: ballInPlay }` for a pitch after `X`. | A step that checked only the count accepts the single after the hit batter, since both leave 2-2. A check that ran only in `checkLine` passes every raw-line test and accepts section 13.4's third case, which no raw line wrote. A step that demanded an in-play pitch before every hit refuses the control with `[pitch unknown]`, and refuses section 13.1's prefix, whose plays have no pitches. |
 | R13 | A setup that `start` refuses is reported by replay with the setup entry's identifier, and opening and exporting surface it (ruling R14, section 8.7). | Unit tests on three ledgers whose setup `1@A` repeats a batter: (a) the setup alone; (b) the setup and section 13.1's `2@A` to `7@A`; (c) a legal `1@A` with `2@A` to `7@A` and `8@A`, a `correct` of `1@A` whose replacement repeats a batter. The tests build these ledgers directly, since the decide functions refuse such a setup before writing it (section 8.10); a ledger can still hold one when it comes from another program. For each: opening it (`decodeLedger` of its handoff text, then `foldLedger`, then `replay`, in a test under `test/features`) gives `setupRefused` with `IllegalLineup { setup: 1@A, version, team, reason: duplicateBatter }`, where `version` is `1@A` for (a) and (b) and `8@A` for (c). Its `events` are empty for (a) and `2@A#0` to `7@A#0` for (b) and (c). `projectForExport` gives `ExportOfRefusedSetup` with the same identifiers, and `lineContext` at the end of the game gives `RecordAfterSetupRefused`. `stateAt` (section 8.7), at the start and after each listed event, exposes no state. It gives `StateOfRefusedSetup { setup: 1@A, version }`, where `version` is `1@A` for (a) and (b). For (c) it is `8@A`, the refused correction of the setup (acceptance check TR3(c)). Undoing `8@A` in (c) gives `replayed` with every row applied, and `stateAt` then returns states. A unit test of `start` asserts that it copies `entry` and `version` from the `EffectiveSetup` it is given (section 8.2). | A replay that returned an empty list of rows for (a) would show a valid game with no events, and export would write it. A replay that reported the refusal at the first event's row would have no row for (a) and would name `2@A#0`, an event with nothing wrong. One that named the setup but not the version would hide that (c)'s correction broke the lineup. A `stateAt` that returned `start`'s state for a refused setup, or that named only the setup entry, would show a state for (a) or hide (c)'s correction. |
 | R14 | Every batter play stores its asserted batter, and the step refuses a play whose asserted batter is not the expected one, on every replay (gate review `mxmf6hdd-e0f2bq`, F1). | Section 13.11 as a test (acceptance check TR3(a)). The test writes `2@A`, then `3@A` through `checkLine` from the raw line. It round-trips the ledger through `encodeLedger` and `decodeLedger` and compares the sets, `batter` included. It writes `4@B` by `decideRetract` on the decoded ledger. Replay then gives one row: `refused` at `3@A#0`, version `3@A`, with `AssertedBatterMismatch { stated: d2, expected: d1 }`. A control: the same ledger with `4@B` undone applies both rows. A step test of a pinch hitter who enters mid-count and then makes the batter play with himself asserted is applied. | A design that derived the batter only applies `3@A#0` as D1's strikeout with no flag. A check made only in `checkLine` passes every raw-line test and misses this case, where the retraction came after the commit. A handoff that dropped `batter` would decode `3@A` with no assertion and replay it as D1's on device B. |
 | C1 | The count comes from the pitches. | Property P11: the count from `countAfter` equals a direct count of the pitch outcomes under the table of section 8.3, for generated pitch lists. | A count that added a strike for every foul fails on `F F F`. |
@@ -3800,11 +3803,11 @@ and a second generator that breaks them on purpose.
 | C5 | A signaled intentional walk awards first at any count below four balls and three strikes. The pitches before it stay, with their count. Its `V`s add no pitch to the record. | Section 13.1's last trace as a test, every row asserted, and the walk's `before` count 1-1. Step tests: `intentionalWalkSignaled` at 0-0 with no pitch, at 3-2, and at an unknown count are applied; at 4-0 it is `PlayInconsistentWithPitch { pending: fourthBall }`, and after an in-play pitch at 1-1 it is `PlayInconsistentWithPitch { pending: ballInPlay }`; a pitched `intentionalWalk` at 1-1 is `WalkWithoutFourBalls`. The three lines of section 8.8's signaled-walk list, each with the events it writes, and `??,BCVVV,IW` refused as `IntentionalWalkSignalUnreadable`. The trace's export is `exportComplete` and re-imports to its rows, the walk at 1-1 included. A ledger with `pitch unknown`, then `batterPlay intentionalWalkSignaled`, is applied with no flag and kept by a handoff round trip as the signaled walk (claim H1); its export is `exportIncomplete`, with the walk in `leftOut` with `reimportRefused` (section 11.5), and no line of the exported file has count `??` with an `IW` after a run of `V`. | A step with one rule for both intentional walks either refuses the 1-1 award or accepts a pitched intentional walk at 1-1. An exporter that wrote the unknown-count walk as `??,UVVVV,IW` (or any line with `??` and a `V` run) would produce a line its own importer refuses. One that dropped the walk without listing it would fail property P16. One that left the walk out and reported the file complete fails promise 4 of section 11.5. A reader that wrote every `V` as an automatic ball would record 4-1 for the trace, and a later correction of the ball to a strike would then leave the stored balls wrong. A reader that took every `V` of the run as the award would read `21,BCVVV,IW` at 1-1, not 2-1. |
 | F1 | The Retrosheet event codec round-trips the subset. | Property P13: for generated play records in the subset, decode of encode is the identity. | An encoder that dropped `(NR)` passes on plays without marks. The generator covers every mark and parameter of section 7.5. |
 | F2 | The export accounts for every effective event exactly once: in the `sources` of one written record, or in `leftOut` with a reason (section 11.5, promise 3). | Property P16: for generated games, every effective event is in the `sources` of exactly one record or in `leftOut`, never in both and never in neither, for complete exports and incomplete ones alike. The generator includes signaled walks at known and unknown counts, comments between pitches, substitutions before a plate appearance's first pitch, extra half-innings, and called games. Fixed cases: claim C5's walk at an unknown count, which is in `leftOut` with `reimportRefused`; section 13.8's prefix A, whose `gameCalled` is in `leftOut` with `notInSubset`; and the export tranche's first two test cases (section 15), each event of which the test finds in exactly one place. | A projection that skipped a record without listing its events loses them from the union. One that listed an event as left out after a record already wrote it counts it twice. One that dropped the events it was holding for a record that then failed, as in the second test case of section 15, has them in neither place. |
-| F6 | Every record the export writes re-imports and replays to the original game state at its point, with no refusal. An event export cannot write so is never written altered: it is in `leftOut` with its `EventRef` and a reason. A left-out event that changes the game state makes the export incomplete (section 11.5, promises 1, 2 and 4). | Property P19: for generated games that replay with every row applied, `projectForExport` gives a result in which (a) decoding the encoded file and running `importEventFile` on it replays with no refusal, and the state after each record's last source equals the original state after that event in every field of section 8.1 but the `EventRef`s; a record without events is checked at the point the export tranche fixes for it (section 15); (b) every entry of `leftOut` has a `LeftOutReasons` value, and no written line holds an altered form of a left-out event; (c) the result is `exportIncomplete` exactly when some event in `leftOut` has a replay row whose state after differs from its state before. The generator includes third-out plays with and without a crossing, a touch or an order. It includes substitutions, extra half-innings with a placed runner, comments, called games, and signaled walks at known and unknown counts. Fixed cases: each of section 13.9's plays on its prefix. P, Q, F, F2, F0, M1, M2, M1c, M2c, Mc, McF and T0 are written. O and T1 are in `leftOut` with a re-import reason, so the export is incomplete. Further fixed cases: claim C5's walk at an unknown count; section 13.8's prefix A, incomplete with its call left out; and, if the tranche's export leaves comments out, a game whose only left-out event is a comment, which is complete. | An exporter that dropped O's counted run would write a file that replays 0-0 where the game was 1-0, and (a) fails. One that wrote O with the run would write a line its importer refuses. One that left O out and reported the file complete fails (c). A check that only listed O and T1 by shape would miss a play nobody listed; the property tries every written line. A rule that made every left-out event mark the export incomplete would fail the comment case, and one that ignored left-out events would pass prefix A as complete. |
+| F6 | Every record the export writes re-imports and replays to the original game state at its point, with no refusal. An event export cannot write so is never written altered: it is in `leftOut` with its `EventRef` and a reason. A left-out event that changes the game state makes the export incomplete (section 11.5, promises 1, 2 and 4). | Property P19: for generated games that replay with every row applied, `projectForExport` gives a result in which (a) decoding the encoded file and running `importEventFile` on it replays with no refusal, and the state after each record's last source equals the original state after that event in every field of section 8.1 but the `EventRef`s; a record without events is checked at the point the export tranche fixes for it (section 15); (b) every entry of `leftOut` has a `LeftOutReason` value, and no written line holds an altered form of a left-out event; (c) the result is `exportIncomplete` exactly when some event in `leftOut` has a replay row whose state after differs from its state before. The generator includes third-out plays with and without a crossing, a touch or an order. It includes substitutions, extra half-innings with a placed runner, comments, called games, and signaled walks at known and unknown counts. Fixed cases: each of section 13.9's plays on its prefix. P, Q, F, F2, F0, M1, M2, M1c, M2c, Mc, McF and T0 are written. O and T1 are in `leftOut` with a re-import reason, so the export is incomplete. Further fixed cases: claim C5's walk at an unknown count; section 13.8's prefix A, incomplete with its call left out; and, if the tranche's export leaves comments out, a game whose only left-out event is a comment, which is complete. | An exporter that dropped O's counted run would write a file that replays 0-0 where the game was 1-0, and (a) fails. One that wrote O with the run would write a line its importer refuses. One that left O out and reported the file complete fails (c). A check that only listed O and T1 by shape would miss a play nobody listed; the property tries every written line. A rule that made every left-out event mark the export incomplete would fail the comment case, and one that ignored left-out events would pass prefix A as complete. |
 | F3 | Export agrees with `cwevent`. | The differential check of section 11.4: every `play` record `cwevent` reports agrees with replay at the same point, every allowed difference is a named rule, and a failure gives the record's source `EventRef`s. | A check of the final score alone would miss a wrong out count in the middle of an inning. The comparison is per record. |
 | F5 | Format decodes syntax only, and every state-dependent import decision is made in Features, the same way for a pasted file and a typed raw line (ruling R8, section 8.11). | Unit tests on `importEventFile` with synthetic `DecodedEventFile` values: section 13.1's game imports to a ledger whose replay equals section 13.1's rows; a synthetic file of section 13.6's game with its two `radj` lines imports with them checked, and the ledger holds an entry for none of them; the same file with the `radj` naming another player is `ImportRefusal { line, refusal: PlacedRunnerMismatch { stated, derived } }` with that line's number; a `radj` line in a half with no placed runner gives `derived: none`; a `ladj` line is `BattingOutOfTurnNotSupported` with its line; a file whose `start` records repeat a batter is `IllegalLineup` at `setupLine`. Each refusal test asserts that no ledger is returned. For each third-out line of claim F4, `checkLine` on it as a typed line and `importEventFile` on a file holding it give the same events or the same `PlayOrderNotDerivable`. Format tests decode the same lines with no game state given. Two files import as a ledger holding the setup entry alone, a success (ruling TR6). One has `start` records with no `play` record after them. The other has the setup and one `NP` line for the leadoff batter with an empty pitches field, which adds nothing; the test asserts that `decideRecord` returned none for it. The matching `radj` case stays on section 13.6's game above, the matching half of claim V2's pair. | An import that checked `radj` in Format could not see the derived runner. An import that wrote the `radj` runner as an event would keep a runner the next replay also places. An import that returned the ledger up to the bad line would hand the scorer half a game with no error. An import that passed `checkLine`'s empty list to a record write would build a `record` entry with no events, which section 5.3 forbids. A `normalizePlay` used only by import would leave a typed third-out line with no `order`, and the step would refuse it as `PlayOrderMissing`. |
 | F4 | Import of a third-out play with a crossing reads the force from the order of outs it takes from the event field (section 11.2). A runner the line does not list has no stated outcome, and import never records a crossing the line does not state (ruling TR8). | Unit tests on decoded third-out lines from the three prefixes of section 13.9; their exact Retrosheet text waits on section 11.2's unverified order row. An M1-shaped line (batter out at first, then the runner from first out at second for the third out, run from third listed) imports with `forceRemovedAtOut` false, orders batter 1, run 2, runner 3, and replays to 1-0 as M1 does. An M2-shaped line with no `-H` imports with no `order` and the runner from third unlisted, as Mc, and replays to 0-0 (ruling TR7). An F-shaped line with no `-H` imports with the runner from third unlisted: he has no stated outcome and no `order`, no outcome of the play has an `order`, and the replay gives 0-0, the state F gives (ruling TR8). An F0-shaped line with the run listed (the runner from first out at second for the third out, nobody out before him) is `PlayOrderNotDerivable { line }`. From prefix Z, a T0-shaped line with no `-H` imports with `forceRemovedAtOut` false. It has no `order`, its one out is derived as `batterBeforeFirst`, and it replays to 0-0, and a T1-shaped line with the run listed is `PlayOrderNotDerivable { line }`. | An import that tested the force at the start of the play would refuse the M1-shaped line, though its order already explains the run. An import that never refused would read the F0-shaped line as F0 and drop the run the file lists. An import that gave every unlisted runner an `order` after the third out, as the previous draft did, would store a crossing the F-shaped line never states. |
-| V1 | No vocabulary value is written twice, and no string is a value of two vocabularies unless one refers to the other's entry (ruling TR5; acceptance check TR3(d)). | The ESLint vocabulary rule, with each vocabulary registered as it lands. A unit test under `test/domain` imports every vocabulary object of section 9 and asserts that no string is a value of two of them, except the `Bases` values that `PlateBases` and `RunnerOrigins` spread from `Bases`, which the test checks are the same entries. A second test asserts that the name lists registered in `eslint.config.js` are pairwise disjoint. | A module that wrote `"first"` as a literal passes a check of `Schema.Literals` arguments alone. The vendored rule also bans the values as string literals (`effect-v4` skill, "Closed vocabularies"). The lint alone misses two vocabularies of one module that share a string, as `PitchOutcomes` and `PendingResults` did with `inPlay`, since a module may spell its own names; the disjointness test catches it. |
+| V1 | No vocabulary value is written twice, and no string is a value of two vocabularies unless one refers to the other's entry (ruling TR5; acceptance check TR3(d)). | The ESLint vocabulary rule, with each vocabulary registered as it lands. A unit test under `test/domain` imports every vocabulary object of section 9 and asserts that no string is a value of two of them, except the `Base` values that `PlateBase` and `RunnerOrigin` spread from `Base`, which the test checks are the same entries. A second test asserts that the name lists registered in `eslint.config.js` are pairwise disjoint. | A module that wrote `"first"` as a literal passes a check of `Schema.Literals` arguments alone. The vendored rule also bans the values as string literals (`effect-v4` skill, "Closed vocabularies"). The lint alone misses two vocabularies of one module that share a string, as `PitchOutcome` and `PendingResult` did with `inPlay`, since a module may spell its own names; the disjointness test catches it. |
 | V2 | One Domain type, `PlayerId` from `src/domain/players.ts`, identifies every player, so the lineup, the radj runner and the comparisons between them agree (acceptance check TR3(e)). | Schema inspection test: every player field of `Lineup`, `Substitution`, `BatterPlay`, `RunnerOnBase`, `DecodedRecord` and the refusals of sections 8.6 and 8.8 has type `PlayerId`. The radj cases of claim F5 as the matching and mismatching pair: the file's `radj` player equal to the placed runner's `PlayerId` is accepted. Another player's is `PlacedRunnerMismatch { stated, derived }` with both `PlayerId`s. Section 13.11 as the pair for the asserted batter. Before `4@B` the stated and expected `PlayerId`s match, so the play is applied; after it they differ. | A design that compared names, or a decoder-only identifier type for `radj` beside a lineup type of its own, would let one player fail to match himself, or two players with one name match. |
 
 Property-based tests the implementation tranches will write: P1 to P20
@@ -3821,7 +3824,7 @@ plus a breaker that injects one named defect at a time.
 | Recovery from a fork under the baton | The fork refusal reports both children; section 16 asks what the scorer does next. |
 | Redo (undo of an undo) | A `retract` of an undo entry is already well defined by section 6.5; only the decide function and its UI are missing. |
 | Batting out of turn (OBR rule 6.03(b), `ladj`) | The reserved event kind `battingOrderAdjustment` and the named refusal. |
-| Suspended games resumed later; forfeits | `GameNotYetOfficial`, `CalledGameTied` and `CalledWithVisitorsLeadUnanswered` refuse the three cases of OBR rule 7.02(a) now; `GameEndReasons` can grow in a new format version. |
+| Suspended games resumed later; forfeits | `GameNotYetOfficial`, `CalledGameTied` and `CalledWithVisitorsLeadUnanswered` refuse the three cases of OBR rule 7.02(a) now; `GameEndReason` can grow in a new format version. |
 | Other leagues' rules (seven-inning games, courtesy runners) | `rulesProfile` in the setup. Program would map each profile to its own rules value, injected into the step. |
 | Appeal plays as events | The scorer records an appeal's effect in the play; an appeal event kind would be a new version. |
 | Quirks of real Retrosheet files | boxball-rs's idea of named quirks in the decoder; the decoder's errors already give line and column. The first such quirk is a pitches field short of its count with no `U`, refused now as `PitchesShortOfCount` (ruling R24). |
@@ -3957,7 +3960,7 @@ The questions as they were asked:
    no effect. Recommendation: (a), the stricter option: under the baton
    every ledger comes from this core, so such an entry means a bug.
 
-4. The reasons offered for calling a game (`CallReasons`: weather,
+4. The reasons offered for calling a game (`CallReason`: weather,
    darkness, curfew, other) are a product choice. Recommendation: keep
    these four and the free-text comment for anything else.
 
