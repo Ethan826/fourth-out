@@ -17,7 +17,9 @@ Read this first in a new session, then "Delegation" and the skill
   (v2.4.0), Effect 4.2.1 here, and V01, which made every vocabulary a
   `Schema.Enum`.
 - Next, in this order (the owner wants the first one soon):
-  1. "Skills v2.4.0 and TypeScript", below. No task is written yet;
+  1. The re-vendoring of skills v2.4.0, in "Skills v2.4.0 and
+     TypeScript", below. The toolchain half is done. No task is written
+     yet;
   2. T06, whose task starts from "Left by T05" and "Checks for the first
      code tranches".
 - No session is open. tarlatan's worktree still has V01's changes
@@ -303,19 +305,14 @@ The owner wants both upgraded soon (2026-12-16). What is known:
   in AGENTS.md. Read the whole diff first: it is instructions for agents.
 - V01's code passes v2.4.0's reference lint config under our present
   toolchain, with no finding.
-- That config was checked with eslint 10.16.0, @eslint/js 10.0.1,
-  typescript-eslint 8.74.0, eslint-plugin-functional 10.0.1 and TypeScript
-  6.0.3. We have 9.39.2, 9.39.2, 8.54.0, 9.0.4 and 5.9.3.
-- TypeScript 7.0.2 is the newest. typescript-eslint 8.76.0, also the
-  newest, supports only versions below 6.1 and stops under 7.0. So the
-  lint cannot run on 7 yet. The choices are 6.0.3 for everything, or 7.0.2
-  for compiling with 6.0.3 installed beside it for the lint. The first is
-  one version to keep; the second is what the skills repository checks.
-  The owner decides.
+- Done on 2026-12-16: TypeScript 6.0.3 and the eslint family at the
+  versions v2.4.0 was checked with (`docs/dependency-intake.md`). The owner
+  chose one TypeScript version for everything. Move to 7 once
+  typescript-eslint supports it.
 - The vendored `tsdoc-gate.ts` now imports `typescript/unstable/*`, which
   only 7.0 has. Our tests run a port of the old one,
-  `test/support/tsdoc-gate.ts`, on the compiler API, so it works on 6.0.3
-  and has to be ported again only if compiling moves to 7 alone.
+  `test/support/tsdoc-gate.ts`, on the compiler API, and passes on 6.0.3.
+  The vendored file itself cannot run here until we move to 7.
 - `lint-fixtures/` and its `expected.json` come from the same skills
   commit, and `test/lint/fixtures.test.ts` reads them. The fixtures changed
   with v2.4.0, and inline directives are now reported as notices, so the
@@ -323,9 +320,25 @@ The owner wants both upgraded soon (2026-12-16). What is known:
 - Also to update: `.claude/skills/VENDORED.json` with every hash, and
   `docs/dependency-intake.md`. Then drop the last sentence of "Closed
   vocabularies" in AGENTS.md.
-- Suggested split: a toolchain task first (TypeScript and eslint, on the old
-  skills), then the re-vendoring with its fixtures. Both change checks, so
-  both are code tasks with drawn roles.
+- The toolchain half landed as a direct dependency commit, with the owner's
+  OK, because the agents tarlatan launches have no network and cannot
+  install packages.
+- The re-vendoring is a code task. Agents cannot edit `.claude/` or
+  AGENTS.md, so the coordinator copies the skills in, rewrites the manifest
+  and corrects AGENTS.md. The agent teaches `test/lint/fixtures.test.ts`
+  about notices and errors' severity, as `lint.ts` does in the skills
+  repository, and makes `lint` and `engine` fail on warnings
+  (`--max-warnings 0`), since ESLint reports the notices as warnings.
+- The prose linter in `tools/prose/` comes from the same old commit, and it
+  changed too. Decide in the task whether it moves with the skills.
+- Roles (owner, 2026-12-16: "use Codex to implement and Claude to review.
+  Ensure we're using Sol not Astra."): Codex implements and corrects on
+  `gpt-6.2-sol`, which is tarlatan v0.3.12's default, and Claude reviews.
+  Check the model in the run's rollout file after the first launch. The
+  tarlatan session reports that the owner also paused live draws that day,
+  to save Claude usage. Until it says they have resumed, do not draw, and
+  write "owner role choice 2026-12-16 (draws paused)" where a receipt would
+  go.
 
 ## How unions and orders are defined
 
