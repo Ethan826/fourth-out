@@ -7,7 +7,7 @@ import {
 import { EntryKind } from "../../src/domain/ledger.ts"
 import { ReplayOutcome } from "../../src/domain/replay.ts"
 import {
-  EntryNotInLedger, NothingToUndo,
+  EntryNotInLedger, NothingToUndo, RecordAfterError,
   decideCorrect, decideRecord, decideRetract, decideUndo,
 } from "../../src/features/decide.ts"
 import {
@@ -17,7 +17,8 @@ import {
 import { currentState } from "../../src/features/replay.ts"
 import { GameNotYetOfficial } from "../../src/features/step.ts"
 import {
-  A, B, afterEntry, append, before, opened, replayOf, replacement, success,
+  A, B, afterEntry, append, before, end, opened, replayOf, replacement,
+  success,
 } from "../support/decisions.ts"
 import { recordEntry } from "../support/encoded.ts"
 import { decoded } from "../support/issues.ts"
@@ -153,3 +154,32 @@ it("reads a caller's ledger once and keeps the state at a first refusal",
     expect(append(once, ball)).toEqual(append([root], ball))
     expect(reads).toBe(1)
   })
+
+it("refuses an append but allows an insert just before the refused event",
+  () => {
+    const root = opened().entry
+    const bad = raw(recordEntry("2@A", "1@A", "1@A", calledForWeather))
+    // The newer sibling comes first in the walk and has a different ID
+    // from the anchor shared by both siblings.
+    const preceding = raw(recordEntry("3@A", "2@A", "1@A", ball))
+    const ledger = [root, bad, preceding]
+    const refused = eventRef("2@A#0")
+    const harmless = replacement(comment("scorer's note"))
+
+    expect(decideRecord(ledger, B, { ...harmless, place: end }))
+      .toEqual(Result.fail(new RecordAfterError({ refused })))
+
+    const insert = success(decideRecord(ledger, B, {
+      ...harmless, place: before("2@A"),
+    }))
+    expect(insert.entry.act).toMatchObject({ anchor: preceding.id })
+    expect(insert.replay).toEqual(replayOf([...ledger, insert.entry]))
+    expect(insert.replay).toMatchObject({
+      rows: [
+        { _tag: ReplayOutcome.enums.Applied, event: eventRef("3@A#0") },
+        { _tag: ReplayOutcome.enums.Applied, event: eventRef("4@B#0") },
+        { _tag: ReplayOutcome.enums.Refused, event: refused },
+      ],
+    })
+  },
+)

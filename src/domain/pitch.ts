@@ -36,7 +36,7 @@ export const PitchOutcome = Schema.Enum({
 })
 
 /**
- * What one pitch does to a known count (design sections 8.3 and 9). A
+ * What one pitch does to the count and pending result (sections 8.3 and 9). A
  * foul adds a strike only below two strikes (OBR, Definitions of Terms,
  * "Strike"); a foul bunt adds one always, a third strike included (OBR
  * rule 5.09(a)(4)).
@@ -45,9 +45,9 @@ export const CountEffect = Schema.Enum({
   AddBall: "addBall",
   AddStrike: "addStrike",
   AddStrikeBeforeTwo: "addStrikeBeforeTwo",
-  AddStrikeAlways: "addStrikeAlways",
   NoEffect: "noEffect",
-  EndsPlateAppearance: "endsPlateAppearance",
+  PutsBallInPlay: "putsBallInPlay",
+  HitsBatter: "hitsBatter",
   MakesCountUnknown: "makesCountUnknown",
 })
 
@@ -120,7 +120,7 @@ export const observedCountFields = {
   strikes: Strikes,
 }
 
-/** One count effect. */
+/** One pitch's effect on count and pending result (design section 8.3). */
 export type CountEffect = typeof CountEffect.Type
 
 /** One pending result. */
@@ -147,10 +147,10 @@ export const countEffectOf: Readonly<Record<PitchOutcome, CountEffect>> = {
   [PitchOutcome.enums.FoulTipOnBunt]: CountEffect.enums.AddStrike,
   [PitchOutcome.enums.Foul]: CountEffect.enums.AddStrikeBeforeTwo,
   [PitchOutcome.enums.FoulOnPitchout]: CountEffect.enums.AddStrikeBeforeTwo,
-  [PitchOutcome.enums.FoulBunt]: CountEffect.enums.AddStrikeAlways,
-  [PitchOutcome.enums.InPlay]: CountEffect.enums.EndsPlateAppearance,
-  [PitchOutcome.enums.InPlayOnPitchout]: CountEffect.enums.EndsPlateAppearance,
-  [PitchOutcome.enums.HitBatter]: CountEffect.enums.EndsPlateAppearance,
+  [PitchOutcome.enums.FoulBunt]: CountEffect.enums.AddStrike,
+  [PitchOutcome.enums.InPlay]: CountEffect.enums.PutsBallInPlay,
+  [PitchOutcome.enums.InPlayOnPitchout]: CountEffect.enums.PutsBallInPlay,
+  [PitchOutcome.enums.HitBatter]: CountEffect.enums.HitsBatter,
   [PitchOutcome.enums.NoPitch]: CountEffect.enums.NoEffect,
   [PitchOutcome.enums.Unknown]: CountEffect.enums.MakesCountUnknown,
 }

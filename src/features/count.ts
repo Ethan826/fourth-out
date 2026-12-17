@@ -1,17 +1,15 @@
 /**
  * The count of an open plate appearance and the pending result of its
- * last known pitch (design section 8.3). Each pitch outcome's effect is
- * read from `countEffectOf`, the one home of section 8.3's table.
+ * last known pitch (design section 8.3).
  */
-import { Match, Option } from "effect"
+import { Option } from "effect"
 import {
   CountEffect,
   PendingResult,
-  PitchOutcome,
-  countEffectOf,
   type Count,
   type KnownCount,
 } from "../domain/pitch.ts"
+import type { PlateAppearanceState } from "../domain/state.ts"
 
 /** The balls of a walk (OBR, Definitions of Terms, "Base on Balls"). */
 export const ballsForWalk = 4
@@ -25,28 +23,19 @@ const strikesBeforeFoulsStop = 2
 /** The count a plate appearance starts at: known, 0-0 (section 8.3). */
 export const startingCount: Count = Option.some({ balls: 0, strikes: 0 })
 
-/**
- * The count after one pitch (design section 8.3; claim C1). A known
- * count changes by the outcome's effect; an unknown pitch makes it
- * unknown, and an unknown count stays unknown until an observed count.
- */
-export const countAfter = (count: Count, outcome: PitchOutcome): Count =>
-  Option.flatMap(count, applyEffect(countEffectOf[outcome]))
+/** The count and pending result of a plate appearance (design section 8.3). */
+export type CountState = Pick<PlateAppearanceState, "count" | "pending">
 
 /**
- * The pending result after one pitch, given the count before it (design
- * section 8.3): a hit batter is `pitchHitBatter` and a ball in play
- * `ballInPlay`, at any count; otherwise the count after the pitch decides.
+ * The count and pending result after one pitch (design section 8.3).
+ * An unknown count stays unknown. A ball in play or a hit batter sets
+ * its own pending result at any count. Otherwise a fourth ball takes
+ * precedence over a third strike, even if the count is already 4-3.
  */
-export const pendingAfter = (
+export const countStateAfter = (
   count: Count,
-  outcome: PitchOutcome,
-): PendingResult =>
-  outcome === PitchOutcome.enums.HitBatter
-    ? PendingResult.enums.PitchHitBatter
-    : countEffectOf[outcome] === CountEffect.enums.EndsPlateAppearance
-      ? PendingResult.enums.BallInPlay
-      : pendingOfCount(countAfter(count, outcome))
+  effect: CountEffect,
+): CountState => transitions[effect](count)
 
 /** A known count with one more ball. */
 const addBall = (count: KnownCount): KnownCount => ({
@@ -67,24 +56,9 @@ const addStrike = (count: KnownCount): KnownCount => ({
 const addFoul = (count: KnownCount): KnownCount =>
   count.strikes < strikesBeforeFoulsStop ? addStrike(count) : count
 
-/** What an effect does to a known count; none makes it unknown. */
-const applyEffect =
-  (effect: CountEffect) =>
-  (count: KnownCount): Count =>
-    Match.value(effect).pipe(
-      Match.when(CountEffect.enums.AddBall, () => Option.some(addBall(count))),
-      Match.when(CountEffect.enums.AddStrike, () =>
-        Option.some(addStrike(count)),
-      ),
-      Match.when(CountEffect.enums.AddStrikeAlways, () =>
-        Option.some(addStrike(count)),
-      ),
-      Match.when(CountEffect.enums.AddStrikeBeforeTwo, () =>
-        Option.some(addFoul(count)),
-      ),
-      Match.when(CountEffect.enums.MakesCountUnknown, () => Option.none()),
-      Match.orElse(() => Option.some(count)),
-    )
+/** The state for a pitch whose pending result follows from its count. */
+const stateOfCount = (count: Count): CountState =>
+  ({ count, pending: pendingOfCount(count) })
 
 /** Whether a known count holds a fourth ball. */
 const hasFourBalls = (count: KnownCount): boolean =>
@@ -105,3 +79,21 @@ const pendingOfCount = (after: Count): PendingResult =>
     : Option.exists(after, hasThreeStrikes)
       ? PendingResult.enums.ThirdStrike
       : PendingResult.enums.Open
+
+/** The pitch transitions for both fields (design section 8.3). */
+const transitions: Readonly<
+  Record<CountEffect, (count: Count) => CountState>
+> = {
+  [CountEffect.enums.AddBall]: (count) =>
+    stateOfCount(Option.map(count, addBall)),
+  [CountEffect.enums.AddStrike]: (count) =>
+    stateOfCount(Option.map(count, addStrike)),
+  [CountEffect.enums.AddStrikeBeforeTwo]: (count) =>
+    stateOfCount(Option.map(count, addFoul)),
+  [CountEffect.enums.NoEffect]: stateOfCount,
+  [CountEffect.enums.PutsBallInPlay]: (count) =>
+    ({ count, pending: PendingResult.enums.BallInPlay }),
+  [CountEffect.enums.HitsBatter]: (count) =>
+    ({ count, pending: PendingResult.enums.PitchHitBatter }),
+  [CountEffect.enums.MakesCountUnknown]: () => stateOfCount(Option.none()),
+}

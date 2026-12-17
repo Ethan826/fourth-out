@@ -9,6 +9,7 @@ import type { EventRef } from "../domain/effective.ts"
 import {
   PendingResult,
   PitchOutcome,
+  countEffectOf,
   type KnownCount,
 } from "../domain/pitch.ts"
 import {
@@ -19,8 +20,7 @@ import type { PlateAppearanceState } from "../domain/state.ts"
 import type { BatterPlay } from "../domain/events.ts"
 import {
   ballsForWalk,
-  countAfter,
-  pendingAfter,
+  countStateAfter,
   strikesForStrikeout,
 } from "./count.ts"
 import {
@@ -86,8 +86,7 @@ export const afterPitch = (
   const pitched = outcome !== PitchOutcome.enums.NoPitch
   return {
     ...noted(plate, ref),
-    count: countAfter(plate.count, outcome),
-    pending: pendingAfter(plate.count, outcome),
+    ...countStateAfter(plate.count, countEffectOf[outcome]),
     pitchRecorded: plate.pitchRecorded || pitched,
     afterPitch: pitched,
     ...(pitched ? atPitch : momentOf(plate)),

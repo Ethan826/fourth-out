@@ -22,7 +22,7 @@ import {
 } from "../domain/pitch.ts"
 import { BatterResult } from "../domain/plays.ts"
 import type { GameState } from "../domain/state.ts"
-import { countAfter, pendingAfter } from "./count.ts"
+import { countStateAfter } from "./count.ts"
 import { BatterMayNotRun } from "./inconsistencies.ts"
 import { becameRunner, destinationOf, statesForceRemoved } from "./places.ts"
 
@@ -40,16 +40,6 @@ const neverRun: ReadonlyArray<PitchOutcome> = [
   PitchOutcome.enums.FoulTip,
   PitchOutcome.enums.FoulTipOnBunt,
   PitchOutcome.enums.AutomaticStrike,
-]
-
-/**
- * The effects of a pitch that always adds a strike. A foul adds one only
- * below two strikes, so it is never a third strike (OBR, Definitions of
- * Terms, "Strike"; coordinator ruling R8, F2).
- */
-const addsAStrike: ReadonlyArray<CountEffect> = [
-  CountEffect.enums.AddStrike,
-  CountEffect.enums.AddStrikeAlways,
 ]
 
 /**
@@ -96,14 +86,18 @@ export const batterMayNotRun = (
 }
 
 /**
- * Whether a strikeout after this pitch, from this count, is on it: the
- * pitch makes a known third strike, or adds a strike and leaves the count
- * unknown.
+ * A strikeout is on this pitch if it makes a known third strike or has
+ * the `AddStrike` effect and leaves the count unknown. A foul with the
+ * `AddStrikeBeforeTwo` effect adds a strike only below two strikes, so
+ * it can never be strike three (OBR, Definitions of Terms, "Strike",
+ * and coordinator ruling R8, F2).
  */
-const mayBeThirdStrike = (count: Count, outcome: PitchOutcome): boolean =>
-  pendingAfter(count, outcome) === PendingResult.enums.ThirdStrike ||
-  (Option.isNone(countAfter(count, outcome)) &&
-    Arr.contains(addsAStrike, countEffectOf[outcome]))
+const mayBeThirdStrike = (count: Count, outcome: PitchOutcome): boolean => {
+  const effect = countEffectOf[outcome]
+  const after = countStateAfter(count, effect)
+  return after.pending === PendingResult.enums.ThirdStrike ||
+    (Option.isNone(after.count) && effect === CountEffect.enums.AddStrike)
+}
 
 /** First base unoccupied, or occupied with two out. */
 const mayRunIn = (state: GameState): boolean =>

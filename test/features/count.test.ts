@@ -7,11 +7,11 @@ import { Arbitrary, Option, Record as Rec, Schema } from "effect"
 import {
   PendingResult,
   PitchOutcome,
+  countEffectOf,
   type Count,
 } from "../../src/domain/pitch.ts"
 import {
-  countAfter,
-  pendingAfter,
+  countStateAfter,
   startingCount,
 } from "../../src/features/count.ts"
 
@@ -117,8 +117,8 @@ describe("the count of section 8.3, every outcome", () => {
       const pitch = Schema.decodeUnknownOption(PitchOutcome)(outcome)
       expect(Option.isSome(pitch)).toBe(true)
       Option.map(pitch, (each) => {
-        const after = countAfter(before, each)
-        const pendingNow = pendingAfter(before, each)
+        const { count: after, pending: pendingNow } =
+          countStateAfter(before, countEffectOf[each])
         expect([outcome, after]).toEqual([outcome, count])
         expect([outcome, pendingNow]).toEqual([outcome, pending])
       })
@@ -188,17 +188,20 @@ const pitchLists = Arbitrary.array(
   { maxLength: 6 },
 )
 
+const countOfPitch = (before: Count, outcome: PitchOutcome): Count =>
+  countStateAfter(before, countEffectOf[outcome]).count
+
 describe("property P11: the count comes from the pitches", () => {
   it("F F F is 0-2; a count with a strike for every foul gives 0-3", () => {
-    const fff = [P.Foul, P.Foul, P.Foul].reduce(countAfter, startingCount)
+    const fff = [P.Foul, P.Foul, P.Foul].reduce(countOfPitch, startingCount)
     expect(written(fff)).toBe("0-2")
   })
 
   it.prop(
-    "countAfter over a generated list equals a direct count",
+    "countStateAfter over a generated list equals a direct count",
     [pitchLists],
     ([pitches]) => {
-      const counted = pitches.reduce(countAfter, startingCount)
+      const counted = pitches.reduce(countOfPitch, startingCount)
       expect(written(counted)).toBe(directCount(pitches))
     },
     { arbitrary: { runs: 300 } },

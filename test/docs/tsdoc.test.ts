@@ -39,6 +39,7 @@ declare const process: { cwd: () => string }
  * five exports for deferring those rules.
  * T06c adds 33 exports for replay, state queries and decisions and
  * removes none.
+ * T06d replaces two exports with CountState and countStateAfter.
  */
 const exportsAddedByT02 = 472
 

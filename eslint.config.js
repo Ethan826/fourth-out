@@ -49,7 +49,14 @@ export default buildConfig({
     { constant: "DesignatedHitterStatus", module: "src/domain/designated-hitter.ts", names: ["notUsed", "active", "ended"] },
     { constant: "SubstitutionRoleTag", module: "src/domain/positions.ts", names: ["fielder", "designatedHitter", "pinchHitter", "pinchRunner"] },
     { constant: "PitchOutcome", module: "src/domain/pitch.ts", names: ["ball", "calledStrike", "swingingStrike", "foul", "foulTip", "foulBunt", "missedBunt", "foulTipOnBunt", "inPlay", "hitBatter", "intentionalBall", "pitchout", "swingingOnPitchout", "foulOnPitchout", "inPlayOnPitchout", "automaticStrike", "automaticBall", "strikeOfUnknownType", "unknown", "noPitch"] },
-    { constant: "CountEffect", module: "src/domain/pitch.ts", names: ["addBall", "addStrike", "addStrikeBeforeTwo", "addStrikeAlways", "noEffect", "endsPlateAppearance", "makesCountUnknown"] },
+    {
+      constant: "CountEffect",
+      module: "src/domain/pitch.ts",
+      names: [
+        "addBall", "addStrike", "addStrikeBeforeTwo", "noEffect",
+        "putsBallInPlay", "hitsBatter", "makesCountUnknown",
+      ],
+    },
     { constant: "PendingResult", module: "src/domain/pitch.ts", names: ["open", "fourthBall", "thirdStrike", "ballInPlay", "pitchHitBatter"] },
     { constant: "RunnerPlayKind", module: "src/domain/plays.ts", names: ["balk", "caughtStealing", "defensiveIndifference", "otherAdvance", "passedBall", "wildPitch", "pickoff", "pickoffCaughtStealing", "stolenBase"] },
     { constant: "RunnerPlayTiming", module: "src/domain/plays.ts", names: ["onPitch", "betweenPitches"] },
