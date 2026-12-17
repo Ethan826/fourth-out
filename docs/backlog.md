@@ -19,13 +19,35 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-17: T06a, substitutions and the lineups during a game.
 - Done on 2026-12-17: T06b, extra innings, the placed runner and the end of a
   game. The step now scores whole games.
-- Next: T06c, replay, the state at a point and the decide functions (the build
-  plan). No task is written yet. Start it from "Left by T06b" and "A
-  substitution heard about late".
-- No session is open. tarlatan's worktree still has T06b's changes
-  uncommitted, all of them in the commit "extra innings, the placed runner and
-  the end of a game". Before the next task review, confirm that and reset it to
-  `main`.
+- Now: T06c, replay, the state at a point and the decide functions. The owner
+  approved the task, `docs/plans/2026-12-17-T06c-replay-decide-task.md`, with its
+  four changes to the design, on 2026-12-17, and its tarlatan session was opened
+  that day. `tl next` says where it stands. If no attempt is recorded, the first
+  step is `implement --waive`.
+- What a coordinator does in each round, as in T06a and T06b:
+  1. Launch each `tl` step in the background with its output in
+     `~/Desktop/fourth-out-checks/runs/<task>/`. Confirm that it printed
+     `Launching`, and that the first Codex rollout says `gpt-6.2-sol`. `implement`
+     takes `--waive`; `review` and `correct` take `--waive --attest`; `task review`
+     takes neither.
+  2. Read the handoff and all of the source. Run `check-fourth-out.sh`, then
+     `bun run engine`, and time the tests.
+  3. Break rules one at a time in a copy of the tree. `mutants-1.py` in
+     `runs/T06a` and `runs/T06b` are the models. Play long random games against
+     the oracle: `runs/T06b/long-random.test.ts`.
+  4. Record the results with `ruling add`, then review. Check each finding before
+     it is passed on.
+  5. `correct --findings` needs `# Findings` first, then `## Owner's notes`, then
+     the draft's findings unchanged.
+  6. A review with only minor findings, after a whole-tree review, gets no further
+     round. Overrule each with a note, and record it here.
+- For T06c also measure the two times its task sets.
+- Landing: close the session, apply the worktree's patch, compare every file, run
+  `verify` and `engine`, and commit. Check with `tl account`. Then correct the
+  design, add the session record, and commit those. Ask the owner before closing,
+  committing and pushing, in one question.
+- List every change to the approved design when asking for a task's approval. In
+  T06a one was left out.
 - Ask for the push with the commits each time a task lands (2026-12-16).
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
