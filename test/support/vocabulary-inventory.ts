@@ -10,6 +10,8 @@ import {
   RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
+import { GameEndReason, GameStatusTag } from "../../src/domain/game-status.ts"
+import { ReachedOnTag } from "../../src/domain/state.ts"
 import { DesignatedHitterStatus } from "../../src/domain/designated-hitter.ts"
 import {
   CallReason,
@@ -80,6 +82,9 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   RetractionCause: own(RetractionCause, ledger),
   ReferenceRole: own(ReferenceRole, ledger),
   GameEventKind: own(GameEventKind, events),
+  GameEndReason: own(GameEndReason, "src/domain/game-status.ts"),
+  GameStatusTag: own(GameStatusTag, "src/domain/game-status.ts"),
+  ReachedOnTag: own(ReachedOnTag, "src/domain/state.ts"),
   Team: own(Team, game),
   Half: own(Half, game),
   RulesProfile: own(RulesProfile, game),

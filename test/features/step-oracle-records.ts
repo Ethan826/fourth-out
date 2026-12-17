@@ -4,7 +4,9 @@ import type { EventRef } from "../../src/domain/effective.ts"
 import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
 import type { Count } from "../../src/domain/pitch.ts"
 import type { PlayerId } from "../../src/domain/players.ts"
-import type { AppearanceEntry, RunnerOnBase } from "../../src/domain/state.ts"
+import {
+  ReachedOnTag, type AppearanceEntry, type RunnerOnBase,
+} from "../../src/domain/state.ts"
 import type { Plain } from "./step-oracle-state.ts"
 
 const K = GameEventKind.enums
@@ -92,5 +94,24 @@ export const batterRecord = (
 ): RunnerOnBase | undefined =>
   batter === undefined || pitcher === undefined || catcher === undefined
     ? undefined
-    : { player: batter, pitcher, catcher, reachedOn,
+    : { player: batter, pitcher: Option.some(pitcher),
+      catcher: Option.some(catcher),
+      reachedOn: { _tag: ReachedOnTag.enums.ReachedOnPlay, event: reachedOn },
       responsiblePitcher: Option.none() }
+
+/** A runner placed before the first action of an extra half (OBR 7.01(b)). */
+export const placedRecord = (player: PlayerId | undefined): OnBases =>
+  player === undefined ? [] : [undefined, {
+    player,
+    reachedOn: { _tag: ReachedOnTag.enums.PlacedOnBase },
+    pitcher: Option.none(), catcher: Option.none(),
+    responsiblePitcher: Option.none(),
+  }]
+
+/** The first action gives the placed runner the fielding battery (8.1). */
+export const batteryRecords = (
+  bases: OnBases, pitcher: PlayerId | undefined, catcher: PlayerId | undefined,
+): OnBases => bases.map((runner) => runner && Predicate.isTagged(
+  runner.reachedOn, ReachedOnTag.enums.PlacedOnBase,
+) ? { ...runner, pitcher: Option.fromNullishOr(pitcher),
+  catcher: Option.fromNullishOr(catcher) } : runner)

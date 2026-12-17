@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from "@effect/vitest"
 import { Result, SchemaIssue, type Schema } from "effect"
-import { decodeGameEvent } from "../../src/domain/events.ts"
+import { GameEventKind, decodeGameEvent } from "../../src/domain/events.ts"
 import { decodeGameSetup } from "../../src/domain/game.ts"
 import {
   caughtStealingPart,
@@ -39,6 +39,7 @@ const messages: Readonly<Record<string, string>> = {
     tagged('"observedCount"'),
     tagged('"responsibilityOverride"'),
     tagged('"gameCalled"'),
+    tagged(`"${GameEventKind.enums.PlacedRunner}"`),
     tagged('"comment"'),
     tagged('"battingOrderAdjustment"'),
   ].join(" | "),

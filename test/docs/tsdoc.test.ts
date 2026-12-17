@@ -35,8 +35,10 @@ declare const process: { cwd: () => string }
  * and two ranks, and added nine type aliases, two orders and memberOrder.
  * T06a added 34 exports for lineup state, refusals and the step modules,
  * and removed one export, the unchecked battery lookup.
+ * T06b adds 20 exports for endings, calls and placed runners, and removes
+ * five exports for deferring those rules.
  */
-const exportsAddedByT02 = 424
+const exportsAddedByT02 = 439
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

@@ -2,6 +2,8 @@
 // tables show, kept as plain numbers and strings, and the moves every
 // event kind shares: the batter at the plate, a fresh plate appearance,
 // and the end of a half after three outs.
+import { GameEndReason, GameStatusTag, type GameStatus } from
+  "../../src/domain/game-status.ts"
 
 /** How the last known pitch ended the plate appearance; "" if it did not. */
 export type Ended = "" | "ballFour" | "strikeThree" | "batted" | "plunked"
@@ -36,6 +38,9 @@ export interface PlainPlay {
  * ruling R6, F1). `play` is what the last event read, if it was a play.
  */
 export interface Plain {
+  readonly status: GameStatus
+  readonly inningStart: Plain["score"]
+  readonly actionTaken: boolean
   readonly play?: PlainPlay | undefined
   readonly inning: number
   readonly top: boolean
@@ -65,6 +70,9 @@ export const emptyBases: Occupants = [undefined, undefined, undefined]
 
 /** The game's first state. */
 export const opening: Plain = {
+  status: { _tag: GameStatusTag.enums.InProgress },
+  inningStart: [0, 0],
+  actionTaken: false,
   inning: 1,
   top: true,
   outs: 0,
@@ -103,14 +111,41 @@ export const freshPlate = (state: Plain): Plain => ({
   atPitch: emptyBases,
 })
 
-/** The state with the half over when it has three outs. */
-export const overIfThree = (state: Plain): Plain =>
-  state.outs < 3
-    ? state
-    : freshPlate({
-        ...state,
-        outs: 0,
-        bases: emptyBases,
-        top: !state.top,
-        inning: state.top ? state.inning : state.inning + 1,
-      })
+/** The player in the batting slot immediately before the leadoff (7.01(b)). */
+export const previousBatter = (state: Plain, orders: Orders, back: number) =>
+  orders[side(state)][(state.due[side(state)] + 9 - back) % 9]
+
+/** The next half or the game ending after a play (OBR rule 7.01). */
+export const overIfThree = (state: Plain, orders: Orders): Plain => {
+  const [away, home] = state.score
+  if (state.inning >= 9 && !state.top && home > away) {
+    return { ...state, status: {
+      _tag: GameStatusTag.enums.GameEnded, reason: GameEndReason.enums.WalkOff,
+    } }
+  }
+  if (state.outs < 3) return state
+  if (state.inning >= 9 && (home > away || (!state.top && away > home))) {
+    return { ...state, status: {
+      _tag: GameStatusTag.enums.GameEnded,
+      reason: GameEndReason.enums.Regulation,
+    } }
+  }
+  const next = freshPlate({
+    ...state, outs: 0, top: !state.top, bases: emptyBases, actionTaken: false,
+    inning: state.top ? state.inning : state.inning + 1,
+    inningStart: state.top ? state.inningStart : state.score,
+  })
+  return next.inning < 10 ? next : {
+    ...next, bases: [undefined, previousBatter(next, orders, 1), undefined],
+  }
+}
+
+/** The fields the step's view shows, from the oracle's state. */
+export const oracleView = (state: Plain, orders: Orders) => ({
+  inn: `${state.top ? "T" : "B"}${String(state.inning)}`,
+  out: state.outs,
+  bases: state.bases.map((each) => each ?? "-").join(" "),
+  score: `${String(state.score[0])}-${String(state.score[1])}`,
+  due: batterUp(state, orders),
+  count: state.known ? `${String(state.balls)}-${String(state.strikes)}` : "?",
+})

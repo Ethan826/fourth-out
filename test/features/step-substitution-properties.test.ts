@@ -13,10 +13,10 @@ import { chooser, shuffled } from "../support/choices.ts"
 import { batting, checkBattingOrder } from "../support/game-checks.ts"
 import { playScript, type Stepped } from "../support/games.ts"
 import { ball, observed, play } from "../support/plays.ts"
-import { codesOf, thirdOutView } from "../support/resolved.ts"
+import { checkScoring } from "../support/step-scoring-check.ts"
 import { fielder, lineupSetup, substitute } from "../support/substitutions.ts"
 import { isAction } from "./step-oracle-records.ts"
-import { actualState, expectedState } from "./step-oracle-snapshot.ts"
+import { actualState } from "./step-oracle-snapshot.ts"
 
 const V = Team.enums.VisitingTeam
 const H = Team.enums.HomeTeam
@@ -31,28 +31,6 @@ const seeds = Arbitrary.schema(
 )
 const numbers = Arbitrary.array(seeds, { minLength: 16, maxLength: 28 })
 const runs = { arbitrary: { runs: 16 } }
-
-/** The full state and resolution agree, including runner references (8.1). */
-const checkScoring = (rows: ReadonlyArray<Stepped>) => {
-  for (const { event, result, scoredAfter, givenAfter, givenBefore } of rows) {
-    expect(givenAfter).toBe(givenBefore)
-    if (Result.isFailure(result)) {
-      expect(result.failure.event).toEqual(event.ref)
-      expect(scoredAfter).toBeUndefined()
-      continue
-    }
-    if (scoredAfter === undefined) expect.unreachable("oracle refused")
-    const { after, resolution } = result.success
-    expect(actualState(after)).toEqual(expectedState(scoredAfter))
-    const resolved = Option.isSome(resolution)
-      ? {
-          codes: codesOf(result.success),
-          thirdOut: thirdOutView(result.success),
-        }
-      : undefined
-    expect(resolved).toEqual(scoredAfter.plain.play)
-  }
-}
 
 /** All accepted actions preserve the lineup invariants of section 7.8. */
 const checkLineups = (rows: ReadonlyArray<Stepped>) => {

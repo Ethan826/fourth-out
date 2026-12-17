@@ -8,6 +8,7 @@ import { Base } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
 import { Half } from "../../src/domain/game.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
+import { ReachedOnTag } from "../../src/domain/state.ts"
 import { NoPitchForRunnerPlay, step } from "../../src/features/step.ts"
 import { expectRefusal } from "../support/refusal-cases.ts"
 import {
@@ -130,9 +131,10 @@ describe("what travels with a runner", () => {
     const moved = lastApplied({}, walk("d1"), relief, ball, wild).after
     const expected = {
       player: playerId("d1"),
-      reachedOn: eventRef("2@A#0"),
-      pitcher: playerId("bp"),
-      catcher: playerId("b7"),
+      reachedOn: { _tag: ReachedOnTag.enums.ReachedOnPlay,
+        event: eventRef("2@A#0") },
+      pitcher: Option.some(playerId("bp")),
+      catcher: Option.some(playerId("b7")),
     }
     const chargedTo = Option.some(playerId("relief1"))
     expect(walked.bases[Base.enums.First]).toEqual(
@@ -162,9 +164,10 @@ describe("what travels with a runner", () => {
     expect(moved.bases[Base.enums.Third]).toEqual(
       Option.some({
         player: playerId("bumba001"),
-        reachedOn: eventRef(reach),
-        pitcher: playerId("morrj001"),
-        catcher: playerId("d9"),
+        reachedOn: { _tag: ReachedOnTag.enums.ReachedOnPlay,
+          event: eventRef(reach) },
+        pitcher: Option.some(playerId("morrj001")),
+        catcher: Option.some(playerId("d9")),
         responsiblePitcher: Option.some(playerId("relief1")),
       }),
     )

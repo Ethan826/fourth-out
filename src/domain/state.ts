@@ -3,28 +3,43 @@
  * 8.1), and what the step returns when it applies an event (design
  * section 8.2).
  */
-import type { Array as Arr, Option } from "effect"
+import { Schema, type Array as Arr, type Option } from "effect"
 import type { Base } from "./bases.ts"
 import type { DesignatedHitterStatus } from "./designated-hitter.ts"
 import type { EventRef } from "./effective.ts"
+import type { GameStatus } from "./game-status.ts"
 import type { BattingSlot, Half, Team } from "./game.ts"
 import type { Count, PendingResult } from "./pitch.ts"
 import type { PlayerId } from "./players.ts"
 import type { FieldingPosition } from "./positions.ts"
 import type { Resolution } from "./resolution.ts"
 
+/** How a runner came to be on base (section 8.1, OBR rule 7.01(b)(2)). */
+export const ReachedOnTag = Schema.Enum({
+  ReachedOnPlay: "reachedOnPlay",
+  PlacedOnBase: "placedOnBase",
+})
+
+/** A runner's reach event, or placement without an event (section 8.1). */
+export type ReachedOn =
+  | {
+      readonly _tag: typeof ReachedOnTag.enums.ReachedOnPlay
+      readonly event: EventRef
+    }
+  | { readonly _tag: typeof ReachedOnTag.enums.PlacedOnBase }
+
 /**
  * A runner on a base (design section 8.1): the player; the event on
- * which he reached; the pitcher and the catcher in the game at that
- * moment (Chadwick item 3, as an idea; ruling 7); and the pitcher a
+ * which he reached, if any; the pitcher and catcher at that play or
+ * at the extra half's first field action if placed; and the pitcher a
  * `responsibilityOverride` charged with him, if any (design section 7.9).
  * All of it travels with him from base to base.
  */
 export interface RunnerOnBase {
   readonly player: PlayerId
-  readonly reachedOn: EventRef
-  readonly pitcher: PlayerId
-  readonly catcher: PlayerId
+  readonly reachedOn: ReachedOn
+  readonly pitcher: Option.Option<PlayerId>
+  readonly catcher: Option.Option<PlayerId>
   readonly responsiblePitcher: Option.Option<PlayerId>
 }
 
@@ -99,9 +114,11 @@ export interface PlateAppearanceState {
  * `inningStartScore`, the score when the current inning's top half
  * began, count runs; `due` is each team's batting slot due next, 1 to 9.
  * The side at bat is the visitors in the top half and the home team in
- * the bottom.
+ * the bottom. After the game ends, the last half and its outs (up to
+ * three) and runners remain.
  */
 export interface GameState {
+  readonly status: GameStatus
   readonly inning: number
   readonly half: Half
   readonly outs: number

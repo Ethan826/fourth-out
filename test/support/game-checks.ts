@@ -1,7 +1,3 @@
-// The checks the step's properties make on a generated game's rows
-// (claim R4, property P9, and the task's Runners, Conservation, Batting
-// order and Oracle rows; coordinator ruling R1, items 7 and 10; T05's
-// coordinator ruling R1, items 6, 8 and 9).
 import { expect } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
 import {
@@ -11,16 +7,18 @@ import {
 } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import { Half, Team } from "../../src/domain/game.ts"
+import { GameStatusTag } from "../../src/domain/game-status.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import type { Resolution } from "../../src/domain/resolution.ts"
-import type { GameState } from "../../src/domain/state.ts"
+import { ReachedOnTag, type GameState } from "../../src/domain/state.ts"
 import { oracleView } from "../features/step-oracle.ts"
-import { orders, type Stepped } from "./games.ts"
+import type { Stepped } from "./games.ts"
 import { codesOf, thirdOutView } from "./resolved.ts"
 import { view } from "./step.ts"
 
 /** The destination kind of an out. */
 const Outs = DestinationKind.enums.Out
+const endedGame = Predicate.isTagged(GameStatusTag.enums.GameEnded)
 
 /** The origins of a play's runners, the batter first. */
 const origins: ReadonlyArray<RunnerOrigin> = [
@@ -159,6 +157,8 @@ export const checkOracle = (rows: ReadonlyArray<Stepped>) => {
     ])
     if (Result.isSuccess(row.result) && row.plainAfter !== undefined) {
       const applied = row.result.success
+      expect(applied.after.status).toEqual(row.plainAfter.status)
+      const orders = row.ordersBefore
       expect(view(applied.after)).toEqual(oracleView(row.plainAfter, orders))
       const play = Option.isSome(applied.resolution)
         ? { codes: codesOf(applied), thirdOut: thirdOutView(applied) }
@@ -174,19 +174,22 @@ interface Tally {
   completed: number
   runs: number
   crossed: number
+  placed: number
 }
 
 /** An empty tally. */
-const noTally = (): Tally => ({ completed: 0, runs: 0, crossed: 0 })
+const noTally = (placed = 0): Tally =>
+  ({ completed: 0, runs: 0, crossed: 0, placed })
+
+/** The one opening runner carried into a half (OBR 7.01(b)(2)). */
+const placedAtOpening = (state: GameState): number =>
+  Option.exists(state.bases[Base.enums.Second], ({ reachedOn }) =>
+    Predicate.isTagged(reachedOn, ReachedOnTag.enums.PlacedOnBase)) ? 1 : 0
 
 /**
  * Asserts the balance of every finished half (claim R8, property P10):
- * the batters who completed a plate appearance equal runs that count,
- * the three outs, the runners the last play left safe on a base before
- * the bases clear, and the crossings that did not count (coordinator
- * ruling R1, item 6). A batter left at the plate, by a third out on the
- * bases or by a foul-fly error, completed none. Returns what the game
- * showed, for the coverage check.
+ * completed appearances plus placement equal runs, outs, runners left
+ * and uncounted crossings, even when the game ends short of three outs.
  */
 export const checkBalance = (rows: ReadonlyArray<Stepped>) => {
   let tally = noTally()
@@ -194,24 +197,27 @@ export const checkBalance = (rows: ReadonlyArray<Stepped>) => {
   let stranded = 0
   let crossed = 0
   for (const row of rows) {
-    if (!Result.isSuccess(row.result)) continue
+    if (endedGame(row.before.status) || !Result.isSuccess(row.result)) continue
     const { after, resolution } = row.result.success
     const team = batting(row.before)
-    const isBatterPlay = Predicate.isTagged(
-      row.event.event,
-      GameEventKind.enums.BatterPlay,
-    )
+    const isBatterPlay = Predicate.isTagged(row.event.event,
+      GameEventKind.enums.BatterPlay)
     if (isBatterPlay && !isFoulFlyError(row)) tally.completed += 1
     tally.runs += after.score[team] - row.before.score[team]
     tally.crossed += uncounted(resolution)
-    const thirdOut = Option.flatMap(resolution, (each) => each.thirdOut)
-    if (Option.isSome(thirdOut)) {
-      const left = endingAs(resolution, DestinationKind.enums.Reached)
-      expect(tally.completed).toBe(tally.runs + 3 + left + tally.crossed)
+    const changedHalf = after.half !== row.before.half
+    if (changedHalf || endedGame(after.status)) {
+      const left = changedHalf
+        ? endingAs(resolution, DestinationKind.enums.Reached)
+        : onBase(after).length
+      const outs = changedHalf ? 3 : after.outs
+      expect(tally.completed + tally.placed).toBe(
+        tally.runs + outs + left + tally.crossed,
+      )
       finished += 1
       stranded += left
       crossed += tally.crossed
-      tally = noTally()
+      tally = noTally(changedHalf ? placedAtOpening(after) : 0)
     }
   }
   return { finished, stranded, crossed }

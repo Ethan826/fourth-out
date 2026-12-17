@@ -26,6 +26,7 @@ export const GameEventKind = Schema.Enum({
   ObservedCount: "observedCount",
   ResponsibilityOverride: "responsibilityOverride",
   GameCalled: "gameCalled",
+  PlacedRunner: "placedRunner",
   Comment: "comment",
   BattingOrderAdjustment: "battingOrderAdjustment",
 })
@@ -131,7 +132,13 @@ export const BattingOrderAdjustment = Schema.TaggedStruct(
   {},
 )
 
-/** A game event: one of the ten kinds of design section 7.1. */
+/** Choose the runner in the slot before the pitcher (OBR 7.01(b)(2)(B)). */
+export const PlacedRunner = Schema.TaggedStruct(
+  GameEventKind.enums.PlacedRunner,
+  { player: PlayerId },
+)
+
+/** A game event (design section 7.1 and OBR rule 7.01(b)(2)(B)). */
 export const GameEvent = Schema.Union([
   Pitch,
   PickoffThrow,
@@ -141,6 +148,7 @@ export const GameEvent = Schema.Union([
   ObservedCount,
   ResponsibilityOverride,
   GameCalled,
+  PlacedRunner,
   Comment,
   BattingOrderAdjustment,
 ])

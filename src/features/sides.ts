@@ -5,6 +5,7 @@
 import { Array as Arr, Option, Record as Rec } from "effect"
 import { Base } from "../domain/bases.ts"
 import { DesignatedHitterStatus } from "../domain/designated-hitter.ts"
+import { GameStatusTag } from "../domain/game-status.ts"
 import {
   Half,
   Team,
@@ -95,6 +96,7 @@ export const plateAppearanceDue = (
 export const initialState = (setup: GameSetup): GameState => {
   const noRuns = { [Team.enums.VisitingTeam]: 0, [Team.enums.HomeTeam]: 0 }
   const state: Omit<GameState, "plateAppearance"> = {
+    status: { _tag: GameStatusTag.enums.InProgress },
     inning: 1,
     half: Half.enums.Top,
     outs: 0,

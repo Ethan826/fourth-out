@@ -2,6 +2,7 @@ import { Option, Predicate } from "effect"
 import type { EventRef } from "../../src/domain/effective.ts"
 import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
 import { Team, type GameSetup } from "../../src/domain/game.ts"
+import { GameStatusTag } from "../../src/domain/game-status.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import {
   FieldingPosition, SubstitutionRoleTag,
@@ -10,8 +11,9 @@ import {
   cardFor, closeLineup, defenseReady, lineupChanged, type ScorerLineup,
 } from "./step-oracle-lineups.ts"
 import {
-  batterRecord, changeStint, countOf, isAction, movedRecords, openingStints,
-  overrideRecords, replacedRunner, type OnBases, type Stints,
+  batterRecord, batteryRecords, changeStint, countOf, isAction, movedRecords,
+  openingStints, overrideRecords, placedRecord, replacedRunner,
+  type OnBases, type Stints,
 } from "./step-oracle-records.ts"
 import { opening, oracleStep, type Orders, type Plain } from "./step-oracle.ts"
 import { side } from "./step-oracle-state.ts"
@@ -26,7 +28,6 @@ export interface Scorer {
   readonly plain: Plain
   readonly lineups: readonly [ScorerLineup, ScorerLineup]
   readonly bases: OnBases
-  readonly inningStartScore: Plain["score"]
   readonly first: EventRef | undefined
   readonly pitching: Stints
   readonly batting: Stints
@@ -60,7 +61,6 @@ export const scoreFrom = (setup: GameSetup, plain = opening): Scorer => opened({
     cardFor(setup.lineups[Team.enums.HomeTeam]),
   ],
   bases: [],
-  inningStartScore: plain.score,
   first: undefined,
   pitching: openingStints(undefined),
   batting: openingStints(undefined),
@@ -111,12 +111,20 @@ const substituteFor = (
 const recordsAfter = (
   scorer: Scorer, plain: Plain, event: GameEvent, ref: EventRef,
 ): OnBases => {
-  if (plain.top !== scorer.plain.top) return []
-  if (plain.play === undefined) return overrideRecords(scorer.bases, event)
+  const chose = Predicate.isTagged(event, K.PlacedRunner)
+  if (plain.top !== scorer.plain.top || chose) {
+    return placedRecord(scorer.lineups[side(plain)].batters.find(
+      (player) => player === plain.bases[1],
+    ))
+  }
   const defense = scorer.lineups[defenseIndex(scorer.plain)].defense
+  const bases = !scorer.plain.actionTaken && isAction(event)
+    ? batteryRecords(scorer.bases, defense.get(P), defense.get(C))
+    : scorer.bases
+  if (plain.play === undefined) return overrideRecords(bases, event)
   const batter = batterRecord(dueBatter(scorer), defense.get(P),
     defense.get(C), ref)
-  return movedRecords(scorer.bases, plain.play.codes, batter)
+  return movedRecords(bases, plain.play.codes, batter)
 }
 
 /** Whether the current appearance ended at the accepted event (section 8.4). */
@@ -130,22 +138,25 @@ export const scoreEvent = (
   scorer: Scorer, event: GameEvent, ref: EventRef,
 ): Scorer | undefined => {
   const { plain, lineups } = scorer
-  if (plain.inning > 9 || (plain.inning === 9 && !plain.top)) return undefined
+  if (Predicate.isTagged(plain.status, GameStatusTag.enums.GameEnded)) {
+    return Predicate.isTagged(event, K.Comment)
+      ? { ...scorer, plain: { ...plain, play: undefined } } : undefined
+  }
   if (Predicate.isTagged(event, K.Substitution)) {
     return substituteFor(scorer, event, ref)
   }
   const action = isAction(event)
   if (action && !defenseReady(lineups[defenseIndex(plain)])) return undefined
-  const next = oracleStep(plain, scorerOrders(lineups), event)
+  const next = oracleStep(plain, scorerOrders(lineups), event,
+    lineups[side(plain)].defense.get(P))
   if (next === undefined) return undefined
+  if (Predicate.isTagged(event, K.GameCalled)) return { ...scorer, plain: next }
   const after: Scorer = {
     plain: next,
     lineups: action
       ? [closeLineup(lineups[0]), closeLineup(lineups[1])] : lineups,
     bases: recordsAfter(scorer, next, event, ref),
     first: scorer.first ?? ref,
-    inningStartScore: next.inning === plain.inning
-      ? scorer.inningStartScore : next.score,
     pitching: { ...scorer.pitching, used: scorer.pitching.used || action },
     batting: { ...scorer.batting, used: scorer.batting.used || action },
   }

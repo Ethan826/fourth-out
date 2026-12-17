@@ -18,8 +18,10 @@ import {
   type GameEvent,
   type RunnerPlay,
 } from "../../src/domain/events.ts"
+import { GameStatusTag } from "../../src/domain/game-status.ts"
 import {
   BatterResult,
+  PlayMark,
   RunnerPlayKind,
   RunnerPlayTiming,
 } from "../../src/domain/plays.ts"
@@ -29,6 +31,8 @@ import {
   batterDefault,
   heldAtPitch,
 } from "./step-oracle-awards.ts"
+import { calledGame, choseRunner, winningCrossings } from
+  "./step-oracle-endings.ts"
 import { readOuts } from "./step-oracle-outs.ts"
 import { mayNotRun, observedCount, pitched } from "./step-oracle-pitches.ts"
 import {
@@ -53,6 +57,7 @@ import {
 export {
   batterUp,
   opening,
+  oracleView,
   type Orders,
   type Plain,
 } from "./step-oracle-state.ts"
@@ -130,7 +135,7 @@ const batterPlayed = (
     rule,
   )
   if (places === undefined || !placesHold(state, places)) return undefined
-  const reading = readOuts({
+  const read = readOuts({
     places,
     stated,
     outsBefore: state.outs,
@@ -138,13 +143,16 @@ const batterPlayed = (
     occupied: state.bases.map((each) => each !== undefined),
     marks,
   })
-  if (reading === undefined) return undefined
+  if (read === undefined) return undefined
+  const outOfPark = result === R.HomeRun &&
+    !marks.includes(PlayMark.enums.InsideTheParkHomeRun)
+  const reading = winningCrossings(state, read, stated, outOfPark)
   const after = played(state, places, reading.counts)
   const play = { codes: reading.codes, thirdOut: reading.thirdOut }
   if (keepsBatter) {
     return overIfThree({
       ...after, pitchLast: false, strikeUnseen: false, ended: "", play,
-    })
+    }, orders)
   }
   const name = (each: string | undefined) => (each === atBat ? batter : each)
   const due: [number, number] = [state.due[0], state.due[1]]
@@ -159,7 +167,7 @@ const batterPlayed = (
           name(after.bases[2]),
         ],
         due,
-      }),
+      }), orders,
     ),
     play,
   }
@@ -168,6 +176,7 @@ const batterPlayed = (
 /** A runner play, or undefined when refused. */
 const runnerPlayed = (
   state: Plain,
+  orders: Orders,
   event: typeof RunnerPlay.Type,
 ): Plain | undefined => {
   const stated = [undefined, ...statedOf(event.runners)]
@@ -178,7 +187,7 @@ const runnerPlayed = (
     : noAward
   const places = placesAfter(state, stated, event.parts, undefined, rule)
   if (places === undefined || !placesHold(state, places)) return undefined
-  const reading = readOuts({
+  const read = readOuts({
     places,
     stated,
     outsBefore: state.outs,
@@ -186,10 +195,11 @@ const runnerPlayed = (
     occupied: state.bases.map((each) => each !== undefined),
     marks: [],
   })
-  if (reading === undefined) return undefined
+  if (read === undefined) return undefined
+  const reading = winningCrossings(state, read, stated, false)
   const after = played(state, places, reading.counts)
   const play = { codes: reading.codes, thirdOut: reading.thirdOut }
-  return { ...overIfThree({ ...after, pitchLast: false }), play }
+  return { ...overIfThree({ ...after, pitchLast: false }, orders), play }
 }
 
 /** The state after one event, or undefined when the oracle refuses it. */
@@ -197,41 +207,40 @@ export const oracleStep = (
   state: Plain,
   orders: Orders,
   event: GameEvent,
+  pitcher?: string,
 ): Plain | undefined => {
-  if (state.inning > 9 || (state.inning === 9 && !state.top)) return undefined
   const Kinds = GameEventKind.enums
   const plain = { ...state, play: undefined }
+  const comment = Predicate.isTagged(event, Kinds.Comment)
+  if (comment) return plain
+  if (Predicate.isTagged(state.status, GameStatusTag.enums.GameEnded)) {
+    return undefined
+  }
+  if (Predicate.isTagged(event, Kinds.GameCalled)) {
+    return calledGame(plain, event.reason)
+  }
+  if (Predicate.isTagged(event, Kinds.PlacedRunner)) {
+    return choseRunner(plain, orders, pitcher, event.player)
+  }
+  const active = { ...plain, actionTaken: true }
   if (Predicate.isTagged(event, Kinds.Pitch)) {
-    return pitched(plain, event.outcome)
+    return pitched(active, event.outcome)
   }
   if (Predicate.isTagged(event, Kinds.ObservedCount)) {
     return observedCount(plain, event)
   }
   if (Predicate.isTagged(event, Kinds.PickoffThrow)) {
-    return { ...plain, pitchLast: false }
+    return { ...active, pitchLast: false }
   }
-  if (Predicate.isTagged(event, Kinds.Comment)) return plain
   if (Predicate.isTagged(event, Kinds.ResponsibilityOverride)) {
     const empty = state.bases[placeOf(event.base) - 1] === undefined
     return empty ? undefined : plain
   }
   if (Predicate.isTagged(event, Kinds.RunnerPlay)) {
-    return runnerPlayed(plain, event)
+    return runnerPlayed(active, orders, event)
   }
   if (Predicate.isTagged(event, Kinds.BatterPlay)) {
-    return batterPlayed(plain, orders, event)
+    return batterPlayed(active, orders, event)
   }
   return undefined
 }
-
-/** The fields the step's view shows, from the oracle's state. */
-export const oracleView = (state: Plain, orders: Orders) => ({
-  inn: `${state.top ? "T" : "B"}${String(state.inning)}`,
-  out: state.outs,
-  bases: state.bases.map((each) => each ?? "-").join(" "),
-  score: `${String(state.score[0])}-${String(state.score[1])}`,
-  due: batterUp(state, orders),
-  count: state.known
-    ? `${String(state.balls)}-${String(state.strikes)}`
-    : "?",
-})

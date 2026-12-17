@@ -9,7 +9,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Array as Arr, Predicate, Record as Rec, Schema, SchemaAST } from "effect"
 import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
-import { GameEvent } from "../../src/domain/events.ts"
+import { GameEvent, GameEventKind } from "../../src/domain/events.ts"
 import { GameEntry } from "../../src/domain/game-ledger.ts"
 import { GameSetup, Team } from "../../src/domain/game.ts"
 import { EntryId } from "../../src/domain/ledger.ts"
@@ -124,6 +124,7 @@ const eventPlayers = (prefix: string) => [
   `${prefix}|batterPlay.assertedBatter`,
   `${prefix}|substitution.player.id`,
   `${prefix}|responsibilityOverride.responsiblePitcher`,
+  `${prefix}|${GameEventKind.enums.PlacedRunner}.player`,
 ]
 
 /** The places a setup and an event sit in an entry. */

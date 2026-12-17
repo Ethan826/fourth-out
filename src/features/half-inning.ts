@@ -4,9 +4,10 @@
  * appearance and brings up the next batter (but for a foul-fly error),
  * and three outs end the half-inning.
  */
-import { Array as Arr, Option, Record as Rec, pipe } from "effect"
+import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect"
 import { Base, RunnerOrigin } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
+import { GameStatusTag } from "../domain/game-status.ts"
 import { Half } from "../domain/game.ts"
 import { PendingResult } from "../domain/pitch.ts"
 import { BatterResult } from "../domain/plays.ts"
@@ -14,8 +15,11 @@ import type {
   ResolvedOutcome,
   ResolvedOutcomes,
 } from "../domain/resolution.ts"
-import type { GameState, RunnerOnBase } from "../domain/state.ts"
+import { ReachedOnTag, type GameState, type RunnerOnBase } from
+  "../domain/state.ts"
 import type { Battery } from "./defense.ts"
+import { statusAfterPlay } from "./game-ending.ts"
+import { placeRunner } from "./placed-runner.ts"
 import { afterThrowOrRunnerPlay, noted } from "./plate-appearance.ts"
 import { baseOf, originOrder } from "./places.ts"
 import { outsAfter, outsPerHalf, runsOf } from "./resolve.ts"
@@ -94,8 +98,9 @@ const runnerFrom = (
 ) => {
   const batterAsRunner = (player: RunnerOnBase["player"]): RunnerOnBase => ({
     player,
-    reachedOn: ref,
-    ...battery,
+    reachedOn: { _tag: ReachedOnTag.enums.ReachedOnPlay, event: ref },
+    pitcher: Option.some(battery.pitcher),
+    catcher: Option.some(battery.catcher),
     responsiblePitcher: Option.none(),
   })
   return {
@@ -189,9 +194,14 @@ const halfEnded = (state: GameState): GameState => {
     inningStartScore: bottomEnded ? state.score : state.inningStartScore,
     bases: Rec.map(state.bases, () => Option.none()),
   }
-  return { ...next, plateAppearance: plateAppearanceDue(next) }
+  return placeRunner({ ...next, plateAppearance: plateAppearanceDue(next) })
 }
 
-/** The state with the half ended if the play made its third out. */
-const halfEndedIfOver = (state: GameState): GameState =>
-  state.outs >= outsPerHalf ? halfEnded(state) : state
+/** End the game first, or begin the next half after three outs (8.5). */
+const halfEndedIfOver = (state: GameState): GameState => {
+  const status = statusAfterPlay(state)
+  if (Predicate.isTagged(status, GameStatusTag.enums.GameEnded)) {
+    return { ...state, status }
+  }
+  return state.outs >= outsPerHalf ? halfEnded(state) : state
+}

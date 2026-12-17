@@ -5,6 +5,7 @@ import type { Applied, GameState } from "../domain/state.ts"
 import { conflictWithAward } from "./awards.ts"
 import { balkAlongside, batterStillAtBat } from "./batter-checks.ts"
 import type { Battery } from "./defense.ts"
+import { limitWalkOffRuns } from "./game-ending.ts"
 import { forcesOf } from "./forces.ts"
 import { afterBatterPlay, afterRunnerPlay } from "./half-inning.ts"
 import { forceRemovedInvalid, markInconsistent } from "./out-checks.ts"
@@ -56,6 +57,14 @@ const resolutionOf = (
   { outcomes, thirdOut }: Scored,
 ): Applied["resolution"] => Option.some({ play: { play, outcomes }, thirdOut })
 
+/** Apply the walk-off scoring limit to the checked outcomes (section 8.5). */
+const finalScoreOf = (
+  state: GameState, play: typeof BatterPlay.Type | typeof RunnerPlay.Type,
+  done: Scored,
+): Scored => ({
+  ...done, outcomes: limitWalkOffRuns(state, play, done.outcomes),
+})
+
 /** Check and score a runner play (8.2). See step.ts for check order. */
 export const stepRunnerPlay = (
   state: GameState,
@@ -66,7 +75,8 @@ export const stepRunnerPlay = (
   Result.gen(function* () {
     yield* passing(noPitchBefore(state.plateAppearance, ref, play.timing))
     const terms = runnerPlayTerms(state, play)
-    const done = yield* resolvePlay(state, ref, terms)
+    const scoredPlay = yield* resolvePlay(state, ref, terms)
+    const done = finalScoreOf(state, play, scoredPlay)
     return {
       after: afterRunnerPlay(state, ref, done.outcomes, battery),
       resolution: resolutionOf(play, done),
@@ -89,7 +99,8 @@ export const stepBatterPlay = (
     yield* passing(countShort(plate, ref, play))
     yield* passing(batterMayNotRun(state, ref, play))
     const terms = batterPlayTerms(state, play)
-    const done = yield* resolvePlay(state, ref, terms)
+    const scoredPlay = yield* resolvePlay(state, ref, terms)
+    const done = finalScoreOf(state, play, scoredPlay)
     return {
       after: afterBatterPlay(state, ref, done.outcomes, play.result, battery),
       resolution: resolutionOf(play, done),

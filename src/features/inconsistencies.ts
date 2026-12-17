@@ -7,6 +7,10 @@
 import { Data, type Array as Arr } from "effect"
 import type { Base, RunnerOrigin } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
+import type {
+  CallBeforePlay, CalledGameTied, CalledWithVisitorsLeadUnanswered,
+  EventAfterGameEnded, GameNotYetOfficial, PlacedRunnerNotAllowed,
+} from "../domain/ending-refusals.ts"
 import type { IllegalLineupReason, Team } from "../domain/game.ts"
 import type { EntryId } from "../domain/ledger.ts"
 import type { LineupRefusal } from "../domain/lineup-refusals.ts"
@@ -14,15 +18,6 @@ import type { KnownCount, PendingResult } from "../domain/pitch.ts"
 import type { PlayerId } from "../domain/players.ts"
 import type { BatterResult, PlayMark } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
-
-/**
- * The tranche that will score what the step refuses as not yet supported
- * (coordinator ruling 3). The refusal and this list go with T06.
- */
-export const LaterTranches = { T06: "T06" } as const
-
-/** A later tranche. */
-export type LaterTranche = (typeof LaterTranches)[keyof typeof LaterTranches]
 
 /**
  * A setup lineup card that breaks a relation of design section 7.8: the
@@ -34,15 +29,6 @@ export class IllegalLineup extends Data.TaggedError("IllegalLineup")<{
   readonly version: EntryId
   readonly team: Team
   readonly reason: IllegalLineupReason
-}> {}
-
-/**
- * An event whose rules belong to a later tranche (coordinator ruling 3):
- * the step never gives a wrong or partial state for it.
- */
-export class NotYetSupported extends Data.TaggedError("NotYetSupported")<{
-  readonly event: EventRef
-  readonly tranche: LaterTranche
 }> {}
 
 /** The reserved event kind, batting out of turn (design section 7.1). */
@@ -203,7 +189,12 @@ export class MarkInconsistentWithOuts extends Data.TaggedError(
 /** A refusal of the step: one of the inconsistencies above. */
 export type Inconsistency =
   | LineupRefusal
-  | NotYetSupported
+  | CallBeforePlay
+  | CalledGameTied
+  | CalledWithVisitorsLeadUnanswered
+  | EventAfterGameEnded
+  | GameNotYetOfficial
+  | PlacedRunnerNotAllowed
   | BattingOutOfTurnNotSupported
   | BalkAlongsideBatterPlay
   | BatterStillAtBat

@@ -20,10 +20,11 @@ import {
   type GameSetup,
 } from "../../src/domain/game.ts"
 import { PlayerId } from "../../src/domain/players.ts"
-import type {
-  Applied,
-  GameState,
-  RunnerOnBase,
+import {
+  ReachedOnTag,
+  type Applied,
+  type GameState,
+  type RunnerOnBase,
 } from "../../src/domain/state.ts"
 import { start, step } from "../../src/features/step.ts"
 import { decoded } from "./issues.ts"
@@ -157,9 +158,11 @@ export const playerId = (text: string): PlayerId =>
 /** A runner on base for a seeded state, with Detroit's battery. */
 export const runner = (player: string, reachedOn = "99@Z#0"): RunnerOnBase => ({
   player: playerId(player),
-  reachedOn: eventRef(reachedOn),
-  pitcher: playerId("morrj001"),
-  catcher: playerId("d9"),
+  reachedOn: {
+    _tag: ReachedOnTag.enums.ReachedOnPlay, event: eventRef(reachedOn),
+  },
+  pitcher: Option.some(playerId("morrj001")),
+  catcher: Option.some(playerId("d9")),
   responsiblePitcher: Option.none(),
 })
 
@@ -195,8 +198,8 @@ export const seeded = (
   const onBase = (base: Base) =>
     Option.map(Option.fromNullishOr(seed.bases?.[base]), (player) => ({
       ...runner(player),
-      pitcher: battery.pitcher.id,
-      catcher: battery.catcher.id,
+      pitcher: Option.some(battery.pitcher.id),
+      catcher: Option.some(battery.catcher.id),
     }))
   const due = { ...initial.due, ...seed.due }
   const batting =

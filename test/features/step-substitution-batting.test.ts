@@ -9,6 +9,7 @@ import {
   FieldingPosition,
   SubstitutionRoleTag,
 } from "../../src/domain/positions.ts"
+import { ReachedOnTag } from "../../src/domain/state.ts"
 import {
   DefenseIncomplete,
   NoPitchForRunnerPlay,
@@ -90,9 +91,9 @@ it("a pinch runner inherits the reach reference, battery and override", () => {
   const before = after(start, double, override, relief, catcher)
   expect(after(before, runner).bases[Second]).toEqual(Option.some({
     player: playerId("pr"),
-    reachedOn: double.ref,
-    pitcher: playerId("h10"),
-    catcher: playerId("h1"),
+    reachedOn: { _tag: ReachedOnTag.enums.ReachedOnPlay, event: double.ref },
+    pitcher: Option.some(playerId("h10")),
+    catcher: Option.some(playerId("h1")),
     responsiblePitcher: Option.some(playerId("different")),
   }))
   refuses(start, runner, new NobodyToPinchFor({

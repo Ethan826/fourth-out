@@ -39,12 +39,13 @@ export const expectedState = (scorer: Scorer) => {
   const { plain, lineups } = scorer
   const third = plain.ended === "strikeThree" || plain.strikeUnseen
   return {
+    status: plain.status,
     inning: plain.inning,
     half: plain.top ? Half.enums.Top : Half.enums.Bottom,
     outs: plain.outs,
     score: { [V]: plain.score[0], [H]: plain.score[1] },
     inningStartScore: {
-      [V]: scorer.inningStartScore[0], [H]: scorer.inningStartScore[1],
+      [V]: plain.inningStart[0], [H]: plain.inningStart[1],
     },
     bases: Object.fromEntries(baseKeys.map((base, index) =>
       [base, Option.fromNullishOr(scorer.bases[index])])),
