@@ -9,7 +9,10 @@
 // - each must-fail fixture to report every listed (rule, message) pair,
 //   including each native method by name, so a rule dropped from the config
 //   fails here;
-// - each clean control to report nothing, and no file to have a parse error.
+// - each clean control to report nothing, and no file to have a parse error;
+// - each expected rule report to be an error;
+// - each ruleless notice to match one must-fail expectation by line and
+//   full message, with exactly one report per expectation.
 //
 // Blind spot: it checks the vendored config against the fixtures written for
 // it, not against this project's own layer table in eslint.config.js. The
@@ -19,9 +22,14 @@ import { expect, layer } from "@effect/vitest"
 import { Array as Arr, Context, Effect, Layer, Order as Ord, Record as Rec } from "effect"
 import { ESLint } from "eslint"
 import expected from "../../lint-fixtures/expected.json"
-
-/** One (rule id, message fragment) pair a must-fail fixture has to report. */
-type Pair = readonly [string, string]
+import {
+  type Linted,
+  type Pair,
+  type RuleExpectations,
+  missingIn,
+  noticeProblemsIn,
+  parseErrorsIn,
+} from "../support/lint-report.ts"
 
 // vitest runs from the repository root; no @types/node is installed.
 declare const process: { cwd: () => string }
@@ -36,14 +44,11 @@ class LintFailed extends Error {}
 const restricted = (method: string): Pair => ["no-restricted-properties", `'${method}' is restricted`]
 
 /** Every must-fail fixture with every pair it has to report. */
-const wants: Readonly<Record<string, ReadonlyArray<Pair>>> = Rec.union(
+const wants: RuleExpectations = Rec.union(
   Rec.map(expected.mustFail, (pairs) => Arr.map(pairs, ([rule, text]): Pair => [rule ?? "", text ?? ""])),
   Rec.map(expected.nativeMethods, (methods) => Arr.map(methods, restricted)),
   (fromRules, fromMethods) => Arr.appendAll(fromRules, fromMethods),
 )
-
-/** Lint results keyed by path relative to the fixture directory. */
-type Linted = Readonly<Record<string, ESLint.LintResult>>
 
 // The fixtures are linted once and shared: typescript-eslint in single-run
 // mode (CI=true) treats a second parse of a file in one process as an
@@ -60,30 +65,11 @@ const lintFixtures = Effect.map(
     Rec.fromEntries(Arr.map(results, (result) => [result.filePath.slice(fixtureRoot.length + 1), result])),
 )
 
-/** Whether `result` holds a report matching `pair`. */
-const isReported = (result: ESLint.LintResult | undefined, [rule, text]: Pair): boolean =>
-  Arr.some(result?.messages ?? [], (found) => found.ruleId === rule && found.message.includes(text))
-
-/** The expected pairs no fixture reported. */
-const missingIn = (linted: Linted): ReadonlyArray<string> =>
-  Arr.flatMap(Rec.toEntries(wants), ([file, pairs]) =>
-    Arr.flatMap(pairs, (pair) => (isReported(linted[file], pair) ? [] : [`${file}: ${pair[0]} "${pair[1]}"`])),
-  )
-
 /** Every report in a clean control. */
 const dirtyIn = (linted: Linted): ReadonlyArray<string> =>
   Arr.flatMap(expected.clean, (file) =>
     Arr.map(linted[file]?.messages ?? [{ ruleId: "not linted", message: "", line: 0 }], (found) =>
       `${file}:${String(found.line)}: ${found.ruleId ?? "parse"}: ${found.message}`,
-    ),
-  )
-
-/** Every parse error, which ESLint reports with no rule id. */
-const parseErrorsIn = (linted: Linted): ReadonlyArray<string> =>
-  Arr.flatMap(Rec.toEntries(linted), ([file, result]) =>
-    Arr.map(
-      Arr.filter(result.messages, (found) => found.ruleId === null),
-      (found) => `${file}:${String(found.line)}: ${found.message}`,
     ),
   )
 
@@ -101,7 +87,14 @@ layer(Layer.effect(LintedFixtures, lintFixtures), { timeout: lintTimeout })("lin
 
   it.effect("each must-fail fixture reports every expected rule", () =>
     Effect.map(LintedFixtures, (linted) => {
-      expect(missingIn(linted)).toEqual([])
+      expect(missingIn(linted, wants)).toEqual([])
+    }),
+  )
+
+  it.effect("ruleless notices match the must-fail expectations exactly", () =>
+    Effect.map(LintedFixtures, (linted) => {
+      const expectations = { rules: wants, notices: expected.notices }
+      expect(noticeProblemsIn(linted, expectations)).toEqual([])
     }),
   )
 

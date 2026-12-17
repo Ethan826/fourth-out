@@ -1,23 +1,23 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "commit": "e02757f6b509eb9921e21ce441f4be24c1536954",
+  "commit": "00bf7bc0ed010a6489937ce9ad58dd507e35c0bd",
   "path": "skills/",
   "files": {
     "LICENSE": "76e5143c7e30f9b135c74ac1a970ff9854ec7678e5e48bb55d3bcb5141a2e316",
-    "agent-baseline/SKILL.md": "895b179e228873990006d96d49cb17eb6d0ec2c0bf78a9846f4557d8481edbd7",
+    "agent-baseline/SKILL.md": "7d123b9962371a18396f44e57c98505ee2b5ee1a9b59987aa7079e351d8e4fec",
     "agent-baseline/baseline.md": "b71e6998c987c6ca51c24f1b74e00ff2d5d6bb012c99d5a980daf31086fa5549",
     "agent-baseline/personal.example.md": "8cdc92a6789765ea271354556bcb0ff56db3aa4aea3b42b6308f7147b373696b",
     "agent-baseline/scripts/baseline.sh": "0896f6d59c49facb67a8a27cf8a3a3888b4ab1f7ee936bdb9a65c708d1be477a",
     "agent-baseline/scripts/test-baseline.sh": "49cdf1be95cad2c58c91cf4287702a3a9d65db35b46acc592be65e5380068ff6",
-    "decision-core-architecture/SKILL.md": "1fc12b49303332fecf774b6c9c961bf7ed73bb3344fa85c0186ebcf726fce012",
+    "decision-core-architecture/SKILL.md": "4d43d1430573549cdf16c658fc40def96b7818c509538fe5ba1fa38ed6d4adf3",
     "decision-core-architecture/diagram/onion.svg": "edbeb815fbb8486a3f76a43df9e19f201f7e348ce07829dd3bc940d564a764c7",
     "decision-core-architecture/diagram/onion.ts": "a1521687711810980746c47d6d612546eaa44111b7205804df8f9e8e12049445",
     "decision-core-architecture/prose.keep.json": "116e60fe540cba94eaa7e69edba3d4de6ee81cb9dfda0be11e820b41146a5bc3",
-    "effect-v4/SKILL.md": "7e21128b913f66c96a37c9d7fa0dfad76d2f28a5c79e8e8b8c201adff27035c5",
-    "effect-v4/lint/README.md": "68b807a6e164702040ac131f8bd4f19ca6518cc36f1728b841fd936137d21abc",
-    "effect-v4/lint/eslint.rules.js": "947c1b325901c2dc830c20772659ca3df342d3ab39a3629a8565e734ccda0d89",
-    "readable-functional-code/SKILL.md": "22a51a7320d10a2bfc99017745dd6b0a9a55503355dad217600fddc970aae15c",
-    "readable-functional-code/tsdoc/tsdoc-gate.ts": "37649ab23c6a124c6f5f598e37570918f28fb574fa279da312e08234ba14aacd",
-    "readable-functional-code/typescript.md": "ff2c5524ef7b5832b8502cae0fdee20bb024eb97464e8d9efebcabc6da0ab662"
+    "effect-v4/SKILL.md": "cd171e842f070afa7c4fb55d6dc92ea5473d5f385c3dce3661f04ea9063edded",
+    "effect-v4/lint/README.md": "cb1fd5c1ad56f229de16ca79f69b725584ef9fbf06cdb0a94f65e3f7bcf61234",
+    "effect-v4/lint/eslint.rules.js": "59b129a7a3e55e7da76e0674a8472d43401ff90141b7ed1b085b7d102e45c36e",
+    "readable-functional-code/SKILL.md": "eced1abf51ea9311ac26232a48c8cc7b40fb5d1dcffbec5b4d2ba555b1847a9a",
+    "readable-functional-code/tsdoc/tsdoc-gate.ts": "23f0f556fdea7a31790cf52d5fc51beeaf0b04f5f34e8861f2535ae92e8e32f1",
+    "readable-functional-code/typescript.md": "ac356f4ee50a470a0b23a60549d89b7884fe2e09f71a613253f8840cbe4363a2"
   }
 }

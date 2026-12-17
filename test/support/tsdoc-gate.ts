@@ -1,7 +1,6 @@
-// TSDoc gate, ported from the vendored reference
-// .claude/skills/readable-functional-code/tsdoc/tsdoc-gate.ts (left
-// unchanged there) as test code that passes the house lint: no casts, no
-// throw, and the Node calls declared in test/support/node.d.ts.
+// This port of the earlier TSDoc gate uses the TypeScript 6.0.3 compiler
+// API. The vendored reference imports `typescript/unstable/*` and needs
+// TypeScript 7, which we can adopt once typescript-eslint supports it.
 //
 // Fact: every exported declaration in the scanned files has a TSDoc comment
 // (`/** ... */` with some text) as the last comment directly above it.

@@ -1,5 +1,5 @@
 {
-  "comment": "Each must-fail fixture must report every listed rule with a message containing the listed text; each clean control must report nothing; every .ts file under fixtures/src and fixtures/test must be listed exactly once. The native-method lists are written out here on purpose, apart from eslint.rules.js, so dropping a method from the config fails the check.",
+  "comment": "Each must-fail fixture must report every listed rule with a message containing the listed text; each clean control must report nothing; every .ts file under fixtures/src and fixtures/test must be listed exactly once. The native-method lists are written out here on purpose, apart from eslint.rules.js, so dropping a method from the config fails the check. Every expected report must be at severity 2 (error). Each notice is [line, whole message] in a must-fail fixture and must match exactly one message with no rule id on that line; any other message with no rule id fails the check.",
   "nativeMethods": {
     "src/domain/native-array-iterate.ts": ["map", "filter", "some", "every", "find", "findIndex", "findLast", "findLastIndex", "reduce", "reduceRight", "flatMap", "flat", "forEach"],
     "src/features/native-array-access.ts": ["includes", "indexOf", "lastIndexOf", "slice", "concat", "join", "sort", "toSorted", "reverse", "toReversed", "at", "fill", "splice", "toSpliced"],
@@ -58,23 +58,41 @@
     "src/facade/import-runtime.ts": [["no-restricted-imports", "facade may import only domain, features, format, program"]],
     "src/domain/literals-inline-array.ts": [["no-restricted-syntax", "Schema.Literals takes a named"]],
     "src/domain/literals-alias.ts": [["no-restricted-syntax", "Schema.Literals takes a named"]],
-    "src/format/literal-inline.ts": [["no-restricted-syntax", "Schema.Literal takes a named"]],
+    "src/domain/literals-record-values.ts": [["no-restricted-syntax", "Schema.Literals over Record.values"]],
+    "src/domain/literals-record-alias.ts": [["no-restricted-syntax", "Schema.Literals over Record.values"]],
+    "src/format/literal-inline.ts": [["no-restricted-syntax", "Schema.Literal takes a vocabulary's member"]],
     "src/features/bare-names.ts": [
-      ["no-restricted-syntax", "Bare closed-vocabulary string: use Channels from src/domain/channels.ts"],
-      ["no-restricted-syntax", "Bare closed-vocabulary string: use Priorities from src/domain/priorities.ts"]
+      ["no-restricted-syntax", "Bare closed-vocabulary string: use Channel from src/domain/channels.ts"],
+      ["no-restricted-syntax", "Bare closed-vocabulary string: use Priority from src/domain/priorities.ts"]
     ],
-    "src/format/sources.ts": [["no-restricted-syntax", "Bare closed-vocabulary string: use Channels"]],
+    "src/format/sources.ts": [["no-restricted-syntax", "Bare closed-vocabulary string: use Channel"]],
     "test/bare-names.ts": [
-      ["no-restricted-syntax", "use Channels"],
-      ["no-restricted-syntax", "use Priorities"]
+      ["no-restricted-syntax", "use Channel"],
+      ["no-restricted-syntax", "use Priority"]
     ],
     "test/cast.ts": [["@typescript-eslint/consistent-type-assertions", "Do not use any type assertions"]],
-    "test/schema-decode.ts": [["no-restricted-syntax", "Schema.decode and the Sync"]]
+    "test/schema-decode.ts": [["no-restricted-syntax", "Schema.decode and the Sync"]],
+    "src/domain/directive-disable-file.ts": [["functional/no-let", "let"]],
+    "src/domain/directive-next-line.ts": [["functional/no-let", "let"]],
+    "src/domain/directive-disable-line.ts": [["functional/no-let", "let"]],
+    "test/directive-rule-off.ts": [["@typescript-eslint/consistent-type-assertions", "Do not use any type assertions"]],
+    "src/domain/ts-expect-error-bare.ts": [["@typescript-eslint/ban-ts-comment", "Do not use \"@ts-expect-error\""]],
+    "src/domain/ts-ignore.ts": [["@typescript-eslint/ban-ts-comment", "\"@ts-ignore\""]],
+    "test/ts-nocheck.ts": [["@typescript-eslint/ban-ts-comment", "Do not use \"@ts-nocheck\""]],
+    "test/ts-expect-error-described.ts": [["@typescript-eslint/ban-ts-comment", "Do not use \"@ts-expect-error\""]]
+  },
+  "notices": {
+    "src/domain/directive-disable-file.ts": [[1, "'/* eslint-disable */' has no effect because you have 'noInlineConfig' setting in your config."]],
+    "src/domain/directive-next-line.ts": [[2, "'// eslint-disable-next-line functional/no-let' has no effect because you have 'noInlineConfig' setting in your config."]],
+    "src/domain/directive-disable-line.ts": [[2, "'// eslint-disable-line functional/no-let' has no effect because you have 'noInlineConfig' setting in your config."]],
+    "test/directive-rule-off.ts": [[1, "'/* eslint @typescript-eslint/consistent-type-assertions: off */' has no effect because you have 'noInlineConfig' setting in your config."]]
   },
   "clean": [
     "src/domain/ok.ts",
     "src/domain/control.ts",
+    "src/domain/directive-text.ts",
     "src/domain/literals-named.ts",
+    "src/domain/member-order.ts",
     "src/domain/channels.ts",
     "src/domain/priorities.ts",
     "src/domain/effect-modules.ts",

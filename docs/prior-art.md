@@ -62,7 +62,7 @@ anything. Check each marker against eventfile.htm before relying on it.
 
 No license; ideas only.
 
-- A PEG grammar for play strings, with a quirk catalogue: the grammar
+- A PEG grammar for play strings, with a quirk catalog: the grammar
   accepts divergences found in the real Retrosheet corpus and reports each
   as a named quirk, which a caller can log, ignore or treat as an error.
   This fits a raw editor that should accept real records while saying what

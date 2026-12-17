@@ -1286,10 +1286,13 @@ derives who leaves from the state:
   which becomes vacant. The rule 5.11(b) player keeps pitcher, since a
   pinch hitter or runner for him replaces him as DH only (OBR rule
   5.11(b)).
-- Batting slots follow OBR rule 5.10(a), read by the coordinator: "A
-  substitute player shall bat in the replaced player's position in the
-  team's batting order." A player in the batting order keeps his slot
-  for as long as he is in the game. A substitution that names a player
+- Batting slots follow OBR rule 5.10(a), read by the coordinator:
+
+  > A substitute player shall bat in the replaced player's position in
+  > the team's batting order.
+
+  A player in the batting order keeps his slot for as long as he is in
+  the game. A substitution that specifies a player
   who holds a slot must name that slot; one that names another slot is
   refused at the substitution, `BattingSlotChanged { team, player,
   held, named }`. Only a player who has held no slot in this game may
@@ -2878,7 +2881,7 @@ two.
 | Call refusals | OBR rules 7.01(a) and 7.02(a)(1) to (3) (ruling R17) | Faithful: one refusal per case of rule 7.02(a). |
 | Export promises: each written record re-imports to the same state, nothing is written altered, each event is accounted for once, and a missing state change makes the export incomplete (section 11.5) | None published; the owner's statements of the rule (coordinator, 2026-12-15, on review `mxpbsl33-drkg9x` F1; owner, 2026-12-15, on review `mxpck4b6-uc2nan`) | Invented, because no source states a round-trip promise for a lossy export. The standard alternative is a fixed list of plays the encoder cannot write, which misses any case nobody listed. How the projection is built, and its provenance, are the export tranche's (section 15). |
 | Differential check | Chadwick `contrib/regress/compare.py` (idea only) | Adapted: compares `cwevent`'s rows with this design's replay at the same points, with every allowed difference a named rule; the export tranche matches rows to records. |
-| Raw line quirks (later) | boxball-rs's quirk catalogue (idea only; no license) | Deferred (section 15). |
+| Raw line quirks (later) | boxball-rs's quirk catalog (idea only; no license) | Deferred (section 15). |
 
 ## 13. Worked examples
 

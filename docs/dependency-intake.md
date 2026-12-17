@@ -2,9 +2,8 @@
 
 Reviews follow the dependency-intake skill. Every package is pinned exactly
 in `package.json`, and `bun install` resolves it into the committed
-`bun.lock`. The toolchain versions match the ones the vendored reference
-lint config was checked against (`.claude/skills/effect-v4/lint/README.md`),
-which is also tarlatan's toolchain.
+`bun.lock`. Our ESLint packages and TypeScript match the versions used
+to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
 
 ## effect 4.2.1
 
@@ -40,8 +39,7 @@ which is also tarlatan's toolchain.
   - `DateTime.make` reads a string with no zone as UTC. No dates yet.
 
   All 850 tests passed on every run of a dozen, and test times are
-  within the machine's noise of 4.1.4. The vendored skills were checked against
-  4.1.4; the next re-vendoring brings the ones checked against 4.2.1.
+  within the machine's noise of 4.1.4.
 
 ## @effect/vitest 4.2.1 and vitest 5.1.0
 
@@ -74,9 +72,7 @@ which is also tarlatan's toolchain.
 ## eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-functional 10.0.1
 
 - Why: the house rules (`.claude/skills/effect-v4/lint/eslint.rules.js`)
-  are checked against exactly these versions from skills v2.4.0 on. The
-  copy vendored now, from before that, was checked against the old ones,
-  and its fixtures pass on these.
+  were checked against exactly these versions in skills v2.4.0.
 - Alternatives considered: Biome or oxlint (neither runs the type-aware
   rules or eslint-plugin-functional).
 - Footprint: dev-only.
@@ -107,9 +103,16 @@ which is also tarlatan's toolchain.
   settings, and Codex reads `.agents/skills`, so the house skills reach a
   supervised agent only as copies in the repository.
 - What: `decision-core-architecture`, `effect-v4`,
-  `readable-functional-code` and `agent-baseline`, from commit
-  `e02757f6b509eb9921e21ce441f4be24c1536954`, unmodified. The prose linter
-  in `tools/prose/` comes from the same commit.
+  `readable-functional-code` and `agent-baseline`, refreshed on
+  2026-12-16 to tag `v2.4.0` (commit
+  `00bf7bc0ed010a6489937ce9ad58dd507e35c0bd`). The prose linter in
+  `tools/prose/` and the ESLint fixtures in `lint-fixtures/` come from
+  the same commit.
+- The reference lint config was checked against our exact ESLint package
+  versions, and the Effect skill was checked against Effect 4.2.1.
+- We keep the vendored `tsdoc-gate.ts` for reference only. It needs
+  TypeScript 7 for `typescript/unstable/*`. The tests use the earlier
+  gate's port on TypeScript 6.0.3.
 - Pinning: each copy has a `VENDORED.json` (in `.claude/skills/` and
   `tools/prose/`) listing the SHA-256 of every file; `test/docs/vendored.test.ts` fails on any
   difference.

@@ -72,7 +72,9 @@ detail:
 
 ## Installing
 
-Run the script from wherever the skill is installed. `install` puts the
+Run the script from wherever the skill is installed, directly or with
+`bash`, never with `sh`: it uses bash syntax, and where `sh` is dash it
+fails. `install` puts the
 block in the file, or replaces an existing copy of it, and leaves every
 line outside the markers alone. Running it twice changes nothing.
 
@@ -116,6 +118,27 @@ block:
 Install it only in projects where you are the owner. In a shared
 repository, one contributor's preferences would bind everyone else's
 agents.
+
+## Project File or User File
+
+The block can go in a project's instruction file or in a user-level one,
+such as `~/.claude/CLAUDE.md`, and the script takes either path. The two
+reach different agents.
+
+- A project file reaches every agent in the project whose harness reads
+  that file. That includes other contributors' agents and agents
+  launched with project-only settings, as sandboxed and headless runs
+  often are. Put the block here wherever the rules must hold for agents
+  you did not start by hand.
+- A user-level file reaches only your own sessions, in the harnesses
+  that read it. It covers the projects that have no block. Nothing runs
+  `check` on it for you, so run it whenever you update the skill.
+- When both files have the block, keep them at the same version, and
+  run `check` on each.
+
+Each bullet in the block is a complete rule. The skill named in
+parentheses holds more detail, and the bullet can be followed without
+it, because the block is often read where that skill is not installed.
 
 ## Checking for Drift
 
@@ -227,7 +250,8 @@ change, never a side effect of another commit:
 The start marker holds the version: `<!-- agent-baseline:start v3 -->`.
 When you change the block:
 
-1. Edit `baseline.md` in the skill, and only there.
+1. Edit `baseline.md` in the skill, and only there. Keep each bullet a
+   complete rule that can be followed without the skill it names.
 2. Bump the version: `v3` becomes `v4`.
 3. Say what changed and why in the commit message, and in the skill's
    changelog if the repository keeps one. Projects pick up the change by

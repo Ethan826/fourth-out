@@ -16,12 +16,8 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-16: the vocabulary change in the skills repository
   (v2.4.0), Effect 4.2.1 here, and V01, which made every vocabulary a
   `Schema.Enum`.
-- Next, in this order (the owner wants the first one soon):
-  1. The re-vendoring of skills v2.4.0, in "Skills v2.4.0 and
-     TypeScript", below. The toolchain half is done. No task is written
-     yet;
-  2. T06, whose task starts from "Left by T05" and "Checks for the first
-     code tranches".
+- Next: T06, whose task starts from "Left by T05" and "Checks for the first
+  code tranches".
 - No session is open. tarlatan's worktree still has V01's changes
   uncommitted, all of them in `14cc529`. Before the next task review,
   confirm that and reset it to `main`, as for V01.
@@ -115,6 +111,15 @@ and the state checks), while each entry records the facts later scoring
 credit needs: fielding credits, and the pitcher and catcher in the game
 when each runner reached.
 
+- Roles (owner, 2026-12-16: "use Codex to implement and Claude to review.
+  Ensure we're using Sol not Astra."): Codex implements and corrects on
+  `gpt-6.2-sol`, which is tarlatan v0.3.12's default, and Claude reviews.
+  Check the model in the run's rollout file after the first launch. The
+  tarlatan session reports that the owner also paused live draws that day,
+  to save Claude usage. Until it says they have resumed, do not draw, and
+  write "owner role choice 2026-12-16 (draws paused)" where a receipt would
+  go.
+
 ### Retrosheet parsing (Format tranche)
 
 Open decision, raised by the owner on 2026-12-13. Format needs parsers
@@ -176,10 +181,8 @@ CI stays as ruled on 2026-12-03: no baseline step for now.
 
 Done on 2026-12-14, after T01 closed: the script runs under `bash`, and
 `bun run verify` passes. The sandbox probe on tarlatan v0.3.12 passed
-with it on 2026-12-15. Skills v2.2.0
-(tag `v2.2.0`, commit `dcef495`) adds the same advice to the
-agent-baseline skill; fourth-out vendors `e02757f`, so taking v2.2.0 is
-a re-vendoring step with its own intake record and the owner's OK.
+with it on 2026-12-15. Skills v2.2.0 (commit `dcef495`) added the same
+advice to the agent-baseline skill.
 
 ### Diagram generator workaround
 
@@ -297,48 +300,18 @@ From session `mxqjus4g-jrktnu`.
 
 ## Skills v2.4.0 and TypeScript
 
-The owner wants both upgraded soon (2026-12-16). What is known:
+On 2026-12-16, fourth-out refreshed the vendored skills, prose linter
+and lint fixtures to v2.4.0. The fixture test checks severity and exact
+notices, and `lint` and `engine` fail on warnings. See
+`docs/dependency-intake.md` for the toolchain pins.
 
-- The vendored skills are at `e02757f`. From there to the tag `v2.4.0`
-  eight files change in the four vendored skills, about 520 lines added.
-  `agent-baseline/baseline.md` does not change, so neither does the block
-  in AGENTS.md. Read the whole diff first: it is instructions for agents.
-- V01's code passes v2.4.0's reference lint config under our present
-  toolchain, with no finding.
-- Done on 2026-12-16: TypeScript 6.0.3 and the eslint family at the
-  versions v2.4.0 was checked with (`docs/dependency-intake.md`). The owner
-  chose one TypeScript version for everything. Move to 7 once
-  typescript-eslint supports it.
-- The vendored `tsdoc-gate.ts` now imports `typescript/unstable/*`, which
-  only 7.0 has. Our tests run a port of the old one,
-  `test/support/tsdoc-gate.ts`, on the compiler API, and passes on 6.0.3.
-  The vendored file itself cannot run here until we move to 7.
-- `lint-fixtures/` and its `expected.json` come from the same skills
-  commit, and `test/lint/fixtures.test.ts` reads them. The fixtures changed
-  with v2.4.0, and inline directives are now reported as notices, so the
-  test needs to learn those.
-- Also to update: `.claude/skills/VENDORED.json` with every hash, and
-  `docs/dependency-intake.md`. Then drop the last sentence of "Closed
-  vocabularies" in AGENTS.md.
-- The toolchain half landed as a direct dependency commit, with the owner's
-  OK, because the agents tarlatan launches have no network and cannot
-  install packages.
-- The re-vendoring is a code task. Agents cannot edit `.claude/` or
-  AGENTS.md, so the coordinator copies the skills in, rewrites the manifest
-  and corrects AGENTS.md. The agent teaches `test/lint/fixtures.test.ts`
-  about notices and errors' severity, as `lint.ts` does in the skills
-  repository, and makes `lint` and `engine` fail on warnings
-  (`--max-warnings 0`), since ESLint reports the notices as warnings.
-- The prose linter in `tools/prose/` comes from the same old commit, and it
-  changed too. Decide in the task whether it moves with the skills.
-- Roles (owner, 2026-12-16: "use Codex to implement and Claude to review.
-  Ensure we're using Sol not Astra."): Codex implements and corrects on
-  `gpt-6.2-sol`, which is tarlatan v0.3.12's default, and Claude reviews.
-  Check the model in the run's rollout file after the first launch. The
-  tarlatan session reports that the owner also paused live draws that day,
-  to save Claude usage. Until it says they have resumed, do not draw, and
-  write "owner role choice 2026-12-16 (draws paused)" where a receipt would
-  go.
+Agents that tarlatan launches have no network and cannot edit `.claude/`
+or AGENTS.md. So the coordinator installed the packages and copied the
+skills in, and Codex, run directly with `codex exec` in a scratch clone at
+the owner's request, wrote the test, lint and prose changes.
+
+Move to TypeScript 7 once typescript-eslint supports it, then replace
+the TSDoc gate's port with the vendored reference.
 
 ## How unions and orders are defined
 
