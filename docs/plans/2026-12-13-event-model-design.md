@@ -3,8 +3,8 @@
 Status: approved by the owner on 2026-12-15, with the answers recorded at
 the start of section 16. Written under tasks T01 and T01b
 (`docs/plans/2026-12-13-event-model-design-task.md` and
-`docs/plans/2026-12-13-event-model-design-T01b-task.md`). No code exists
-yet. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
+`docs/plans/2026-12-13-event-model-design-T01b-task.md`). The code of T02
+to T06a follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
 "Checks for the first code tranches"; where code and tests show this
 document wrong, fix both.
 
@@ -1191,11 +1191,34 @@ holds both roles. The substitution transitions:
 | After the game starts, a substitution that would leave one player holding both roles: the DH role (`designatedHitter`) given to the player at pitcher, the current one or one made pitcher in the same run of substitutions | refused: `PitcherAsDesignatedHitterAfterStart`; rule 5.11(b) applies only to the initial lineup card. A DH who moves to the mound is not this case: the move ends the DH role (the row above), so he never holds both | OBR rule 5.11(b) |
 | No DH: a new pitcher | takes the batting slot the substitution states, normally the one of the player he replaces | the batting order rules (not in ruling R17) |
 
-Ruling R17 verified rule 5.11(a) as the DH rule but did not quote its
-numbered conditions, so this design names each transition by what
-happens and gives no subsection numbers. Each transition is one step
-case in the Features tranche, and the coordinator matches each to its
-subsection.
+The coordinator matched each transition to its subsection on 2026-12-16,
+and the rules corrected the table in two places (T06a). The DH role ends as
+soon as, after a substitution is applied, one of these is true. The rule
+5.11(b) starter is exempt from the first two while he is both pitcher and
+DH.
+
+- The pitcher holds a batting slot (rules 5.11(a)(5), (9), (10) and (14)).
+  Rule 5.11(a)(14) was missing: a fielder who goes to the mound ends the
+  role.
+- The DH holds a fielding position (rule 5.11(a)(12)).
+- A player who has been the pitcher at any time since the run of
+  substitutions began holds another position (rules 5.11(a)(8) and
+  5.11(b)). So the order of the pitcher's move and the reliever's entry
+  makes no difference.
+
+More about the DH and the pitcher:
+
+- The rule 5.11(b) starter was replaced as pitcher if, when the run ends,
+  another player pitches and he is at no position. He may not pitch again:
+  `PitcherMayNotReturn`. A pitcher who only moved to another position may.
+- The pitcher may pinch-hit or pinch-run only for the DH (rule
+  5.11(a)(10)): `PitcherMayPinchOnlyForDesignatedHitter`.
+- The DH role may be given only in the DH's slot while the status is
+  `active` (rules 5.11(a)(3) and (7)): `DesignatedHitterRoleNotAvailable`.
+- A player who is the pitcher, or was at any time since the run began, may
+  not be given the DH role: `PitcherAsDesignatedHitterAfterStart`. The
+  exception is the rule 5.11(b) starter who still holds the DH slot and is
+  off the mound.
 
 How the state holds the fielders. In the state, `fielders` maps each of
 the nine positions to a player or to `vacant`. The setup has no vacant
@@ -1209,8 +1232,9 @@ and nobody takes his old one. F, in the relations, is the set of
 players at positions that are not vacant.
 
 When the relations are checked. A team's lineup is checked only when
-that team is in the field, and then at its first pitch or play after a
-run of substitutions. "Pitch or play" means a `pitch`, `pickoffThrow`,
+that team is in the field, at each pitch or play. An unchanged lineup
+passes again, so a fault is found at the first one after a run of
+substitutions. "Pitch or play" means a `pitch`, `pickoffThrow`,
 `runnerPlay` or `batterPlay` event. A team at bat is never checked, so a
 pinch hitter or pinch runner for a fielder is accepted, and the team
 keeps batting with the fielder's position vacant. The check comes at the
@@ -1328,9 +1352,9 @@ Each row of the transition table follows from this rule. A pinch hitter
 or runner for the DH displaces him from his slot; the DH has no
 position, so he leaves when the run ends. A DH who moves to a fielding
 position displaces that position's player from the position only, and
-he keeps his own batting slot. He leaves when the run ends only if
-another substitution of the run also takes that slot, as when the
-pitcher, who must now bat, is put into it. If the run instead moves him
+he keeps his own batting slot. If another substitution of the run takes
+that slot, he still holds his position, so he stays in the game, and the
+lineup check refuses the next pitch or play. If the run instead moves him
 to catcher and puts the pitcher into the catcher's slot, he stays in
 the game at catcher, and the catcher, displaced from both, leaves. A DH
 who moves to the mound displaces the pitcher, who has no slot under
@@ -1361,14 +1385,27 @@ named: 2 }`, though a second substitution naming T in slot 1 would
 leave every position filled and B = F true: S and T may not trade
 places in the order.
 
-The step refuses `PlayerNotInGame`,
-`ReentryNotAllowed` (OBR rule 5.10(d); not in ruling R17),
-`BattingSlotChanged` (OBR rule 5.10(a)),
-`PitcherAsDesignatedHitterAfterStart`, and, for the team in the field,
-at its first pitch or play after a run of substitutions,
-`DefenseIncomplete { team, positions }` and
-`LineupInconsistent { team, reason }` (above). The DH status changes only
-through the transitions in the table above.
+The step checks a substitution in this order (T06a):
+`SubstitutionBeforePlay` (section 8.3), `RoleNotForSide`,
+`ReentryNotAllowed` (OBR rule 5.10(d)),
+`PitcherAsDesignatedHitterAfterStart`, `DesignatedHitterRoleNotAvailable`,
+`PitcherMayNotReturn`, `BattingSlotChanged` (OBR rule 5.10(a)),
+`PitcherMayPinchOnlyForDesignatedHitter` and `NobodyToPinchFor`. At a pitch
+or play it checks the team in the field first, for
+`DefenseIncomplete { team, positions }` and then
+`LineupInconsistent { team, reason }` (above).
+
+- Each side has its own roles (owner, 2026-12-17). The team at bat enters
+  pinch hitters and pinch runners, and the team in the field enters
+  fielders and the DH. All 301,452 substitutions in 26,727 real games
+  follow this. Rule 5.10(a) would allow more.
+- A pinch hitter takes the slot due, and a pinch runner the slot of a player
+  on base.
+- A player who has left is refused even though, under the comment on rule
+  5.10(d), the plays he took part in would count (owner, 2026-12-17). It
+  happened once in those games, by mistake.
+- Limits on when a manager may make a change are the umpire's and are not
+  checked (owner, 2026-12-17): the minimum of three batters, for example.
 
 A substitution can sit anywhere in game order, including between two
 pitches of one plate appearance. Retrosheet writes a `play` line with
@@ -1402,7 +1439,7 @@ Every field is derived by replay. None is stored in the ledger.
 | `score` | runs for visitors and home |
 | `inningStartScore` | the score when the current inning's top half began, for the call rules of section 8.5 |
 | `bases` | for each base: empty, or a runner. A runner has the player; the `EventRef` of the event on which he reached, or `placed` for the extra-inning runner; the pitcher and the catcher in the game at that moment (Chadwick item 3; ruling 7); and any responsibility override |
-| `lineups` | for each team: batting slots, fielders by position (each a player or `vacant`), the DH status (`notUsed`, `active`, `ended`), the rule 5.11(b) player while he holds both roles, the players displaced in the team's open run of substitutions, the players who have left, and the slot each player has held in this game, for rule 5.10(a) (section 7.8) |
+| `lineups` | for each team: batting slots, fielders by position (each a player or `vacant`), the DH status (`notUsed`, `active`, `ended`), the rule 5.11(b) starter and whether he may still pitch, the players displaced and the players who pitched in the team's open run of substitutions, the players who have left, and the slot each player has held in this game, for rule 5.10(a) (section 7.8) |
 | `due` | for each team, the batting slot due next |
 | `plateAppearance` | the open plate appearance: batter, its first event's `EventRef`, its count (section 8.3), its pending result (section 8.3), whether a pitch was recorded, whether the last event was a pitch, who was on each base at the last pitch, whether the batter may run on the third strike, each pitcher who pitched in it with the count when he entered, each batter who batted in it with the count when he entered |
 | `status` | in progress, or ended with the reason (regulation, walk-off, called) |
@@ -1522,7 +1559,8 @@ changes it on the next replay, whichever editor wrote the pitch.
 | hit batter | `pitchHitBatter` |
 | any other pitch, a `noPitch` and an `unknown` pitch included, and any ball or strike while the count is `unknown` | `open` |
 | an `observedCount` | `open` |
-| a pickoff throw, a runner play, a substitution, a comment, an override | unchanged |
+| a pickoff throw, a runner play, a comment, an override | unchanged |
+| a substitution, allowed only while it is `open` | unchanged |
 
 `open` means the pitch that ends the plate appearance, if there is one,
 was not observed: no pitch is recorded yet, the last one was `U`, the
@@ -1551,9 +1589,10 @@ What the count and the pending result allow:
 
 - A pitch, or an `observedCount`, while the pending result is not
   `open` is `PitchAfterPlateAppearanceEnded { pending }`: the last
-  known pitch already ended the plate appearance. Any event that is
-  not a pitch, such as a runner play or a substitution, may still come
-  before the batter play.
+  known pitch already ended the plate appearance. A
+  runner play may still come before the batter play. A substitution may
+  not: it is `SubstitutionBeforePlay { pending }`, so that each result
+  stays with the batter and pitcher who made it (owner, 2026-12-17).
 - A walk or a pitched intentional walk (`intentionalWalk`) needs four
   balls, and a strikeout three strikes, when the count is known and the
   plate appearance has at least one pitch: `WalkWithoutFourBalls`,
@@ -1617,7 +1656,9 @@ step leaves that team's `due` slot where it was (section 13.2).
 
 A pinch hitter who enters mid-count takes over the count. The state
 records who batted with which count, so the later credit tranche can
-apply OBR rule 9.15(b) (section 8.9).
+apply OBR rule 9.15(b) (section 8.9). It records each pitcher in the same
+way. One who is replaced before any pitch or play is taken out of the
+record again.
 
 The batter play closes the plate appearance, and the step first checks
 its asserted `batter` (section 7.5) against the expected batter, the
@@ -1700,11 +1741,17 @@ refuses the setup and reports its identifiers instead.
 | `PitchAfterPlateAppearanceEnded` | `pending` | a pitch or an observed count after the last known pitch ended the plate appearance (section 8.3) |
 | `WalkWithoutFourBalls`, `StrikeoutWithoutThreeStrikes` | `count` | section 8.3 |
 | `PlayInconsistentWithPitch` | `pending`, `result` | a batter result that the pending result of the last known pitch does not admit (section 8.3) |
-| `PlayerNotInGame`, `ReentryNotAllowed` | `player` | section 7.8 |
-| `BattingSlotChanged` | `team`, `player`, `held`, `named` | a substitution that names a player who holds a batting slot with a different slot, or gives a slot to a player who has held one before in this game (`held` is that slot); OBR rule 5.10(a), section 7.8 |
-| `DefenseIncomplete` | `team`, `positions` | a vacant position at the fielding team's first pitch or play after substitutions (section 7.8) |
-| `LineupInconsistent` | `team`, `reason` | the lineup relation broken at the fielding team's first pitch or play after substitutions (section 7.8) |
-| `PitcherAsDesignatedHitterAfterStart` | `team`, `player` | after the start, a substitution that gives the DH role to the player at pitcher, so one player would hold both roles; rule 5.11(b) applies only to the initial lineup card (section 7.8) |
+| `SubstitutionBeforePlay` | `pending` | a substitution after the last known pitch ended the plate appearance and before its play (section 8.3) |
+| `RoleNotForSide` | `team`, `role` | a pinch hitter or runner for the team in the field, or a fielder or DH for the team at bat (section 7.8) |
+| `ReentryNotAllowed` | `team`, `player` | a player who has left the game (section 7.8) |
+| `NobodyToPinchFor` | `team`, `player`, `slot` | a pinch hitter for a slot that is not due, a pinch runner for a player not on base, or either for himself (section 7.8) |
+| `PitcherMayNotReturn` | `team`, `player` | the rule 5.11(b) starter back on the mound after he was replaced there (section 7.8) |
+| `PitcherMayPinchOnlyForDesignatedHitter` | `team`, `player`, `slot` | the pitcher pinch-hitting or pinch-running for a player other than the DH (section 7.8) |
+| `DesignatedHitterRoleNotAvailable` | `team`, `player`, `slot`, `status` | the DH role in another slot than the DH's, or with the status not `active` (section 7.8) |
+| `BattingSlotChanged` | `team`, `player`, `held`, `named` | a substitution that names a player who holds a batting slot with a different slot, or gives a slot to a player who has held one before in this game (`held` is that slot). `named` is none when the substitution states no slot. OBR rule 5.10(a), section 7.8 |
+| `DefenseIncomplete` | `team`, `positions` | a vacant position at a pitch or play of the fielding team (section 7.8) |
+| `LineupInconsistent` | `team`, `reason` | the lineup relation broken at a pitch or play of the fielding team (section 7.8) |
+| `PitcherAsDesignatedHitterAfterStart` | `team`, `player` | after the start, a substitution that gives the DH role to the pitcher or to a player who pitched since the run of substitutions began; rule 5.11(b) applies only to the initial lineup card (section 7.8) |
 | `PlacedRunnerMismatch` | `stated`, `derived` | a `radj` line whose player differs from the placed runner, or a `radj` line where no runner is placed (`derived` none). Import only: `importEventFile` makes this check, and the step never does (sections 8.5 and 8.11) |
 | `EventAfterGameEnded` | none | section 8.5 |
 | `GameNotYetOfficial` | `inning`, `half`, `outs` | rule 7.02(a)(1), section 8.5 |
@@ -2331,7 +2378,7 @@ and `"S"` as its own constants.
 | `ThirdOutKind` | `src/domain/plays.ts` | batterBeforeFirst, force, timePlay (derived by the step, section 7.6; a vocabulary because replay rows and diagnostics report it) |
 | `FieldingPosition` | `src/domain/positions.ts` | pitcher, catcher, firstBase, secondBase, thirdBase, shortstop, leftField, centerField, rightField |
 | `SubstitutionRoleTag` | `src/domain/positions.ts` | fielder, designatedHitter, pinchHitter, pinchRunner |
-| `DesignatedHitterStatus` | `src/domain/game.ts` | notUsed, active, ended (section 7.8) |
+| `DesignatedHitterStatus` | `src/domain/designated-hitter.ts` | notUsed, active, ended (section 7.8) |
 | `IllegalLineupReason` | `src/domain/game.ts` | duplicateBatter, battersAreNotFielders, designatedHitterFields, pitcherBats, battingAndFieldingDiffer (section 7.8) |
 | `PitchSequenceItemKind` | `src/domain/raw-line.ts` | pitchItem, pickoffThrowItem, runnerPlayMarker (section 8.8) |
 | `DecodedRecordKind` | `src/domain/raw-line.ts` | playLine, gameEvent, statedPlacedRunner (section 8.11) |

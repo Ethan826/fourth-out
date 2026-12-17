@@ -16,10 +16,13 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-16: the vocabulary change in the skills repository
   (v2.4.0), Effect 4.2.1 here, and V01, which made every vocabulary a
   `Schema.Enum`.
-- Next: T06a, substitutions. T06 is split in three (the build plan), and
-  the task is `docs/plans/2026-12-16-T06a-substitutions-task.md`.
-- No session is open, and tarlatan's worktree was reset to `main` on
-  2026-12-16.
+- Done on 2026-12-17: T06a, substitutions and the lineups during a game.
+- Next: T06b, extra innings, the placed runner, the end of a game and a
+  called game (the build plan). No task is written yet. Then T06c.
+- No session is open. tarlatan's worktree still has T06a's changes
+  uncommitted, all of them in the commit "substitutions and the lineups
+  during a game". Before the next task review, confirm that and reset it to
+  `main`.
 - Ask for the push with the commits each time a task lands (2026-12-16).
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
@@ -238,16 +241,12 @@ operational transformation (Ellis and Gibbs, 1989).
 ## Overruled in T01b, for the implementation tranches
 
 T01's findings N1 to N4 and T01b's finding `mxpd5eex-3xu6ln:R1` were
-fixed in T01b. These two, from the last review of session
-`mxpb2epx-ucvotd`, are open and kept verbatim.
+fixed in T01b. Of the two from the last review of session
+`mxpb2epx-ucvotd`, N2 was settled by T06a. N1 is open and kept verbatim.
 
 #### mxpdunoh-at8wpi:N1 (minor)
 
 Claim F6's fixed cases list the section 13.9 plays export can write as 'P, Q, F, F2, F0, M1, M2, M1c, M2c, Mc, McF and T0', but section 11.5 now lists the new play R as writable too, and the 11.2 row says R imports as F0 does. Add R to F6's list so the claim tests what 11.5 promises.
-
-#### mxpdunoh-at8wpi:N2 (minor)
-
-Section 7.8, in the paragraph that explains the transition table, still says a DH who moves to a fielding position 'leaves when the run ends only if another substitution of the run also takes that slot, as when the pitcher ... is put into it'. The F1 fix added that a displaced player who keeps a position does not leave and fails the lineup checks at the next pitch or play. The leave rule ('no fielding position and no batting slot') agrees with the new sentence, so the older example contradicts both, and under rule 5.11(a) the pitcher batting in the DH's slot while the DH stays in the field is not a legal move anyway. Reword the older example to say what really happens: he stays in the game and the lineup check refuses it.
 
 ## Known limits of T03
 
@@ -279,23 +278,16 @@ From session `mxqe97fd-h4jmgb`.
   `PO1(E1).3-H`. `count-runner-parts.py`, beside the event files, counts
   these lines.
 
-## Left by T05
+## Left by T06a
 
-From session `mxqjus4g-jrktnu`.
+From session `mxre522e-m8w7jk`. T05's two leftovers are done in it.
 
-- For T06: add a test of the `forceOut` mark on a play that makes the
-  third out with no order, where the kind is open and no order gives a
-  force. One out, the batter out at first and an unforced runner from
-  second out at third is such a play. The step accepts the mark, and no
-  test would notice if it did not.
-- For T06, a bug (`mxqmsz3r-7hud8c:F1`): a foul-fly error should clear
-  `mayRunOnThirdStrike`, because a batter who stays at the plate shows
-  that the strike before it was not his third. One out, a runner on
-  first; an unknown pitch, a swinging strike, a foul-fly error that moves
-  the runner to second, then a strikeout with the batter safe at first.
-  The step refuses it as `BatterMayNotRun`, and rule 5.05(a)(2) allows
-  it. The fix is in `stillAtBat` in `src/features/half-inning.ts`; the
-  oracle's `strikeUnseen` probably needs it too.
+- For T06b: a pinch runner for the placed runner (section 13.6), and the two
+  `NotYetSupported` cases still in `step`.
+- For T08: the import meets `ReentryNotAllowed` in one real game
+  (BOS201708250, Chris Young's turn at bat in the ninth).
+- The code and its tests cite this session's ruling R10 by number in a few
+  comments. The session record has its text.
 
 ## Skills v2.4.0 and TypeScript
 
@@ -324,12 +316,8 @@ needs it.
 From the coordinator's reading of the 2026 Official Baseball Rules on
 2026-12-15, after T01b's last review:
 
-- Rule 5.11(a)(10) lets the game pitcher pinch-hit or pinch-run only for
-  the DH. The design's table ends the DH role when a pitcher pinch-hits
-  and does not say for whom he may. Test it.
-- Under rule 5.11(b), a starting pitcher who is also the DH can no longer
-  pitch once he is replaced as pitcher. The design does not state this.
-  Test it.
+Both notes on rule 5.11, about the pitcher who pinch-hits and the starter
+who is also the DH, were settled and tested by T06a.
 
 Papers: the bibliographic details of Lamport 1978, Roh et al. 2011,
 Attiya et al. 2016, Tarjan 1972, Myers 1986 and Weiss et al. 2010 match

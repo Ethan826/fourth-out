@@ -10,13 +10,13 @@ statement of what to build. When this file and `vision.md` disagree about
 what is being built, `vision.md` wins. When they disagree about how, this
 file wins.
 
-Status (2026-12-16): the core event model is designed and approved
+Status (2026-12-17): the core event model is designed and approved
 (`docs/plans/2026-12-13-event-model-design.md`). The ledger with its fold
 (T02), the typed events and lineup cards (T03), and the step for pitches,
-runner plays and plate appearances (T04) and for batter plays (T05) are
-built. The order of the rest is in
+runner plays and plate appearances (T04), for batter plays (T05) and for
+substitutions (T06a) are built. The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
-comes before T06.
+comes next.
 
 ## Commands
 
