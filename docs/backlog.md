@@ -303,9 +303,11 @@ record and then entering Effect is a smell. This covers every vocabulary,
   definition, which the owner also calls a smell. It keeps exact member
   types with no casts, and a larger union spreads a smaller one's
   `enums`. `Schema.Literals` would need bare strings at each use.
-- Order of work, agreed with the owner: the skill changes first, fourth-out
-  takes it by re-vendoring, and the conversion is a task of its own
-  between T05 and T06, with no change in behavior.
+- Order of work: the skill was changed first (v2.4.0). The conversion is a
+  task of its own, V01, between T05 and T06, with no change in behavior.
+  Re-vendoring follows it, because the new lint refuses the old form.
+- Text forms: nothing uses one yet, so V01 adds none. Derive one with
+  `Schema.toFormatter` when a log or a message first needs it.
 - Approved by the owner: `src/features/places.ts` exports `Order`
   instances and keeps its ranks private. The order of where a runner ends
   compares distance only, so its name says so, as `byDistance` does.
