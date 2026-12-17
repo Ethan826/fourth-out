@@ -6,7 +6,7 @@ in `package.json`, and `bun install` resolves it into the committed
 lint config was checked against (`.claude/skills/effect-v4/lint/README.md`),
 which is also tarlatan's toolchain.
 
-## effect 4.1.4
+## effect 4.2.1
 
 - Why: the owner chose TypeScript with Effect v4 for the project
   (2026-12-03). Schema decodes the Retrosheet and handoff formats; the
@@ -24,8 +24,26 @@ which is also tarlatan's toolchain.
 - Security and supply chain: no install scripts, no downloaded binaries.
 - License: MIT.
 - Pinning: exact. `@effect/vitest` moves with it.
+- Upgrade from 4.1.4 on 2026-12-16, at the owner's request. Reviewed: the
+  changelog for 4.1.5 to 4.2.1, against every Effect function that `src/`
+  and `test/` call. No code changed, and no new package came in. What
+  touches this project:
+  - String helpers now run at once when called with the string first, so
+    one passed as a callback needs a unary wrapper. None is passed here.
+  - A `Result` serializes its value under `success`, where it used
+    `value`. Nothing here serializes a `Result`; the handoff format must
+    not either.
+  - `Order.Struct` compares symbol fields, and `Array.sort` applies the
+    order to `undefined`. The sorts here have neither.
+  - `Arbitrary` shrinks strings differently, so a recorded replay token
+    may need to be recorded again. None is kept.
+  - `DateTime.make` reads a string with no zone as UTC. No dates yet.
 
-## @effect/vitest 4.1.4 and vitest 5.1.0
+  All 850 tests passed on every run of a dozen, and test times are
+  within the machine's noise of 4.1.4. The vendored skills were checked against
+  4.1.4; the next re-vendoring brings the ones checked against 4.2.1.
+
+## @effect/vitest 4.2.1 and vitest 5.1.0
 
 - Why: Effect-aware tests (`it.effect`, shared layers) and their runner.
 - Alternatives considered: `bun test`, which `@effect/vitest` does not
