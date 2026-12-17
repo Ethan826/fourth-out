@@ -23,8 +23,8 @@ function from a count and an effect to the next count and pending result.
 1. **Nothing changes outside the code.** Every ledger folds, replays and is
    decided exactly as before, with the same states and refusals. `CountEffect` is
    never stored, so no file changes.
-2. **One transition.** One function holds every rule of section 8.3's two tables.
-   No other code compares a pitch outcome to find the count or the pending
+2. **One transition.** One definition holds every rule for a pitch in section
+   8.3's two tables. Its two callers may each call it. No other code compares a pitch outcome to find the count or the pending
    result.
 3. **The compiler checks the cases.** Adding an effect without its transition
    does not compile.
@@ -33,8 +33,12 @@ function from a count and an effect to the next count and pending result.
 
 The twenty members of `PitchOutcome`, and the counts an open plate appearance can
 have: 0 to 3 balls with 0 to 2 strikes, and unknown. The step refuses a pitch
-once the pending result is not `open`, so the function never sees one. It stays
-total for any `Count`, as `countAfter` is today.
+once the pending result is not `open`, so the function never sees one. Property
+P11 does go past those counts, so the function keeps today's answers for any
+`Count`. Balls and strikes go on adding up. After an effect that neither puts the
+ball in play nor hits the batter, four or more balls give `fourthBall`, then three
+or more strikes give `thirdStrike`. At 4-3, a no-pitch leaves 4-3 and
+`fourthBall`.
 
 ## Rulings
 
@@ -59,12 +63,15 @@ the coordinator's.
 4. **Exhaustive.** Use `Match.exhaustive`, or a `Record` keyed by the effects. No
    `Match.orElse`.
 5. **`countEffectOf`** stays the one table from an outcome to its effect.
-6. **`Schema` and `Match` only.** No state machine library (owner, 2026-12-17).
+6. **No state machine library** (owner, 2026-12-17). `Schema`, `Match`, `Option`
+   and a `Record` are enough.
 7. **T06c's leftover** (`mxrwkqno-yxr70x:F1`) is a test alone. It goes in
    `test/features/decide-refusals.test.ts`, since `replay-decide.test.ts` has 245
    lines. Start from one ledger that has a refused event. A record at the end is `RecordAfterError`. An insert before the refused
    event is accepted, with its stored anchor, and its replay still flags the same
-   event.
+   event. Both acts record the same harmless event. The entry just before the
+   refused one in the walk is not the refused entry's own anchor, so the two
+   anchors differ.
 
 ## Out of scope
 
@@ -76,12 +83,14 @@ cleanup. A finding about one of these is later work.
 
 | Fact | A wrong version that must fail |
 | --- | --- |
-| Each of the 7 effects from each of the 13 counts, 91 transitions, gives the count and pending result of section 8.3 | A foul at two strikes adds a strike |
+| Each of the 7 effects from each of the 13 counts, 91 transitions, gives the count and pending result of section 8.3 | A foul at two strikes adds a strike; a foul at one strike does nothing |
+| A no-pitch at 4-3 leaves 4-3 and `fourthBall` | `thirdStrike` is looked at first |
 | A third strike on a foul bunt is pending `thirdStrike` | A foul bunt has the foul's effect |
-| A hit batter is pending `pitchHitBatter`, a ball in play `ballInPlay`, also at an unknown count | The two effects swapped |
-| An unknown pitch makes the count unknown, and a later ball or strike leaves it so | An unknown pitch leaves the count alone |
-| After a strike at an unknown count, a strikeout is judged at that pitch; after a foul it is not | `mayBeThirdStrike` takes a foul as a third strike |
-| Ruling 7's pair | Every record is refused while the game holds a refused event |
+| A hit batter is pending `pitchHitBatter`, a ball in play `ballInPlay`, also at an unknown count | The two effects swapped; both give `open` at an unknown count |
+| An unknown pitch makes the count unknown, and a later ball or strike leaves it so | An unknown pitch leaves the count alone; a ball makes an unknown count 1-0 |
+| After a strike at an unknown count, a strikeout is judged at that pitch; after a foul it is not | `mayBeThirdStrike` takes a foul as a third strike; it ignores a strike at an unknown count |
+| Ruling 7's pair | Every record is refused while the game holds a refused event; an insert before is anchored on the refused entry's own anchor |
+| Property 3 | A new member of `CountEffect` with no transition: `tsc` fails where the effects are dispatched |
 
 Write the expected transitions by hand or from a direct count in the test, never
 from `count.ts`. The three tables in `test/features/count.test.ts` and property
@@ -89,7 +98,9 @@ P11 keep every expected value; only the calls change. No other existing test
 changes, apart from the export count.
 
 Before the handoff, make each wrong version above, one at a time, and record the
-test that fails. Restore the code each time.
+test that fails, or the compiler's error for the last row. Existing tests may be
+the ones that catch some. These edits may touch files outside the list below, as
+`src/features/decision-checks.ts` for ruling 7. Restore the code each time.
 
 No test with the five-second limit may take more than one second when the suite
 runs alone.
@@ -110,6 +121,13 @@ runs alone.
 - TSDoc on every export, with the design section it implements. Never cite a
   ruling of this task by number in the code.
 - Edit nothing under `docs/`. The coordinator corrects the design.
+
+## Task review
+
+Codex reviewed this task on 2026-12-17 (`mxrxbs3s-h2rxzt`), with four findings,
+all accepted. F1 allowed the temporary edits for the wrong versions. F2 fixed the
+answers past the end of a plate appearance. F3 narrowed property 2 and ruling 6.
+F4 added the second wrong version in most rows and the compiler's row.
 
 ## Done when
 
