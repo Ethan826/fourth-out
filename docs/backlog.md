@@ -18,11 +18,10 @@ Read this first in a new session, then "Delegation" and the skill
   `Schema.Enum`.
 - Done on 2026-12-17: T06a, substitutions and the lineups during a game.
 - Next: T06b, extra innings, the placed runner, the end of a game and a
-  called game (the build plan). No task is written yet. Then T06c.
-- No session is open. tarlatan's worktree still has T06a's changes
-  uncommitted, all of them in the commit "substitutions and the lineups
-  during a game". Before the next task review, confirm that and reset it to
-  `main`.
+  called game. The task is `docs/plans/2026-12-17-T06b-game-endings-task.md`.
+  Then T06c.
+- No session is open, and tarlatan's worktree was reset to `main` on
+  2026-12-17.
 - Ask for the push with the commits each time a task lands (2026-12-16).
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
@@ -286,6 +285,11 @@ From session `mxre522e-m8w7jk`. T05's two leftovers are done in it.
   `NotYetSupported` cases still in `step`.
 - For T08: the import meets `ReentryNotAllowed` in one real game
   (BOS201708250, Chris Young's turn at bat in the ninth).
+- For T08, found while writing T06b: in eight of the games the home club
+  batted first (`info,htbf,true`), and "home team" in the rules and in the
+  step is the team that bats last. Games before 2020 have no placed runner, so
+  the import needs a rules profile for them. One tied game was called and never
+  resumed (PIT201609290), which the step refuses as `CalledGameTied`.
 - The code and its tests cite this session's ruling R10 by number in a few
   comments. The session record has its text.
 
