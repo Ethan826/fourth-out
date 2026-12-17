@@ -13,11 +13,15 @@ Read this first in a new session, then "Delegation" and the skill
   fold), T03 (the typed events and lineup cards), T04 (the step for
   pitches, runner plays and plate appearances) and T05 (batter plays,
   awards and third outs). Each has a session record in `docs/plans/`.
+- Done on 2026-12-16: the vocabulary change in the skills repository
+  (v2.4.0, which closed its issue 13), and Effect 4.2.1 here.
 - Next, in this order:
-  1. the vocabulary change in the skills repository,
-     github.com/Ethan826/skills/issues/13;
-  2. fourth-out takes it and converts its vocabularies, a task of its own
-     ("How unions and orders are defined", below);
+  1. V01, `docs/plans/2026-12-16-V01-schema-enum-task.md`: the code's
+     vocabularies become `Schema.Enum`. It comes before the new skills,
+     whose lint refuses the old form. It is the first task here with drawn
+     roles ("Live role draws", below);
+  2. re-vendor the skills at v2.4.0, and correct "Closed vocabularies" in
+     AGENTS.md and section 9 and claim V1 of the design;
   3. T06, whose task starts from "Left by T05" and "Checks for the first
      code tranches".
 - Ask for the push with the commits each time a task lands (2026-12-16).
