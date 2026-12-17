@@ -57,19 +57,26 @@ which is also tarlatan's toolchain.
 - License: MIT.
 - Pinning: exact.
 
-## typescript 5.9.3
+## typescript 6.0.3
 
 - Why: the compiler and the type-aware lint rules.
-- Alternatives considered: TypeScript 7, which typescript-eslint 8.54.0 does
-  not accept.
+- Alternatives considered: TypeScript 7.0.2, which typescript-eslint does not
+  accept (8.74.0 and 8.76.0 both require a version below 6.1). Compiling
+  with 7 and linting with 6 would mean keeping two versions; the owner chose
+  one (2026-12-16).
 - Footprint: dev-only, no dependencies.
 - License: Apache-2.0.
-- Pinning: exact, held below 6.0 until typescript-eslint supports newer.
+- Pinning: exact, held below 6.1 until typescript-eslint supports 7.
+- Upgrade from 5.9.3 on 2026-12-16. No code changed. `tsconfig.json` already
+  sets the options whose defaults we rely on, and the TSDoc gate's port
+  (`test/support/tsdoc-gate.ts`) works on the 6.0.3 compiler API.
 
-## eslint 9.39.2, @eslint/js 9.39.2, typescript-eslint 8.54.0, eslint-plugin-functional 9.0.4
+## eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-functional 10.0.1
 
 - Why: the house rules (`.claude/skills/effect-v4/lint/eslint.rules.js`)
-  are written for exactly these versions.
+  are checked against exactly these versions from skills v2.4.0 on. The
+  copy vendored now, from before that, was checked against the old ones,
+  and its fixtures pass on these.
 - Alternatives considered: Biome or oxlint (neither runs the type-aware
   rules or eslint-plugin-functional).
 - Footprint: dev-only.
@@ -79,6 +86,20 @@ which is also tarlatan's toolchain.
   repository's `checks/effect-v4-lint`, which pins the same set.
 - License: MIT.
 - Pinning: exact, as one family.
+- Upgrade on 2026-12-16 from 9.39.2, 9.39.2, 8.54.0 and 9.0.4. Reviewed by
+  comparing the resolved config of four files before and after: six more
+  rules are on, none went off, and our code breaks none of them.
+  - Three of the six come from @eslint/js: `no-unassigned-vars`,
+    `no-useless-assignment` and `preserve-caught-error`.
+  - Changing the versions alone left `@typescript-eslint/type-utils` 8.54.0
+    in `bun.lock`, under eslint-plugin-functional. It requires TypeScript
+    below 6.0, and no check noticed.
+    `bun update @typescript-eslint/type-utils` removed it. After the next
+    upgrade, search `bun.lock` for the old version numbers.
+  - `bun audit` goes from three advisories to one, in deepmerge-ts 7.1.6
+    under eslint-plugin-functional (GHSA-ggr8-5vv4-36mx, high). The fix is in
+    8.0.0, outside the range the plugin accepts. It is a development tool
+    that reads only our own config.
 
 ## Vendored skills (github.com/Ethan826/skills)
 
