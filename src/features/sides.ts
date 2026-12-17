@@ -2,8 +2,9 @@
  * Who bats, who fields, and who is due (design sections 8.1 and 8.4),
  * and the open plate appearance as it starts.
  */
-import { Array as Arr, Option } from "effect"
+import { Array as Arr, Option, Record as Rec } from "effect"
 import { Base } from "../domain/bases.ts"
+import { DesignatedHitterStatus } from "../domain/designated-hitter.ts"
 import {
   Half,
   Team,
@@ -49,6 +50,7 @@ export const slotAfter = (lineup: TeamLineup, slot: number): number =>
  */
 export const openingPlateAppearance = (
   batter: PlayerId,
+  pitcher: Option.Option<PlayerId>,
 ): PlateAppearanceState => ({
   batter,
   firstEvent: Option.none(),
@@ -56,6 +58,10 @@ export const openingPlateAppearance = (
   pitchRecorded: false,
   pending: PendingResult.enums.Open,
   afterPitch: false,
+  pitchers: Arr.map(Option.toArray(pitcher), startingEntry),
+  batters: [startingEntry(batter)],
+  pitcherParticipated: false,
+  batterParticipated: false,
   mayRunOnThirdStrike: Option.none(),
   runnersAtPitch: {
     [Base.enums.First]: Option.none(),
@@ -63,6 +69,8 @@ export const openingPlateAppearance = (
     [Base.enums.Third]: Option.none(),
   },
 })
+
+const startingEntry = (player: PlayerId) => ({ player, count: startingCount })
 
 /**
  * The plate appearance of the batting team's due batter in a state whose
@@ -72,7 +80,11 @@ export const plateAppearanceDue = (
   state: Pick<GameState, "half" | "lineups" | "due">,
 ): PlateAppearanceState => {
   const team = battingTeam(state.half)
-  return openingPlateAppearance(batterIn(state.lineups[team], state.due[team]))
+  const defense = state.lineups[fieldingTeam(state.half)]
+  return openingPlateAppearance(
+    batterIn(state.lineups[team], state.due[team]),
+    pitcherOf(defense),
+  )
 }
 
 /**
@@ -104,29 +116,49 @@ export const initialState = (setup: GameSetup): GameState => {
   return { ...state, plateAppearance: plateAppearanceDue(state) }
 }
 
-/** The fielding team's pitcher and catcher, who go with a new runner. */
-export const batteryOf = (state: GameState) => {
-  const fielders = state.lineups[fieldingTeam(state.half)].fielders
-  return {
-    pitcher: fielders[FieldingPosition.enums.Pitcher],
-    catcher: fielders[FieldingPosition.enums.Catcher],
-  }
-}
+/** The player at a position, if filled (design section 7.8). */
+export const fielderAt = (
+  lineup: TeamLineup, position: FieldingPosition,
+): Option.Option<PlayerId> => lineup.fielders[position]
+
+/** The pitcher at this point, if the mound is occupied (section 7.8). */
+export const pitcherOf = (lineup: TeamLineup): Option.Option<PlayerId> =>
+  fielderAt(lineup, FieldingPosition.enums.Pitcher)
 
 /**
  * A lineup card as the state holds it: identifiers only (claim V2). The
  * fielders are read at the nine declared positions, so an undeclared key
  * on the card is ignored (coordinator ruling R6).
  */
-const lineupOf = (card: Lineup): TeamLineup => ({
-  slots: Arr.map(card.slots, (player) => player.id),
-  fielders: fielderIdsOf(card.fielders),
-})
+const lineupOf = (card: Lineup): TeamLineup => {
+  const slots = Arr.map(card.slots, (player) => player.id)
+  const designatedHitterSlot = card.designatedHitterSlot
+  const designated = Option.flatMap(
+    designatedHitterSlot, (slot) => Arr.get(slots, slot - 1),
+  )
+  const pitcher = card.fielders[FieldingPosition.enums.Pitcher].id
+  return {
+    slots,
+    fielders: Rec.map(fielderIdsOf(card.fielders), Option.some),
+    designatedHitterSlot,
+    designatedHitterStatus: Option.isSome(designatedHitterSlot)
+      ? DesignatedHitterStatus.enums.Active
+      : DesignatedHitterStatus.enums.NotUsed,
+    dualRoleStarter: Option.filter(designated, (player) => player === pitcher),
+    pitcherMayNotReturn: false,
+    displaced: [],
+    pitchersInRun: [],
+    left: [],
+    slotsHeld: Arr.reduce(slots, {}, (held, player, index) => ({
+      ...held, [player]: index + 1,
+    })),
+  }
+}
 
 /** The identifier of the player at each of the nine positions. */
 const fielderIdsOf = (
   fielders: Lineup["fielders"],
-): TeamLineup["fielders"] => {
+): Readonly<Record<FieldingPosition, PlayerId>> => {
   const idAt = (position: FieldingPosition) => fielders[position].id
   return {
     [FieldingPosition.enums.Pitcher]: idAt(FieldingPosition.enums.Pitcher),

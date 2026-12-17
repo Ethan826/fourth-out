@@ -9,10 +9,11 @@ import { Base } from "../../src/domain/bases.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
-import type { Plain } from "../features/step-oracle.ts"
+import type { Orders, Plain } from "../features/step-oracle.ts"
 import { chooser, oneOf, type Choose } from "./choices.ts"
 import {
   batterPlayFor,
+  orders,
   runnerPlayFor,
   strikeoutRunnerFor,
 } from "./game-plays.ts"
@@ -71,7 +72,9 @@ const pitchFor = (choose: Choose): EncodedGameEvent =>
   )
 
 /** The event a script number picks, given the plain scorer's state. */
-export const eventFor = (seed: number, plain: Plain): EncodedGameEvent => {
+export const eventFor = (
+  seed: number, plain: Plain, battingOrders: Orders = orders,
+): EncodedGameEvent => {
   const choose = chooser(seed)
   const occupied = baseList.filter(
     (_, index) => plain.bases[index] !== undefined,
@@ -87,16 +90,17 @@ export const eventFor = (seed: number, plain: Plain): EncodedGameEvent => {
   }
   if (kind < 30) return runnerPlayFor(choose, occupied, plain)
   if (plain.strikeUnseen && choose(2) === 0) {
-    return strikeoutRunnerFor(choose, plain)
+    return strikeoutRunnerFor(choose, plain, battingOrders)
   }
   return groundRuleNow(choose, occupied, plain)
     ? batterPlayFor(
         choose,
         occupied,
         plain,
+        battingOrders,
         BatterResult.enums.GroundRuleDouble,
       )
-    : batterPlayFor(choose, occupied, plain)
+    : batterPlayFor(choose, occupied, plain, battingOrders)
 }
 
 /**

@@ -142,7 +142,9 @@ const batterPlayed = (
   const after = played(state, places, reading.counts)
   const play = { codes: reading.codes, thirdOut: reading.thirdOut }
   if (keepsBatter) {
-    return overIfThree({ ...after, pitchLast: false, ended: "", play })
+    return overIfThree({
+      ...after, pitchLast: false, strikeUnseen: false, ended: "", play,
+    })
   }
   const name = (each: string | undefined) => (each === atBat ? batter : each)
   const due: [number, number] = [state.due[0], state.due[1]]

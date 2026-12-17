@@ -25,6 +25,7 @@ import {
 } from "../../src/features/step.ts"
 import { player } from "../support/cards.ts"
 import { expectRefusal } from "../support/refusal-cases.ts"
+import { refuses } from "../support/refusals.ts"
 import {
   balk,
   ball,
@@ -191,8 +192,11 @@ describe("what T04 refused as T05's, as T05 scores it", () => {
 })
 
 describe("ruling 3: what T04 refuses as T06's", () => {
-  it("a substitution", () => {
-    expectRefusal({ seed: {}, events: [substitution], refusal: forT06 })
+  it("a leadoff pinch hitter takes the plate", () => {
+    expect(view(played({}, substitution))).toMatchObject({
+      due: "ph1",
+      count: "0-0",
+    })
   })
 
   it("a called game", () => {
@@ -203,9 +207,9 @@ describe("ruling 3: what T04 refuses as T06's", () => {
     const topNinth = seeded({ inning: 9, outs: 2 })
     const bottom = after(topNinth, at("2@A#0", strikeout("d1")))
     expect(view(bottom).inn).toBe("B9")
-    for (const event of [ball, comment("x"), walk("bumba001")]) {
+    for (const event of [ball, comment("x"), walk("bumba001"), substitution]) {
       const next = at("3@A#0", event)
-      expect(step(bottom, next)).toEqual(Result.fail(forT06(next.ref)))
+      refuses(bottom, next, forT06(next.ref))
     }
   })
 })

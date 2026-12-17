@@ -1,79 +1,81 @@
 /**
- * The step (design section 8.2): `start` takes the effective setup to
- * the state before any event, and `step` takes a state and one effective
- * event to the next state or to one named refusal. It is total, never
- * throws, and never applies part of an event: it computes the whole next
- * state and returns it only if every check passed (ruling 10). The order
- * of the checks, when one event breaks several rules, is written here
- * and nowhere else (coordinator ruling R1, item 2, lettered a to p, with
- * task ruling 4, `BatterMayNotRun` between (f) and (h), owner ruling
- * R3, point B, and a crossing before the runner ahead's right after (o),
- * coordinator ruling R8, F1).
+ * Replay one event atomically (sections 7.8 and 8.2 to 8.6).
+ *
+ * Check order follows coordinator ruling R1, item 2, lettered (a) to (p),
+ * owner ruling R3, point B, coordinator ruling R8, F1, and T06a ruling 10.
+ *
+ * All events start with (a), the supported inning and half. Pitches,
+ * pickoff throws, runner plays and batter plays then check the fielding
+ * team for DefenseIncomplete, followed by LineupInconsistent. This file
+ * runs the support check and calls defense.ts for the lineup checks.
+ *
+ * The remaining checks handled here depend on the event.
+ *
+ * - Pitch and observed count check (e), whether a play is owed.
+ * - Pickoff throw and comment have no further checks.
+ * - Responsibility override checks (h), whether its base has a runner.
+ * - Batting order adjustment gives BattingOutOfTurnNotSupported.
+ * - Game called gives NotYetSupported.
+ *
+ * substitution.ts checks SubstitutionBeforePlay, RoleNotForSide,
+ * ReentryNotAllowed, PitcherAsDesignatedHitterAfterStart,
+ * DesignatedHitterRoleNotAvailable, PitcherMayNotReturn, BattingSlotChanged,
+ * PitcherMayPinchOnlyForDesignatedHitter, then NobodyToPinchFor.
+ *
+ * step-play.ts handles the remaining checks for runner and batter plays.
+ *
+ * - Runner play checks (g), the required preceding pitch, then the shared
+ *   play checks below.
+ * - Batter play checks for a balk alongside, a batter still at bat (c),
+ *   a mismatched asserted batter (d), result inconsistent with the pitch
+ *   (e), a short count (f), and ineligibility to run on a third strike,
+ *   then the shared play checks below.
+ *
+ * The shared play checks start at (h) with a named empty base, conflicting
+ * parts, award conflict, runners on one base, runner passing, excess outs,
+ * invalid force removal, missing order and invalid order (o). A crossing
+ * before the runner ahead is checked next, followed by inconsistent marks (p).
  */
-import { Match, Option, Result } from "effect"
+import { Match, Option, Record as Rec, Result } from "effect"
 import type { EffectiveEvent, EventRef } from "../domain/effective.ts"
 import {
   GameEventKind,
-  type BatterPlay,
   type GameEvent,
   type ResponsibilityOverride,
-  type RunnerPlay,
 } from "../domain/events.ts"
 import type { KnownCount, PitchOutcome } from "../domain/pitch.ts"
-import type { Applied, GameState } from "../domain/state.ts"
-import { conflictWithAward } from "./awards.ts"
+import type { GameState } from "../domain/state.ts"
+import { participated } from "./appearance-entries.ts"
 import { runnersOn } from "./batter-awards.ts"
-import { balkAlongside, batterStillAtBat } from "./batter-checks.ts"
-import { forcesOf } from "./forces.ts"
-import { afterBatterPlay, afterRunnerPlay, charged } from "./half-inning.ts"
+import { checkDefense, type Battery } from "./defense.ts"
+import { charged } from "./half-inning.ts"
 import {
   BattingOutOfTurnNotSupported,
   LaterTranches,
   RunnerNotOnBase,
-  type Inconsistency,
 } from "./inconsistencies.ts"
 import {
   afterObservedCount,
   afterPitch,
   afterThrowOrRunnerPlay,
-  assertedBatterMismatch,
-  countShort,
-  inconsistentWithPitch,
-  noPitchBefore,
   noted,
   pitchAfterEnd,
 } from "./plate-appearance.ts"
-import {
-  crossedBeforeRunnerAhead,
-  playOrderInvalid,
-  playOrderMissing,
-} from "./play-order.ts"
-import { batterPlayTerms, runnerPlayTerms, type Play } from "./play-terms.ts"
-import {
-  resolveOutcomes,
-  runnerPassed,
-  runnersOnOneBase,
-  tooManyOuts,
-} from "./resolve.ts"
-import { claimsOf, conflictingParts, emptyBaseNamed } from "./runner-claims.ts"
-import { forceRemovedInvalid, markInconsistent } from "./out-checks.ts"
+import { fieldingTeam } from "./sides.ts"
+import { stepBatterPlay, stepRunnerPlay } from "./step-play.ts"
+import { applied, passing, type Stepped } from "./step-result.ts"
+import { stepSubstitution } from "./substitution.ts"
+import { closeSubstitutionRun } from "./substitution-lineup.ts"
 import { beyondSupport, notYet } from "./support.ts"
-import { scored, thirdOutMade, type Scored } from "./third-out.ts"
-import { batterMayNotRun, thirdStrikeMoment } from "./third-strike.ts"
+import { thirdStrikeMoment } from "./third-strike.ts"
 
+export * from "../domain/lineup-refusals.ts"
 export * from "./inconsistencies.ts"
 export { start } from "./start.ts"
 
-/** A check of the order: none when it passes, or its refusal. */
-type Check = Option.Option<Inconsistency>
-
-/** What the step gives: the next state, or one refusal. */
-type Stepped = Result.Result<Applied, Inconsistency>
-
 /**
- * The next state after one event, or the first refusal in the order of
- * coordinator ruling R1, item 2 (design sections 8.2 to 8.6). Check (a),
- * the end of the step's support, comes before every kind of event.
+ * The next state or the first refusal, in check order (sections 8.2 to 8.6).
+ * Check (a), the end of support, comes before every event kind.
  */
 export const step = (
   state: GameState,
@@ -83,21 +85,32 @@ export const step = (
     ? Result.fail(notYet(ref, LaterTranches.T06))
     : stepOfKind(state, ref, event)
 
-/** A check as a result: success when it passes. */
-const passing = (check: Check): Result.Result<void, Inconsistency> =>
-  Option.match(check, { onNone: () => Result.void, onSome: Result.fail })
-
-/** An applied event that is not a play: no resolution. */
-const applied = (after: GameState): Stepped =>
-  Result.succeed({ after, resolution: Option.none() })
-
-/** The state with a new open plate appearance. */
+/** The state with a new open plate appearance (section 8.4). */
 const withPlate = (
   state: GameState,
   plateAppearance: GameState["plateAppearance"],
 ): GameState => ({ ...state, plateAppearance })
 
-/** Each kind of event, after check (a); (b) is the reserved and T06's. */
+/**
+ * Gate field actions on the defense, provisionally close both runs and
+ * mark participation (rulings 10, 11). See the file header for check order.
+ * Scoring commits the changes only on success (section 8.2).
+ */
+const onField = (
+  state: GameState,
+  ref: EventRef,
+  score: (ready: GameState, battery: Battery) => Stepped,
+): Stepped => {
+  const defense = fieldingTeam(state.half)
+  return Result.flatMap(checkDefense(state.lineups[defense], defense, ref),
+    (battery) => score({
+      ...state,
+      lineups: Rec.map(state.lineups, closeSubstitutionRun),
+      plateAppearance: participated(state.plateAppearance),
+    }, battery))
+}
+
+/** Each kind of event after check (a), with field actions gated first. */
 const stepOfKind = (
   state: GameState,
   ref: EventRef,
@@ -106,34 +119,35 @@ const stepOfKind = (
   Match.value(event).pipe(
     Match.tagsExhaustive({
       [GameEventKind.enums.Pitch]: ({ outcome }) =>
-        stepPitch(state, ref, outcome),
+        onField(state, ref, (ready) => stepPitch(ready, ref, outcome)),
       [GameEventKind.enums.ObservedCount]: (count) =>
         stepObservedCount(state, ref, count),
       [GameEventKind.enums.PickoffThrow]: () =>
-        applied(
-          withPlate(state, afterThrowOrRunnerPlay(state.plateAppearance, ref)),
-        ),
+        onField(state, ref, (ready) => applied(withPlate(
+          ready, afterThrowOrRunnerPlay(ready.plateAppearance, ref),
+        ))),
       [GameEventKind.enums.Comment]: () =>
         applied(withPlate(state, noted(state.plateAppearance, ref))),
       [GameEventKind.enums.ResponsibilityOverride]: (override) =>
         stepOverride(state, ref, override),
       [GameEventKind.enums.BattingOrderAdjustment]: () =>
         Result.fail(new BattingOutOfTurnNotSupported({ event: ref })),
-      [GameEventKind.enums.Substitution]: () =>
-        Result.fail(notYet(ref, LaterTranches.T06)),
+      [GameEventKind.enums.Substitution]: (change) =>
+        stepSubstitution(state, ref, change),
       [GameEventKind.enums.GameCalled]: () =>
         Result.fail(notYet(ref, LaterTranches.T06)),
       [GameEventKind.enums.RunnerPlay]: (play) =>
-        stepRunnerPlay(state, ref, play),
+        onField(state, ref,
+          (ready, battery) => stepRunnerPlay(ready, ref, play, battery)),
       [GameEventKind.enums.BatterPlay]: (play) =>
-        stepBatterPlay(state, ref, play),
+        onField(state, ref,
+          (ready, battery) => stepBatterPlay(ready, ref, play, battery)),
     }),
   )
 
 /**
- * A pitch: check (e), then the count, the pending result (8.3), whether
- * the batter could run on it as a third strike (OBR rule 5.05(a)(2)),
- * and the runners when it was thrown (OBR rule 5.06(b)(4)(F)).
+ * A pitch: check (e), then the count, pending result and runners when it
+ * was thrown (section 8.3, OBR rules 5.05(a)(2) and 5.06(b)(4)(F)).
  */
 const stepPitch = (state: GameState, ref: EventRef, outcome: PitchOutcome) =>
   Result.flatMap(passing(pitchAfterEnd(state.plateAppearance, ref)), () => {
@@ -170,80 +184,4 @@ const stepOverride = (
       Result.fail(new RunnerNotOnBase({ event: ref, origin: base })),
     onSome: (runner) =>
       applied(charged(state, ref, base, runner, responsiblePitcher)),
-  })
-
-/**
- * Checks (h) to (p) of a play, then its resolved outcomes (7.7), each
- * crossing counted or not, and its third out (7.6). The third out is
- * worked out once, after the order is checked, for both the marks and
- * the score (design section 8.2).
- */
-const resolvePlay = (state: GameState, ref: EventRef, play: Play) =>
-  Result.gen(function* () {
-    yield* passing(emptyBaseNamed(state, ref, play.stated, play.parts))
-    yield* passing(conflictingParts(ref, play.stated, play.parts))
-    const claims = claimsOf(play.stated, play.parts)
-    const award = play.awardFor(claims)
-    yield* passing(
-      Option.flatMap(award, (each) => conflictWithAward(ref, claims, each)),
-    )
-    const outcomes = resolveOutcomes(state, claims, play.batter, award)
-    yield* passing(runnersOnOneBase(ref, outcomes))
-    yield* passing(runnerPassed(ref, outcomes))
-    yield* passing(tooManyOuts(state, ref, outcomes))
-    const forces = forcesOf(state, outcomes, play.struckOut)
-    yield* passing(forceRemovedInvalid(ref, forces, outcomes))
-    yield* passing(playOrderMissing(state, ref, outcomes))
-    yield* passing(playOrderInvalid(ref, outcomes))
-    yield* passing(crossedBeforeRunnerAhead(ref, outcomes))
-    const made = thirdOutMade(state, forces, outcomes)
-    yield* passing(markInconsistent(ref, play.marks, forces, outcomes, made))
-    return scored(made, outcomes)
-  })
-
-/** A play's resolution: the play as stated, scored. */
-const resolutionOf = (
-  play: typeof BatterPlay.Type | typeof RunnerPlay.Type,
-  { outcomes, thirdOut }: Scored,
-): Applied["resolution"] => Option.some({ play: { play, outcomes }, thirdOut })
-
-/** A runner play: check (g), then (h) to (p), then the state. */
-const stepRunnerPlay = (
-  state: GameState,
-  ref: EventRef,
-  play: typeof RunnerPlay.Type,
-): Stepped =>
-  Result.gen(function* () {
-    yield* passing(noPitchBefore(state.plateAppearance, ref, play.timing))
-    const terms = runnerPlayTerms(state, play)
-    const done = yield* resolvePlay(state, ref, terms)
-    return {
-      after: afterRunnerPlay(state, ref, done.outcomes),
-      resolution: resolutionOf(play, done),
-    }
-  })
-
-/**
- * A batter play: checks (c) to (f), then whether a strikeout's batter
- * may run (owner ruling R3, point B), then (h) to (p), then the state.
- */
-const stepBatterPlay = (
-  state: GameState,
-  ref: EventRef,
-  play: typeof BatterPlay.Type,
-): Stepped =>
-  Result.gen(function* () {
-    const plate = state.plateAppearance
-    yield* passing(balkAlongside(ref, play))
-    yield* passing(batterStillAtBat(ref, play))
-    yield* passing(assertedBatterMismatch(plate, ref, play))
-    yield* passing(inconsistentWithPitch(plate, ref, play))
-    yield* passing(countShort(plate, ref, play))
-    yield* passing(batterMayNotRun(state, ref, play))
-    const terms = batterPlayTerms(state, play)
-    const done = yield* resolvePlay(state, ref, terms)
-    return {
-      after: afterBatterPlay(state, ref, done.outcomes, play.result),
-      resolution: resolutionOf(play, done),
-    }
   })

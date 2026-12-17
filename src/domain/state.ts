@@ -1,14 +1,13 @@
 /**
  * The state of a game, derived by replay and never stored (design section
  * 8.1), and what the step returns when it applies an event (design
- * section 8.2). T06 adds the designated hitter's status, the players
- * displaced or gone, the slots held, who pitched or batted in part of a
- * plate appearance, and the game's status (coordinator ruling 9).
+ * section 8.2).
  */
 import type { Array as Arr, Option } from "effect"
 import type { Base } from "./bases.ts"
+import type { DesignatedHitterStatus } from "./designated-hitter.ts"
 import type { EventRef } from "./effective.ts"
-import type { Half, Team } from "./game.ts"
+import type { BattingSlot, Half, Team } from "./game.ts"
 import type { Count, PendingResult } from "./pitch.ts"
 import type { PlayerId } from "./players.ts"
 import type { FieldingPosition } from "./positions.ts"
@@ -31,11 +30,28 @@ export interface RunnerOnBase {
 
 /**
  * A team's lineup in the state (design section 8.1): the batting order,
- * slot 1 first, nine players; and the player at each fielding position.
+ * slot 1 first, nine players. Missing fielders are vacant. The DH slot and
+ * dual-role starter record the starting card. The current run tracks
+ * displacements and pitchers since its start (section 7.8). Slot history
+ * and departures last the game, including the dual-role pitcher's ban.
  */
 export interface TeamLineup {
   readonly slots: Arr.NonEmptyReadonlyArray<PlayerId>
-  readonly fielders: Readonly<Record<FieldingPosition, PlayerId>>
+  readonly fielders: Readonly<Record<FieldingPosition, Option.Option<PlayerId>>>
+  readonly designatedHitterStatus: DesignatedHitterStatus
+  readonly designatedHitterSlot: Option.Option<BattingSlot>
+  readonly dualRoleStarter: Option.Option<PlayerId>
+  readonly pitcherMayNotReturn: boolean
+  readonly displaced: ReadonlyArray<PlayerId>
+  readonly pitchersInRun: ReadonlyArray<PlayerId>
+  readonly left: ReadonlyArray<PlayerId>
+  readonly slotsHeld: Readonly<Record<string, number>>
+}
+
+/** A participant's entry count, possibly unknown (sections 8.1 and 13.5). */
+export interface AppearanceEntry {
+  readonly player: PlayerId
+  readonly count: Count
 }
 
 /**
@@ -69,6 +85,10 @@ export interface PlateAppearanceState {
   readonly pitchRecorded: boolean
   readonly pending: PendingResult
   readonly afterPitch: boolean
+  readonly pitchers: ReadonlyArray<AppearanceEntry>
+  readonly batters: ReadonlyArray<AppearanceEntry>
+  readonly pitcherParticipated: boolean
+  readonly batterParticipated: boolean
   readonly mayRunOnThirdStrike: Option.Option<boolean>
   readonly runnersAtPitch: Readonly<Record<Base, Option.Option<PlayerId>>>
 }

@@ -15,11 +15,11 @@ import type {
   ResolvedOutcomes,
 } from "../domain/resolution.ts"
 import type { GameState, RunnerOnBase } from "../domain/state.ts"
+import type { Battery } from "./defense.ts"
 import { afterThrowOrRunnerPlay, noted } from "./plate-appearance.ts"
 import { baseOf, originOrder } from "./places.ts"
 import { outsAfter, outsPerHalf, runsOf } from "./resolve.ts"
 import {
-  batteryOf,
   battingTeam,
   plateAppearanceDue,
   slotAfter,
@@ -61,10 +61,11 @@ export const afterBatterPlay = (
   ref: EventRef,
   outcomes: ResolvedOutcomes,
   result: BatterResult,
+  battery: Battery,
 ): GameState =>
   result === BatterResult.enums.FoulFlyError
-    ? halfEndedIfOver(stillAtBat(moved(state, ref, outcomes), ref))
-    : pipe(moved(state, ref, outcomes), nextBatterUp, halfEndedIfOver)
+    ? halfEndedIfOver(stillAtBat(moved(state, ref, outcomes, battery), ref))
+    : pipe(moved(state, ref, outcomes, battery), nextBatterUp, halfEndedIfOver)
 
 /**
  * The state after a runner play: the play's moves, the plate appearance
@@ -75,8 +76,9 @@ export const afterRunnerPlay = (
   state: GameState,
   ref: EventRef,
   outcomes: ResolvedOutcomes,
+  battery: Battery,
 ): GameState => {
-  const after = moved(state, ref, outcomes)
+  const after = moved(state, ref, outcomes, battery)
   return halfEndedIfOver({
     ...after,
     plateAppearance: afterThrowOrRunnerPlay(after.plateAppearance, ref),
@@ -88,11 +90,12 @@ const runnerFrom = (
   state: GameState,
   ref: EventRef,
   outcomes: ResolvedOutcomes,
+  battery: Battery,
 ) => {
   const batterAsRunner = (player: RunnerOnBase["player"]): RunnerOnBase => ({
     player,
     reachedOn: ref,
-    ...batteryOf(state),
+    ...battery,
     responsiblePitcher: Option.none(),
   })
   return {
@@ -112,8 +115,9 @@ const basesAfter = (
   state: GameState,
   ref: EventRef,
   outcomes: ResolvedOutcomes,
+  battery: Battery,
 ): GameState["bases"] => {
-  const runners = runnerFrom(state, ref, outcomes)
+  const runners = runnerFrom(state, ref, outcomes, battery)
   const isOn = (base: Base) => (each: ResolvedOutcome) =>
     Option.exists(baseOf(each.destination), (ended) => ended === base)
   const endsOn = (base: Base): Option.Option<RunnerOnBase> =>
@@ -135,13 +139,14 @@ const moved = (
   state: GameState,
   ref: EventRef,
   outcomes: ResolvedOutcomes,
+  battery: Battery,
 ): GameState => {
   const team = battingTeam(state.half)
   return {
     ...state,
     outs: outsAfter(state, outcomes),
     score: { ...state.score, [team]: state.score[team] + runsOf(outcomes) },
-    bases: basesAfter(state, ref, outcomes),
+    bases: basesAfter(state, ref, outcomes, battery),
   }
 }
 
@@ -151,6 +156,7 @@ const stillAtBat = (state: GameState, ref: EventRef): GameState => ({
   plateAppearance: {
     ...afterThrowOrRunnerPlay(state.plateAppearance, ref),
     pending: PendingResult.enums.Open,
+    mayRunOnThirdStrike: Option.none(),
   },
 })
 

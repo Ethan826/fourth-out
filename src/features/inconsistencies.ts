@@ -9,6 +9,7 @@ import type { Base, RunnerOrigin } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
 import type { IllegalLineupReason, Team } from "../domain/game.ts"
 import type { EntryId } from "../domain/ledger.ts"
+import type { LineupRefusal } from "../domain/lineup-refusals.ts"
 import type { KnownCount, PendingResult } from "../domain/pitch.ts"
 import type { PlayerId } from "../domain/players.ts"
 import type { BatterResult, PlayMark } from "../domain/plays.ts"
@@ -201,6 +202,7 @@ export class MarkInconsistentWithOuts extends Data.TaggedError(
 
 /** A refusal of the step: one of the inconsistencies above. */
 export type Inconsistency =
+  | LineupRefusal
   | NotYetSupported
   | BattingOutOfTurnNotSupported
   | BalkAlongsideBatterPlay

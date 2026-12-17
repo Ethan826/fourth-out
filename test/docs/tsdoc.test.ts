@@ -33,8 +33,10 @@ declare const process: { cwd: () => string }
  * and removed 4: the third out's kinds, seven refusals, forces, orders,
  * awards and the third out, less T04's deferrals. V01 removed 25 records
  * and two ranks, and added nine type aliases, two orders and memberOrder.
+ * T06a added 34 exports for lineup state, refusals and the step modules,
+ * and removed one export, the unchecked battery lookup.
  */
-const exportsAddedByT02 = 391
+const exportsAddedByT02 = 424
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

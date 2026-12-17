@@ -222,27 +222,21 @@ export const checkBalance = (rows: ReadonlyArray<Stepped>) => {
  * none skipped. Returns the longer team's count.
  */
 export const checkBattingOrder = (rows: ReadonlyArray<Stepped>) => {
-  const seen: Record<string, Array<string>> = {
-    [Team.enums.VisitingTeam]: [],
-    [Team.enums.HomeTeam]: [],
-  }
+  const completed = [0, 0]
   for (const row of rows) {
     const event = row.event.event
     const isBatterPlay = Predicate.isTagged(
       event,
       GameEventKind.enums.BatterPlay,
     )
-    const completes = isBatterPlay && !isFoulFlyError(row)
-    if (Result.isSuccess(row.result) && completes) {
-      seen[batting(row.before)]?.push(event.assertedBatter)
+    if (Result.isSuccess(row.result) && isBatterPlay && !isFoulFlyError(row)) {
+      const index = row.plainBefore.top ? 0 : 1
+      const count = completed[index] ?? 0
+      const slot = count % row.ordersBefore[index].length
+      expect(row.before.due[batting(row.before)]).toBe(slot + 1)
+      expect(event.assertedBatter).toBe(row.ordersBefore[index][slot])
+      completed[index] = count + 1
     }
   }
-  const [detroit, baltimore] = orders
-  const visitors = seen[Team.enums.VisitingTeam] ?? []
-  const home = seen[Team.enums.HomeTeam] ?? []
-  const expected = (order: ReadonlyArray<string>, count: number) =>
-    Array.from({ length: count }, (_, index) => order[index % order.length])
-  expect(visitors).toEqual(expected(detroit, visitors.length))
-  expect(home).toEqual(expected(baltimore, home.length))
-  return Math.max(visitors.length, home.length)
+  return Math.max(...completed)
 }

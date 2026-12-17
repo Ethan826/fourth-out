@@ -19,7 +19,7 @@ import {
   type GameSetup,
   type Lineup,
 } from "../domain/game.ts"
-import type { Player, PlayerId } from "../domain/players.ts"
+import type { PlayerId } from "../domain/players.ts"
 import {
   FieldingPosition,
 } from "../domain/positions.ts"
@@ -37,14 +37,11 @@ export class IllegalLineupCard extends Data.TaggedError("IllegalLineupCard")<{
 /** A relation of the card, and whether it is broken. */
 type Relation = readonly [IllegalLineupReason, boolean]
 
-/** The teams in the order their cards are checked: visitors first (ruling 5). */
+/** Card check order, visitors first (ruling 5). */
 const teamOrder: ReadonlyArray<Team> = [
   Team.enums.VisitingTeam,
   Team.enums.HomeTeam,
 ]
-
-/** A player's identifier; players are compared by it alone (claim V2). */
-const idOf = (player: Player): PlayerId => player.id
 
 /** The set of identifiers of some players. */
 const setOf = (ids: ReadonlyArray<PlayerId>) => HashSet.fromIterable(ids)
@@ -59,8 +56,8 @@ const sameSet = (
 const repeats = (ids: ReadonlyArray<PlayerId>): boolean =>
   Arr.length(Arr.dedupe(ids)) < Arr.length(ids)
 
-/** The nine positions, read from the vocabulary rather than a card. */
-const positions: ReadonlyArray<FieldingPosition> = Rec.values(
+/** Fielding positions in scorekeeping order (design section 7.8). */
+export const fieldingPositions: ReadonlyArray<FieldingPosition> = Rec.values(
   FieldingPosition.enums,
 )
 
@@ -68,29 +65,26 @@ const positions: ReadonlyArray<FieldingPosition> = Rec.values(
 const isNotPitcherPosition = (position: FieldingPosition): boolean =>
   position !== FieldingPosition.enums.Pitcher
 
-/**
- * The players at some positions of a card, read by those keys alone, so
- * an undeclared key on the card is ignored (coordinator ruling R6).
- */
-const playersAt = (
-  lineup: Lineup,
-  at: ReadonlyArray<FieldingPosition>,
-): ReadonlyArray<PlayerId> =>
-  Arr.map(at, (position) => lineup.fielders[position].id)
+/** The eight positions other than pitcher (design section 7.8). */
+export const nonPitcherPositions = Arr.filter(
+  fieldingPositions, isNotPitcherPosition,
+)
 
-/** The players at the nine positions. */
-const fielderIds = (lineup: Lineup): ReadonlyArray<PlayerId> =>
-  playersAt(lineup, positions)
-
-/** The players at every position but pitcher. */
-const nonPitcherIds = (lineup: Lineup): ReadonlyArray<PlayerId> =>
-  playersAt(lineup, Arr.filter(positions, isNotPitcherPosition))
+/** The facts that determine the section 7.8 lineup relations. */
+interface LineupRelations {
+  readonly slots: ReadonlyArray<PlayerId>
+  readonly pitcher: PlayerId
+  readonly otherFielders: ReadonlyArray<PlayerId>
+  readonly designatedHitterSlot: Option.Option<number>
+}
 
 /** The relations of a card with no designated hitter: B = F. */
-const withoutDesignatedHitter = (lineup: Lineup): ReadonlyArray<Relation> => [
+const withoutDesignatedHitter = (
+  { slots, pitcher, otherFielders }: LineupRelations,
+): ReadonlyArray<Relation> => [
   [
     IllegalLineupReason.enums.BattersAreNotFielders,
-    !sameSet(Arr.map(lineup.slots, idOf), fielderIds(lineup)),
+    !sameSet(slots, Arr.prepend(otherFielders, pitcher)),
   ],
 ]
 
@@ -100,15 +94,12 @@ const withoutDesignatedHitter = (lineup: Lineup): ReadonlyArray<Relation> => [
  * but D's; B minus D equals F minus P (OBR rule 5.11(a) and (b)).
  */
 const withDesignatedHitter =
-  (lineup: Lineup) =>
+  ({ slots, pitcher, otherFielders }: LineupRelations) =>
   (slot: number): ReadonlyArray<Relation> => {
-    const pitcher = lineup.fielders[FieldingPosition.enums.Pitcher].id
-    const isOtherSlot = (_: Player, index: number) => index !== slot - 1
-    const otherBatters = Arr.map(Arr.filter(lineup.slots, isOtherSlot), idOf)
-    const designated = Option.map(Arr.get(lineup.slots, slot - 1), idOf)
-    const fieldsElsewhere = (id: PlayerId) =>
-      Arr.contains(nonPitcherIds(lineup), id)
-    const isNotPitcher = (id: PlayerId) => id !== pitcher
+    const isOtherSlot = (_: PlayerId, index: number) => index !== slot - 1
+    const otherBatters = Arr.filter(slots, isOtherSlot)
+    const designated = Arr.get(slots, slot - 1)
+    const fieldsElsewhere = (id: PlayerId) => Arr.contains(otherFielders, id)
     return [
       [
         IllegalLineupReason.enums.DesignatedHitterFields,
@@ -120,7 +111,7 @@ const withDesignatedHitter =
       ],
       [
         IllegalLineupReason.enums.BattingAndFieldingDiffer,
-        !sameSet(otherBatters, Arr.filter(fielderIds(lineup), isNotPitcher)),
+        !sameSet(otherBatters, otherFielders),
       ],
     ]
   }
@@ -129,10 +120,10 @@ const withDesignatedHitter =
  * Every relation of a card in the order of `IllegalLineupReason`: nine
  * different batters, then the relations of its kind of lineup.
  */
-const relationsOf = (lineup: Lineup): ReadonlyArray<Relation> => [
+const relationsOf = (lineup: LineupRelations): ReadonlyArray<Relation> => [
   [
     IllegalLineupReason.enums.DuplicateBatter,
-    repeats(Arr.map(lineup.slots, idOf)),
+    repeats(lineup.slots),
   ],
   ...Option.match(lineup.designatedHitterSlot, {
     onNone: () => withoutDesignatedHitter(lineup),
@@ -146,12 +137,24 @@ const isBroken = ([, broken]: Relation): boolean => broken
 /** The reason of a relation. */
 const reasonOf = ([reason]: Relation): IllegalLineupReason => reason
 
+/** The first broken relation of a complete defense (design section 7.8). */
+export const lineupRelationFault = (
+  lineup: LineupRelations,
+): Option.Option<IllegalLineupReason> =>
+  pipe(relationsOf(lineup), Arr.findFirst(isBroken), Option.map(reasonOf))
+
 /** The first relation a card breaks, if any (design section 7.8). */
 export const lineupFault = (
   lineup: Lineup,
 ): Option.Option<IllegalLineupReason> =>
-  pipe(relationsOf(lineup), Arr.findFirst(isBroken), Option.map(reasonOf))
-
+  lineupRelationFault({
+    slots: Arr.map(lineup.slots, (player) => player.id),
+    pitcher: lineup.fielders[FieldingPosition.enums.Pitcher].id,
+    otherFielders: Arr.map(
+      nonPitcherPositions, (position) => lineup.fielders[position].id,
+    ),
+    designatedHitterSlot: lineup.designatedHitterSlot,
+  })
 /** The refusal of a team's card for a reason. */
 const refusalOf =
   (team: Team) =>

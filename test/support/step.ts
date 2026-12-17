@@ -191,17 +191,18 @@ export const seeded = (
   const half = seed.half ?? Half.enums.Top
   const fielding =
     half === Half.enums.Top ? Team.enums.HomeTeam : Team.enums.VisitingTeam
-  const battery = initial.lineups[fielding].fielders
+  const battery = setupOf(setup).lineups[fielding].fielders
   const onBase = (base: Base) =>
     Option.map(Option.fromNullishOr(seed.bases?.[base]), (player) => ({
       ...runner(player),
-      pitcher: battery.pitcher,
-      catcher: battery.catcher,
+      pitcher: battery.pitcher.id,
+      catcher: battery.catcher.id,
     }))
   const due = { ...initial.due, ...seed.due }
   const batting =
     half === Half.enums.Top ? Team.enums.VisitingTeam : Team.enums.HomeTeam
   const slots = initial.lineups[batting].slots
+  const batter = slots[due[batting] - 1] ?? slots[0]
   const score = seed.score ?? [0, 0]
   return {
     ...initial,
@@ -220,7 +221,11 @@ export const seeded = (
     due,
     plateAppearance: {
       ...initial.plateAppearance,
-      batter: slots[due[batting] - 1] ?? slots[0],
+      batter,
+      batters: [{ player: batter, count: initial.plateAppearance.count }],
+      pitchers: [{
+        player: battery.pitcher.id, count: initial.plateAppearance.count,
+      }],
     },
   }
 }

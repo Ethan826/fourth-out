@@ -9,12 +9,14 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
 import { BatterMayNotRun } from "../../src/features/step.ts"
 import {
   foul,
   observed,
   onPitch,
   passedBall,
+  play,
   reached,
   strike,
   strikeout,
@@ -60,6 +62,16 @@ describe("refused: the strike at an unknown count was the third", () => {
 })
 
 describe("accepted: the pitch lets him run, or no third strike is", () => {
+  it("a foul-fly error clears the preceding possible third strike", () => {
+    const missedFoul = play(BatterResult.enums.FoulFlyError, "d1", {
+      runners: { [First]: reached(Second) },
+    })
+    const events = [unknown, thrown(P.SwingingStrike), missedFoul]
+    expect(played(held, ...events).plateAppearance.mayRunOnThirdStrike)
+      .toEqual(Option.none())
+    expect(view(played(held, ...events, ranToFirst)).bases).toBe("d1 d5 -")
+  })
+
   it("an unknown pitch, then a swinging strike with first empty", () => {
     const swinging = thrown(P.SwingingStrike)
     const applied = lastApplied({}, unknown, swinging, ranToFirst)

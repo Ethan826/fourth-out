@@ -31,6 +31,7 @@ export default buildConfig({
     { constant: "RunnerOrigin", module: "src/domain/bases.ts", names: ["batter"] },
     { constant: "DestinationKind", module: "src/domain/bases.ts", names: ["reached", "home", "out"] },
     { constant: "FieldingPosition", module: "src/domain/positions.ts", names: ["pitcher", "catcher", "firstBase", "secondBase", "thirdBase", "shortstop", "leftField", "centerField", "rightField"] },
+    { constant: "DesignatedHitterStatus", module: "src/domain/designated-hitter.ts", names: ["notUsed", "active", "ended"] },
     { constant: "SubstitutionRoleTag", module: "src/domain/positions.ts", names: ["fielder", "designatedHitter", "pinchHitter", "pinchRunner"] },
     { constant: "PitchOutcome", module: "src/domain/pitch.ts", names: ["ball", "calledStrike", "swingingStrike", "foul", "foulTip", "foulBunt", "missedBunt", "foulTipOnBunt", "inPlay", "hitBatter", "intentionalBall", "pitchout", "swingingOnPitchout", "foulOnPitchout", "inPlayOnPitchout", "automaticStrike", "automaticBall", "strikeOfUnknownType", "unknown", "noPitch"] },
     { constant: "CountEffect", module: "src/domain/pitch.ts", names: ["addBall", "addStrike", "addStrikeBeforeTwo", "addStrikeAlways", "noEffect", "endsPlateAppearance", "makesCountUnknown"] },

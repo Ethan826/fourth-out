@@ -10,6 +10,7 @@ import {
   RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
+import { DesignatedHitterStatus } from "../../src/domain/designated-hitter.ts"
 import {
   CallReason,
   Half,
@@ -89,6 +90,9 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   RunnerOrigin: spreading(RunnerOrigin, bases),
   DestinationKind: own(DestinationKind, bases),
   FieldingPosition: own(FieldingPosition, positions),
+  DesignatedHitterStatus: own(
+    DesignatedHitterStatus, "src/domain/designated-hitter.ts",
+  ),
   SubstitutionRoleTag: own(SubstitutionRoleTag, positions),
   PitchOutcome: own(PitchOutcome, pitch),
   CountEffect: own(CountEffect, pitch),

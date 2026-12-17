@@ -191,8 +191,9 @@ const strikeoutRunner = (choose: Choose): EncodedOutcome =>
 export const strikeoutRunnerFor = (
   choose: Choose,
   plain: Plain,
+  battingOrders: Orders,
 ): EncodedGameEvent =>
-  play(R.Strikeout, batterUp(plain, orders), {
+  play(R.Strikeout, batterUp(plain, battingOrders), {
     runners: { [B]: strikeoutRunner(choose) },
   })
 
@@ -204,9 +205,10 @@ export const batterPlayFor = (
   choose: Choose,
   occupied: ReadonlyArray<Base>,
   plain: Plain,
+  battingOrders: Orders,
   result: BatterResult = oneOf(choose, results, R.Walk),
 ): EncodedGameEvent => {
-  const batter = choose(15) === 0 ? "d5" : batterUp(plain, orders)
+  const batter = choose(15) === 0 ? "d5" : batterUp(plain, battingOrders)
   const statesBatter = result !== R.FoulFlyError || choose(10) === 0
   const ranOnStrike = result === R.Strikeout && choose(4) === 0
   const runners =
