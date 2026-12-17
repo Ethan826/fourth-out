@@ -77,6 +77,18 @@ wrapper from v0.2.3 to v0.3.9, probe included; design the event model
 by Q&A with the owner in the coordinator's session, then a tarlatan
 session writes the design document for Codex review and owner approval.
 
+Live role draws (owner, 2026-12-16, by way of the tarlatan session): for
+each new code task here, a random draw decides whether Claude or Codex
+implements, and the other client runs every review. The draw comes after
+the task review and its edits, on the final task file, and before
+`session open`. The receipt goes in `<task file>.live-draw.json` and in
+the first ruling, never in the task file. Read "Live role draws" in
+`~/Desktop/tarlatan-feedback/RELEASES.md` and the wave's
+`coordinator-procedure.md` first, and check the script's hash against
+`frozen-scripts.md`. The owner allows the push that each draw makes to
+the tarlatan repository's `measurement-anchors` branch without asking
+("You may push draws to GH without asking."). That covers no other push.
+
 The rules come first (owner, 2026-12-16: "We will ALWAYS follow the rules
 over what we've approved in a design."). When the Official Baseball Rules
 and the design disagree, the coordinator rules for the rules, quotes
