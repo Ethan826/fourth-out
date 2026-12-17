@@ -16,11 +16,10 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-16: the vocabulary change in the skills repository
   (v2.4.0), Effect 4.2.1 here, and V01, which made every vocabulary a
   `Schema.Enum`.
-- Next: T06, whose task starts from "Left by T05" and "Checks for the first
-  code tranches".
-- No session is open. tarlatan's worktree still has V01's changes
-  uncommitted, all of them in `14cc529`. Before the next task review,
-  confirm that and reset it to `main`, as for V01.
+- Next: T06a, substitutions. T06 is split in three (the build plan), and
+  the task is `docs/plans/2026-12-16-T06a-substitutions-task.md`.
+- No session is open, and tarlatan's worktree was reset to `main` on
+  2026-12-16.
 - Ask for the push with the commits each time a task lands (2026-12-16).
 - The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.

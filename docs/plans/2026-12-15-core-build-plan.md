@@ -11,13 +11,15 @@ inside out (design ruling 9).
 | T03 | The baseball vocabularies; the event types; setup and lineup checks | 7, 9 | Every event of section 13 has a typed form. Every illegal lineup is refused |
 | T04 | The step for pitches, runner plays and plate appearances | 8.1 to 8.6 | Box 4 and the paused 2-1 count replay |
 | T05 | Batter plays: defaults, awards, third outs | 7.5 to 7.7 | Every play of section 13.9 scores as the table says |
-| T06 | Replay, substitutions, extra innings, the end of a game, and the decide functions | 7.8, 8.5, 8.7, 8.10 | Every worked example of section 13 passes, apart from the steps that use a codec |
+| T06a | Substitutions, and the lineups during a game | 7.8, 8.4 | The examples of section 7.8 and section 13.5 replay, and each designated hitter rule has a test |
+| T06b | Extra innings, the placed runner, the end of a game and a called game | 8.5 | Sections 13.6 and 13.8 replay |
+| T06c | Replay, the state at a point, and the decide functions | 8.2, 8.7, 8.10 | Every worked example of section 13 passes, apart from the steps that use a codec |
 | T07 | The handoff file | 11.3 | A game saved on one device reopens on another |
 | T08 | Retrosheet import, with heald as the parser, and the comparison with Chadwick over real games | 8.8, 8.11, 11.2, 11.4 | Each distinct difference from `cwevent` over the chosen seasons is explained |
 | T09 | Retrosheet export | 11.5 | The four promises hold over the same games |
 
 The stored format can change until the first release, because no game is
-saved outside tests before then. After T06 the
+saved outside tests before then. After T06c the
 editors can start in parallel.
 
 T08 needs three approvals when it comes: heald as a dependency, the
