@@ -32,7 +32,7 @@ const plainOf = (seed: Seed): Plain => ({
 })
 
 /**
- * Both scorers' views after the events, or "refused" at the first event
+ * Both scorers' views after the events, or a marker at the first event
  * either one refuses.
  */
 const bothAfter = (seed: Seed, events: ReadonlyArray<EncodedGameEvent>) => {
@@ -46,8 +46,8 @@ const bothAfter = (seed: Seed, events: ReadonlyArray<EncodedGameEvent>) => {
     plain = plain && oracleStep(plain, orders, typed(each))
   }
   return {
-    step: stepRefused ? "refused" : view(state),
-    oracle: plain === undefined ? "refused" : oracleView(plain, orders),
+    step: stepRefused ? "step stopped" : view(state),
+    oracle: plain === undefined ? "step stopped" : oracleView(plain, orders),
   }
 }
 

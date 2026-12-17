@@ -37,8 +37,10 @@ declare const process: { cwd: () => string }
  * and removed one export, the unchecked battery lookup.
  * T06b adds 20 exports for endings, calls and placed runners, and removes
  * five exports for deferring those rules.
+ * T06c adds 33 exports for replay, state queries and decisions and
+ * removes none.
  */
-const exportsAddedByT02 = 439
+const exportsAddedByT02 = 472
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

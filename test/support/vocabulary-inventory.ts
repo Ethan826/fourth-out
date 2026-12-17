@@ -12,6 +12,8 @@ import {
 import { GameEventKind } from "../../src/domain/events.ts"
 import { GameEndReason, GameStatusTag } from "../../src/domain/game-status.ts"
 import { ReachedOnTag } from "../../src/domain/state.ts"
+import { ReplayOutcome, ReplayResult } from "../../src/domain/replay.ts"
+import { RecordPlace } from "../../src/domain/decisions.ts"
 import { DesignatedHitterStatus } from "../../src/domain/designated-hitter.ts"
 import {
   CallReason,
@@ -84,6 +86,9 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   GameEventKind: own(GameEventKind, events),
   GameEndReason: own(GameEndReason, "src/domain/game-status.ts"),
   GameStatusTag: own(GameStatusTag, "src/domain/game-status.ts"),
+  ReplayOutcome: own(ReplayOutcome, "src/domain/replay.ts"),
+  ReplayResult: own(ReplayResult, "src/domain/replay.ts"),
+  RecordPlace: own(RecordPlace, "src/domain/decisions.ts"),
   ReachedOnTag: own(ReachedOnTag, "src/domain/state.ts"),
   Team: own(Team, game),
   Half: own(Half, game),

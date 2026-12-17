@@ -204,7 +204,7 @@ describe("property P14's fixed pairs (section 13.9)", () => {
     const rows = rowsOf(ledger)
     const result = rows[rows.length - 1]?.result
     if (result === undefined || Result.isFailure(result)) {
-      return expect.unreachable("refused")
+      return expect.unreachable("the step refused the event")
     }
     return result.success
   }

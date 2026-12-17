@@ -23,6 +23,18 @@ export default buildConfig({
     { constant: "GameEventKind", module: "src/domain/events.ts", names: ["pitch", "pickoffThrow", "runnerPlay", "batterPlay", "substitution", "observedCount", "responsibilityOverride", "gameCalled", "placedRunner", "comment", "battingOrderAdjustment"] },
     { constant: "GameEndReason", module: "src/domain/game-status.ts", names: ["regulation", "walkOff", "called"] },
     { constant: "GameStatusTag", module: "src/domain/game-status.ts", names: ["inProgress", "gameEnded"] },
+    {
+      constant: "ReplayOutcome", module: "src/domain/replay.ts",
+      names: ["applied", "refused", "afterError"],
+    },
+    {
+      constant: "ReplayResult", module: "src/domain/replay.ts",
+      names: ["replayed", "setupRefused"],
+    },
+    {
+      constant: "RecordPlace", module: "src/domain/decisions.ts",
+      names: ["atEnd", "beforeEntry", "afterEntry"],
+    },
     { constant: "ReachedOnTag", module: "src/domain/state.ts", names: ["reachedOnPlay", "placedOnBase"] },
     { constant: "Team", module: "src/domain/game.ts", names: ["visitingTeam", "homeTeam"] },
     { constant: "Half", module: "src/domain/game.ts", names: ["top", "bottom"] },
