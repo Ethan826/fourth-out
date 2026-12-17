@@ -4,7 +4,7 @@ Status: approved by the owner on 2026-12-15, with the answers recorded at
 the start of section 16. Written under tasks T01 and T01b
 (`docs/plans/2026-12-13-event-model-design-task.md` and
 `docs/plans/2026-12-13-event-model-design-T01b-task.md`). The code of T02
-to T07a follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
+to T07b follows it. Known open points are in `docs/backlog.md`, "Overruled in T01b" and
 "Checks for the first code tranches"; where code and tests show this
 document wrong, fix both.
 
@@ -2482,6 +2482,7 @@ and `"S"` as its own constants.
 | `CallReason` | `src/domain/game.ts` | weather, darkness, curfew, other (the scorer's stated reason; the list is a product choice, section 16) |
 | `ReplayOutcome` | `src/domain/replay.ts` | applied, refused, afterError |
 | `ReplayResult` | `src/domain/replay.ts` | replayed, setupRefused (section 8.7) |
+| `HandoffProblem` | `src/domain/handoff-problem.ts` | brokenJson, invalidEntry, noncanonicalEntry (section 11.3) |
 | `RecordPlace` | `src/domain/decisions.ts` | atEnd, beforeEntry, afterEntry (section 8.10) |
 
 The refusal tags of sections 6.9, 8.6 and 8.8 are a closed vocabulary
@@ -2576,7 +2577,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/format/retrosheet/event.ts` | Format | decode and encode the event field | domain |
 | `src/format/retrosheet/records.ts` | Format | `play`, `start`, `sub`, `radj`, `presadj`, `ladj`, `info`, `com` lines | domain |
 | `src/format/retrosheet/file.ts` | Format | `decodeEventFile` (text to `DecodedEventFile`, syntax only), `decodePlayLine` (one line to `RawPlayLine`), `encodeEventFile(projection)` | domain |
-| `src/format/handoff/codec.ts` | Format | `encodeLedger`, `decodeLedger`, `NewerFormatVersion`, `HandoffSyntaxError` | domain |
+| `src/format/handoff/index.ts` | Format | `encodeLedger`, `decodeLedger`, and the refusals of section 11.3 in `errors.ts` (T07b) | domain |
 
 Each file's Retrosheet letters and keywords sit as constants at the top
 of the file that reads them (AGENTS.md, "Closed vocabularies").
@@ -2652,217 +2653,54 @@ Retrosheet's notice goes with any file built from its data (AGENTS.md,
 "Prior art and provenance"). Real event files used in tests stay in
 `data/retrosheet/`, which git ignores; committed fixtures are synthetic.
 
-### 11.3 The handoff format, in outline
+### 11.3 The handoff file
 
-A plain-text file, one entry per line, versioned (`vision.md`, "Portable
-text"). The full grammar is a later task; this outline shows that the
-ledger round-trips.
+T07b built this (owner, 2026-12-17). It replaced the outline that was here, a
+notation built on Retrosheet's play syntax with extensions of its own, which
+needed a Retrosheet parser that T08 has not built. That outline is in this
+file's history.
+
+The file is JSON Lines (jsonlines.org), in `src/format/handoff/`:
 
 ```text
-fourth-out,1
-game,1@A
-entry,1@A,-,setup
-  setup,1@A,rules,mlbRegularSeason
-  setup,1@A,team,visitingTeam,DET,"Detroit Tigers"
-  setup,1@A,team,homeTeam,BAL,"Baltimore Orioles"
-  setup,1@A,bat,visitingTeam,1,d1,"D1"
-  ...
-  setup,1@A,field,visitingTeam,pitcher,morrj001,"Jack Morris"
-  ...
-  setup,1@A,dh,visitingTeam,slot,7
-  setup,1@A,bat,homeTeam,1,bumba001,"Al Bumbry"
-  ...
-  setup,1@A,dh,homeTeam,slot,9
-entry,2@A,1@A,record,1@A,pitch:B
-entry,3@A,2@A,record,2@A,pitch:C
-entry,4@A,3@A,record,3@A,pitch:C
-entry,5@A,4@A,correct,4@A,pitch:B
-entry,6@B,5@A,record,4@A,pitch:F
-entry,7@B,6@B,record,6@B,pitch:X|play:S9.3-H;1X3(95) ~batter=d1 ~order=3-H:1,1X3:2
-entry,8@B,7@B,record,7@B,called:weather
+{"format":"fourth-out","version":1}
+{"act":{"_tag":"setup","game":"...","setup":{...}},"id":{"counter":1,"device":"A"},"parents":[]}
+{"act":{"_tag":"record","anchor":{"counter":1,"device":"A"},"events":[...]},"id":{"counter":2,"device":"A"},"parents":[{"counter":1,"device":"A"}]}
+{"entries":2}
 ```
 
-- Line 1 is the format name and version. A larger version than the
-  reader knows is `NewerFormatVersion`.
-- Line 2 is the game identifier, the `GameId` of the setup act. `receive`
-  refuses two ledgers whose game identifiers differ (`DifferentGames`).
-  T07b replaces this outline with JSON Lines, where the setup entry's own
-  line holds it.
-- Each `entry` line gives identifier, parents (`-` for none; two or
-  more joined by `+`, such as `5@A+6@B`, which the first core's fold
-  refuses as `MultipleParents` but the codec reads and writes), kind,
-  then the kind's fields: an anchor or target, then content.
-- Content reuses Retrosheet's syntax wherever Retrosheet has one, as
-  `docs/prior-art.md` asks: `pitch:` takes one pitch letter, with `*`
-  and `>` before it for the marks; `pickoff:` takes `1`, `2` or `3`,
-  with `+` before it for the catcher; `runner:` and `play:` take the
-  event field syntax. A substitution does not reuse the `sub` record;
-  `sub:` has fields of its own (below). Several events in
-  one entry are separated by `|`. A count is never a content item of its
-  own: the only event kind that holds one, `observedCount`, has the one
-  item name `observed:` (below).
-- Every Domain field that Retrosheet's syntax cannot express is written as
-  an extension after the item's Retrosheet text: a space, then `~`, the
-  field name, `=`, and its value. Retrosheet's event field, in every
-  example the note gives, has no space and no `~`, so an extension never
-  collides with Retrosheet text (unverified for the full grammar; the
-  handoff grammar task fixes the escape). Version 1's extensions:
-  - `~batter=` on every `play:` item: the batter play's asserted
-    `batter`, a `PlayerId` (section 7.5), for example `~batter=d1`.
-    Retrosheet's event field has no batter, so the extension holds it.
-    A decoder refuses a `play:` item without it by name as a
-    `HandoffSyntaxError`;
-  - `~order=` on a `play:` or `runner:` item: each outcome that has an
-    `order`, written as its Retrosheet advance and the value, for
-    example `~order=3-H:1,1X3:2` for section 13.9's play P. An outcome
-    the order names that the Retrosheet text leaves implicit, such as
-    the batter's out at first on `63`, is written by its advance too,
-    `~order=BX1:1,...`, and the decoder restores it as a stated outcome
-    with that destination and `order`. That is all there is to restore:
-    an outcome the order names is stated whoever wrote it, and no marker
-    records the writer (ruling TR4);
-  - `~forceRemoved=` on a `play:` or `runner:` item: each outcome whose
-    `forceRemovedAtOut` is true, written as its Retrosheet advance, for
-    example `~forceRemoved=1X2` for section 13.9's play O and
-    `~forceRemoved=BX1` for its play T1, where the batter-runner had
-    touched first. Play R, where the runner touched second and
-    retreated, writes no `~forceRemoved=`, as F0 does: what the field
-    holds is the force state at the out, never the touch;
-  - `~timing=onPitch` or `~timing=between` on every `runner:` item,
-    because each event is its own item and the `.` of a Retrosheet line
-    is not needed;
-  - `~location=` for a hit location kept as text, so it survives even
-    where Retrosheet's location grammar is unverified;
-  - `~result=intentionalWalkSignaled` on a `play:` item whose `result`
-    is the signaled intentional walk (section 7.5). Retrosheet writes
-    both intentional walks as `IW` and tells them apart only by a run of
-    `V` in the pitches field (section 8.8). The handoff has no pitches
-    field, since each pitch is its own item, and the signaled walk
-    stores no `V`. So `play:IW` alone is the pitched `intentionalWalk`,
-    and `play:IW ~result=intentionalWalkSignaled` is the signaled one,
-    after a `pitch unknown` as after any other pitch. A decoder refuses
-    `~result=` with any other value, or on any event text but `IW`, by
-    name as a `HandoffSyntaxError`.
-- A runner outcome's `cause` is written as the runner play's token in
-  parentheses, as Retrosheet writes `(WP)` and `(SB2)`, for every
-  `RunnerPlayKind` value, `(BK)` and `(DI)` included, whether or not
-  Retrosheet uses that token as a cause (unverified). The handoff reads
-  only its own text, so each kind has its own text here.
-- Event kinds with no Retrosheet `play` syntax have their own item
-  names, and their fields are written with the values of section 9's
-  vocabularies, never with Retrosheet's numeric codes:
-  - `observed:` with two digits, balls then strikes, the one encoding
-    of `observedCount`;
-  - `override:<base>,<pitcher>`, a `Base` value and a `PlayerId`;
-  - `called:` with a `CallReason` value;
-  - `placed:` with a `PlayerId`, the one encoding of `placedRunner`;
-  - `comment:` with quoted text;
-  - `sub:<side>,<slot>,<role>,<player>,"<name>"`: `<side>` a `Team`
-    value; `<slot>` 1 to 9, or `none` for a pitcher with no batting
-    slot under an active DH; `<role>` a `FieldingPosition` value, or
-    one of `designatedHitter`, `pinchHitter` and `pinchRunner`; then
-    the `PlayerId` and the quoted name. Retrosheet's `sub` record does
-    not serve here: its value for no slot and its position 10 for the
-    DH are unverified (section 11.2), so two substitutions could share
-    one line;
-  - `ladj:` with no fields, for the reserved `battingOrderAdjustment`
-    (section 7.1). No decide function writes it, but a ledger from
-    another program may hold one, and the step refuses it at its place.
-    Its fields arrive with the batting-out-of-turn tranche, in a new
-    format version.
-- A `retract` entry writes its target, then its cause, a
-  `RetractionCause` value: `entry,6@A,5@A,retract,3@A,scorer`.
-- The setup is written as `setup` lines under its entry, one fact per
-  line, all with item names of the handoff's own. It does not reuse
-  Retrosheet's `info` and `start` records: the note verifies neither
-  the `info` keys nor `start`'s DH position 10 (section 11.2), and
-  `start` has no field for the rules profile. Each `GameSetup` field
-  (section 7.8) has one line shape:
-  - `rules,<value>`: the `rulesProfile`, a `RulesProfile` value; one
-    line.
-  - `team,<side>,<id>,"<name>"`: one line per side, a `Team` value,
-    `visitingTeam` and `homeTeam`, with the team identifier and its
-    quoted name. Every `<side>` below is a `Team` value too.
-  - `bat,<side>,<slot>,<player>,"<name>"`: one line per batting slot, 1
-    to 9, per side; `<player>` is the `PlayerId`, here and below.
-  - `field,<side>,<position>,<player>,"<name>"`: one line per fielding
-    position, a `FieldingPosition` value, per side.
-  - `dh,<side>,none` or `dh,<side>,slot,<n>`: the `designatedHitter`
-    field, one line per side.
+- The first line is the header, read before anything else. A header naming
+  `fourth-out` with a safe integer version above 1 is
+  `NewerFormatVersion { found, supported: 1 }`, whatever else the file holds.
+  Anything but the exact version 1 header is `NotHandoffFile`.
+- Each entry line is the strict encoding of one `GameEntry`, with its keys sorted
+  and no spaces, as the JSON Canonicalization Scheme (RFC 8785) writes it; a lone
+  surrogate is kept as its escape. The game's identifier is in the setup entry's
+  line. Every field of every entry is written, so nothing is lost: retracted
+  entries, superseded versions and an open plate appearance all come back.
+- A line is accepted only as `encodeLedger` writes it. That refuses a repeated
+  key, which a JSON reader would silently drop, and spaces, `2.0`, `-0`, needless
+  escapes and unsorted keys. The owner allowed three changes that mail and text
+  editors make: CRLF line ends, no line end after the last line, and a
+  byte-order mark at the start.
+- The last line counts the entries. A file that lost its end, or lost or repeated
+  a line, is `HandoffIncomplete { stated, found }`.
+- The first bad entry line is `HandoffLineRefused { lineNumber, problem, reason }`,
+  `problem` a value of `HandoffProblem` (section 9). A file with no entries is
+  `HandoffEmpty`, and a value the strict encoder refuses is
+  `EntryNotEncodable { index, reason }`.
+- `encodeLedger` writes the entries in the order given, repeats included, and
+  `decodeLedger` gives them back in that order. Two parents are written and read
+  (claim L11); the fold refuses them.
+- A deliberate edit of a play still reads as a valid file. A checksum would catch
+  it, and none is in version 1.
 
-  These lines express the three kinds of lineup of section 7.8 with no
-  further field. No DH: `dh,<side>,none`, and the `bat` and `field`
-  lines name the same nine players. A separate DH: `dh,<side>,slot,<n>`,
-  and the player of `bat` slot n is on no `field` line. The starting
-  pitcher as DH (rule 5.11(b)): `dh,<side>,slot,<n>`, and the player of
-  `bat` slot n is also the player of `field` `pitcher`. That player is
-  written twice, as the lineup card lists him twice, and the decoder
-  rebuilds `GameSetup` exactly; whether it is a legal lineup is the
-  step's `start` check, never the codec's. A `correct` entry whose
-  replacement is a setup is followed by the same lines, each starting
-  `setup,` and the correction's own identifier. The order of the lines is fixed by the encoder
-  (rules, teams, then per side `bat`, `field`, `dh`), and the decoder
-  refuses a missing or repeated line by name as a `HandoffSyntaxError`
-  that gives the line.
-- An open plate appearance needs nothing special: its pitches are
-  entries, and the count is derived from them on replay. That is the
-  "room for a live pitch sequence that has yet to produce a play" of
-  `vision.md`.
-
-The rule that makes the handoff lossless: the handoff codec is written
-field by field from the Domain schemas, never from the Retrosheet
-codec's view of an event. Each field of each event kind maps either to
-a piece of Retrosheet text that expresses exactly that field, or to an
-extension or item of its own, and each value of the field has text of
-its own. Retrosheet text that serves two values, such as `IW` for both
-intentional walks, gets an extension that tells them apart. The
-Retrosheet exporter may drop a fact
-(section 11.2 drops `order` and a crossing that does not count); the
-handoff encoder never does. Claim H1's generator covers every field of
-every event kind and every field of `GameSetup`, with all three kinds of
-lineup, so a field without an encoding fails the round trip. Its
-property P20 goes through every field and every vocabulary value one
-by one, so no two values can share one text by chance.
-
-The audit behind this rule (review `mxpck4b6-uc2nan`, F1) went through
-every field of every event kind, of the entry envelope and of
-`GameSetup`, and every value of each closed vocabulary those fields
-use. It found these pairs that one text could not tell apart in the
-previous draft, and fixed each above:
-
-| Pair | Previous text | Now |
-| --- | --- | --- |
-| `intentionalWalk` and `intentionalWalkSignaled` | both `play:IW` | `~result=intentionalWalkSignaled` on the signaled walk |
-| a substitution's slot none, and a slot Retrosheet's unverified code for none might name | the `sub` record's fields | `sub:` with `none` and the vocabularies' values |
-| a substitution's role `designatedHitter`, and a fielding position Retrosheet's unverified position 10 might name | the `sub` record's fields, plus a DH role with no stated place | `sub:` with the role's value |
-| a `cause` of each `RunnerPlayKind` value | Retrosheet's causes, verified only for `(WP)`, `(PB)`, `(SB2)` and `(CS3(15))` | the kind's own token in parentheses |
-| `retract` with cause `scorer`, and with cause `undo` | no place for the cause | the cause after the target |
-| `battingOrderAdjustment` and no event | no item | `ladj:` |
-| a runner out at his forced base after an overslide, and one out there after touching it and retreating (review `mxpda0mu-hvx9st`, F2) | both `~touched=1X2`, from a field that recorded the touch | the field records whether the force had been removed at the out: `~forceRemoved=1X2` on the overslide (O), nothing on the retreat (R) |
-
-Every other field already had text of its own for each value. Each
-`PitchOutcome` value has its own pitch letter: twenty letters for
-twenty values, with `V` only for `automaticBall`. The pitch marks and
-the catcher's pickoff mark are separate characters. Apart from the two
-intentional walks, each value of these vocabularies has its own
-Retrosheet token: `BatterResult`, `RunnerPlayKind`, `PlayMark`,
-`BattedBallType`, `RunMark`, `RbiMark` and the destinations. The
-fields Retrosheet cannot write have extensions of their own. The setup
-lines and the other items write vocabulary values as they are. The
-escape of quoted text (a name or a comment holding a quotation mark)
-is the handoff grammar task's, and property P20 checks it.
-
-Round trip. `decodeLedger(encodeLedger(L))` equals `L` as a set of
-entries, compared field by field. That covers every identifier, set of
-parents, anchor, target, cause, content and extension. Superseded and
-retracted entries are part of the set. Nothing in the file is derived, so nothing is lost, and the
-receiver's replay gives the same state, including the live count.
-Section 13.3 traces one; claim H1 tests it, with the outline above as a
-fixed case that holds a superseded version, an `order` and a `called`
-item. The outline is a codec fixture that shows each item shape, and
-its last two entries do not replay legally (the runners of `7@B` are
-not on base): replay of the original and of the decoded ledger refuse
-the same event by the same name, which is all a round trip needs.
+Round trip. `decodeLedger(encodeLedger(L))` equals `L`, entry for entry and in
+order, for any list the strict encoder accepts and that holds no `-0`. Two values
+that differ only in `-0` and `0` share a text, and `-0` never comes from a decoder
+or a decide function. A changed format, such as a new key or a new vocabulary
+value, is a new version (section 5.6); a fixed version 1 file in the tests shows
+when that has happened.
 
 ### 11.4 The differential check against `cwevent`
 
@@ -3939,7 +3777,7 @@ and a second generator that breaks them on purpose.
 | C1 | The count comes from the pitches. | Property P11: the count from `countStateAfter` equals a direct count of the pitch outcomes under the table of section 8.3, for generated pitch lists. | A count that added a strike for every foul fails on `F F F`. |
 | C2 | A raw line's count is checked as section 8.8 says, with the class of the field set by the field alone. | Every accepted and refused example in the count table of section 8.8 as a test, each refusal asserted by name and fields. `31,BBCX` and `31,X` give `PitchesShortOfCount`. `21,BBBCX` gives `CountMismatch`. `21,BUCX` passes, as does `02,CCUX`. More cases have pitches already recorded, and each asserts the events the act writes and that replay of the ledger with them applies every row with no flag. After recorded `B B B B`, the line `30,BBBB,W` writes only `batterPlay walk`. After recorded `B B`, the same line writes two balls and the batter play. After recorded `B B B B`, `30,,W` writes only `batterPlay walk`, no `observedCount`, and replay applies the walk at 4-0. After recorded `B B C`, `31,` with event `S8` writes `observedCount 3-1` and the single. After recorded `B C X`, `11,,S8` writes only the single. After recorded `B`, `00,,S8` is `CountMismatch { stated: 0-0, derived: 1-0 }` and writes nothing. After recorded `B B B B`, `40,BBBB,W` is `CountMismatch`. The two lines of section 8.8's cut-short list write the events listed there. The checkpoint table of section 8.8 (review `mxpda0mu-hvx9st`, F3) gives one test per kind of line, each asserting both the check and where any `observedCount` lands. Section 13.1's passed ball typed as `10,I.,PB.2-3;1-2` passes at 1-0 with `8@A`'s events. `00,I.,PB.2-3;1-2` is `CountMismatch { stated: 0-0, derived: 1-0 }`. `21,BUC,WP.1-2` puts its `observedCount 2-1` after `C`, before the wild pitch. After recorded `B C`, `21,BCB,NP` writes one ball. After recorded `B B C`, `21,,WP.1-2` writes only the wild pitch. | A check that read every line before its last pitch would refuse the typed passed ball at 0-0 as `PitchesShortOfCount`, and would refuse `21,BUC,WP.1-2` as `CountMismatch`, since its set before `C` is 2-0 and 1-1. A check that validated at the checkpoint but placed the `observedCount` before the last pitch would replay that line at 2-2. A check that read the count after the last pitch would refuse `30,BBBB,W` with nothing recorded: after the fourth ball the count is 4-0, not 3-0. (`31,BBBCX` does not separate it, since `X` leaves 3-1 as it was.) A check that started from the count after `recorded` when the continuation has no pitch would refuse `30,BBBB,W` after recorded `B B B B`. Its set would be 4-0, a count with four balls, which the check drops. A check that kept 4-0 instead would accept `40,BBBB,W`. An absent-field check that always wrote an `observedCount` with the field would write 3-0 after `B B B B`, and the step would then refuse the walk. A case (a) that matched the count alone, without the last pitch's kind, would accept `00,,S8` after recorded `B` and write a single that replay applies after a ball with no in-play pitch. A check that treated a complete field short of its count as cut short would accept `31,BBCX`. A partial check with no foul branch for `U` would refuse `02,CCUX`: its set after `C C U` would be 1-2 alone. (`30,BUCX` does not separate it: below two strikes a foul is a strike, and both checks give 2-1 and 1-2.) |
 | C3 | Recorded pitches are a prefix and never rewritten or written twice. | Unit tests: section 13.1's line passes and writes three pitches and the walk; `play,1,1,murre001,30,B.III,IW` against the recorded `I.` is `PitchPrefixMismatch`; the three lines of section 13.5 give, in turn, two new pitches and the walk, `PitchesShortOfCount { stated: 3-0, derived: 1-0 }`, and `PitchPrefixMismatch`. Property P15: for a generated open plate appearance and a generated whole line that extends it, the events written are exactly the items after the recorded ones, and the effective pitches afterwards equal the line's. | A diff-based merge would replace the recorded intentional ball. A rule that appended the whole line would write `B B` twice in section 13.5. A `checkLine` given only the state could not tell `I.` from `B.`. |
-| H1 | A handoff round trip keeps the whole ledger. | Property P12: `decodeLedger(encodeLedger(L))` equals `L` as a set, every field and every extension. The generator covers every field of every event kind of section 7. It covers every field of `GameSetup` too, in `setup` entries and in setup corrections. Those fields are the rules profile, each team's identifier and name, every batting slot, every fielding position, and `designatedHitter`. It generates all three kinds of lineup of section 7.8: no DH, a separate DH, and the rule 5.11(b) card that lists one player twice. The replayed count of the open plate appearance is equal too. The generator gives every batter play a `batter`, and includes plays whose `order` holds an outcome the Retrosheet text leaves implicit, such as the batter's out on `63`. Section 13.3, section 13.11's ledger, and the outline of section 11.3 (a superseded version, an asserted batter, an `order`, a `called` item) are fixed cases. Property P20, beside P12: for every field of every event kind, of the entry envelope and of `GameSetup`, and for every value of each closed vocabulary that field uses, two ledgers that differ only in that field, or only in that value, encode to different text. P20 enumerates the pairs, a base ledger per event kind with each field set in turn to each of its values, and samples none of them. A fixed case (review `mxpck4b6-uc2nan`, F1): two ledgers of `1@A` to `7@A` of section 13.1, then `8@A` `[pitch unknown]` and `9@A` with a batter play asserting `murre001`, differ only in its result. With `intentionalWalk` the line is `play:IW ~batter=murre001`; with `intentionalWalkSignaled` it is `play:IW ~batter=murre001 ~result=intentionalWalkSignaled`. Both ledgers replay with every row applied, and each decodes to its own result. | A round trip of section 13.3 that wrote only effective events would lose the original version of `4@A` with the target of `5@A`. A handoff that wrote `play:` in Retrosheet syntax alone would lose the outline's `order`, and play Q of section 13.9 would come back as P. It would also write both walks of the fixed case as `play:IW`, so the signaled walk would come back as a pitched one. Replay accepts both after `pitch unknown`, so no refusal would show the loss. A generator of separate-DH setups only would pass a codec that writes the DH as Retrosheet position 10 and decodes a rule 5.11(b) card as two players, or drops the rules profile. A round-trip generator that drew results at random might never put the two walks after an unknown pitch. P20's enumeration does. |
+| H1 | A handoff round trip keeps the whole ledger. | Property P12: `decodeLedger(encodeLedger(L))` equals `L` entry for entry and in order, for schema-generated entries and for two-device games written through the decide functions, whose decoded ledger also replays to the same rows, the open count included. Property P20: every one-field variation of every event kind, of the entry and of the setup, each vocabulary value and each optional field present and absent, comes back exactly; the list is built from the schemas and its size pinned. A fixed version 1 file written by hand. Sections 13.3, 13.9 (P and Q) and 13.11 through the text, and the two intentional walks after an unknown pitch (T07b). | A handoff that kept only effective events would lose `4@A`'s first version in 13.3. One that wrote keys in schema order would change the file when a schema changed, and the fixed file would show it. |
 | H2 | A newer format version is refused. | Unit test: header version 2 gives `NewerFormatVersion { found: 2, supported: 1 }`. | A file of version 2 whose body also has an unknown entry kind must give the version refusal. A reader that parsed the body first would report a syntax error. |
 | H3 | Ledgers of two games are never combined. | Unit test: `receive` of ledgers with different game identifiers gives `DifferentGames` with both, among them two games begun on one device with the same lineups (T07a). | A union without the check would report `SetupNotRoot` or `Fork`, the wrong refusal. |
 | C4 | Each line refusal of section 8.8 fires on its own case. | One unit test each for `ContextMismatch`, `BatterNotExpected`, `PitchPrefixMismatch`, `RunnerPlayNotRecorded`, `CountMismatch`, `PitchesShortOfCount`, `IntentionalWalkSignalUnreadable`, `RecordAfterError` and `BattingOutOfTurnNotSupported`, with its fields asserted. An `NP` line whose pitches field repeats the recorded items exactly succeeds with no events, and `decideRecord` with it returns none and writes nothing (ruling TR6). | A raw line with the wrong batter reported as `ContextMismatch` fails, and so does `31,BBCX` reported as `CountMismatch`. |

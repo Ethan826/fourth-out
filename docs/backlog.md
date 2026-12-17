@@ -25,19 +25,22 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-17: T06e, a comment on every property (the owner's rule, now in
   AGENTS.md "Documentation").
 - Done on 2026-12-17: T07a, a game's own identifier and `receive`.
-- Next: T07b, the handoff file, approved by the owner on 2026-12-17 with every
-  design change it lists (JSON Lines, exact lines, a count on the last line,
-  three allowed transport changes). Its task is committed; it needs Codex's task
-  review against T07a's code, then its session.
-- No session is open. tarlatan's worktree still has T07a's changes uncommitted,
-  all of them in the commit "a game identifier of its own, and receiving a
-  ledger". Before the next task review, confirm that and reset it to `main`.
+- Done on 2026-12-17: T07b, the handoff file as JSON Lines. A game saved on one
+  device reopens on another.
+- Next: T08, Retrosheet import with heald and the comparison with Chadwick (the
+  build plan). It needs three of the owner's approvals first: heald as a
+  dependency, the Chadwick install, and the download of the event files. The
+  editors can also start now (the build plan, "After T06c"). Ask the owner which
+  comes first. No task is written.
+- No session is open. tarlatan's worktree still has T07b's changes uncommitted,
+  all of them in the commit "the handoff file, one JSON entry a line". Before the
+  next task review, confirm that and reset it to `main`.
 - Open each session with `--implementer codex --corrector codex --reviewer
   claude` while live draws are paused. The defaults are the reverse, and roles
   cannot change later. Before the first launch, `tl next` must say
   `implement (codex)` and `review (claude, whole)`. T06d was first opened with the
   defaults and abandoned before any launch.
-- What a coordinator does in each round, as in T06a to T07a:
+- What a coordinator does in each round, as in T06a to T07b:
   1. Launch each `tl` step in the background with its output in
      `~/Desktop/fourth-out-checks/runs/<task>/`. Confirm that it printed
      `Launching`, and that the first Codex rollout says `gpt-6.2-sol`. `implement`
@@ -58,6 +61,12 @@ Read this first in a new session, then "Delegation" and the skill
     `mapfile`. Read a list of paths with `while IFS= read -r` into a bash array.
   4. Record the results with `ruling add`, then review. Check each finding before
      it is passed on.
+  - Run `bun run verify` yourself after every correction, and never take a
+    handoff's word that it passed: T07b's second correction reported 1,284
+    passing tests while one failed in every run.
+  - Under Bun an Error hides the fields line, column, sourceURL, originalLine,
+    originalColumn, message, cause and stack from `toEqual`.
+    `test/docs/tagged-error-fields.test.ts` refuses them on tagged errors.
   5. `correct --findings` needs `# Findings` first, then `## Owner's notes`, then
      the draft's findings unchanged.
   6. A review with only minor findings, after a whole-tree review, gets no further
@@ -357,6 +366,16 @@ From session `mxs29tlo-ekdhgg`.
   exports only. The property rule belongs there too, and in the skill's text, so
   that other projects get it. That is a change to the skills repository, and it
   needs the owner's OK.
+
+## Left by T07b
+
+From session `mxs5ne5a-qbcx5y`.
+
+- A deliberate edit of a play still reads as a valid file. A checksum on the last
+  line would catch it; the owner left it out of version 1.
+- `-0` and `0` share a text. No decoder or decide function makes `-0`, so the
+  round trip is promised without it. If counts ever come from arithmetic, decide
+  whether the schemas should refuse `-0`.
 
 ## A substitution heard about late
 
