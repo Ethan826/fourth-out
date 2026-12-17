@@ -27,22 +27,29 @@ import {
   statesForceRemoved,
 } from "./places.ts"
 
-/**
- * What decides a force: whether the batter became a runner, and which
- * runners on base were forced at the start of the play.
- */
+/** The facts that establish forces at the start of a play. */
 export interface Forces {
+  /**
+   * Whether the batter became a runner and can create forces on other runners.
+   */
   readonly batterRuns: boolean
+  /**
+   * Whether the runner at each base was forced at the start of the play. False
+   * for a vacant base.
+   */
   readonly forced: Readonly<Record<Base, boolean>>
 }
 
-/**
- * One out of a play: its runner's origin, the place it was made, and
- * whether the force on him had been removed (`forceRemovedAtOut`).
- */
+/** One out recorded on a play. */
 export interface PlayOut {
+  /** The batter or starting base of the runner put out. */
   readonly origin: RunnerOrigin
+  /** The base or plate where the out was made. */
   readonly place: PlateBase
+  /**
+   * Whether the play states that the runner's force had been removed at the
+   * out (`forceRemovedAtOut`).
+   */
   readonly forceRemoved: boolean
 }
 

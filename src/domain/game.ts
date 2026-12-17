@@ -85,17 +85,20 @@ export const BattingOrder = Schema.Tuple([
   Player, Player, Player, Player, Player, Player, Player, Player, Player,
 ])
 
-/**
- * A starting lineup card (design section 7.8): the nine batters, a player
- * at each of the nine positions, and the designated hitter's slot when the
- * team uses one. One player may appear in both lists. The design's
- * `designatedHitter` is named `designatedHitterSlot`, since the string
- * `designatedHitter` is a value of `SubstitutionRoleTag` (one string, one
- * meaning, design section 9).
- */
+/** A starting lineup card (design section 7.8). */
 export const Lineup = Schema.Struct({
+  /** The nine starting batters, in batting order from slot 1. */
   slots: BattingOrder,
+  /**
+   * The starting player at each of the nine fielding positions. A player may
+   * also appear in the batting order.
+   */
   fielders: Schema.Record(FieldingPosition, Player),
+  /**
+   * The starting DH's batting slot, or none if the team does not use a DH. The
+   * design's designated hitter field is named `designatedHitterSlot` because
+   * `designatedHitter` already names a substitution role (design section 9).
+   */
   designatedHitterSlot: Schema.OptionFromOptionalKey(BattingSlot),
 })
 
@@ -115,19 +118,21 @@ export const TeamId = Schema.NonEmptyString.pipe(Schema.brand("TeamId"))
  */
 export const TeamName = Schema.NonEmptyString.pipe(Schema.brand("TeamName"))
 
-/** A team: its identifier and its name (design section 7.8). */
+/** The information that names a team (design section 7.8). */
 export const TeamInfo = Schema.Struct({
+  /** The team's nonempty identifier. */
   id: TeamId,
+  /** The team's nonempty name as written. */
   name: TeamName,
 })
 
-/**
- * The setup of a game (design section 7.8): the rules profile, each team,
- * and each team's lineup card, both keyed by {@link Team}.
- */
+/** The setup of a game (design section 7.8). */
 export const GameSetup = Schema.Struct({
+  /** The rules profile selected for the game. */
   rulesProfile: RulesProfile,
+  /** The visiting and home team information, keyed by side. */
   teams: Schema.Record(Team, TeamInfo),
+  /** The starting lineup card for each side, keyed by team. */
   lineups: Schema.Record(Team, Lineup),
 })
 

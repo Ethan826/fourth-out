@@ -34,31 +34,46 @@ export type LedgerRefusalTag = typeof LedgerRefusalTag.Type
 /** Phase 1: one identifier with two different contents (6.2). */
 export class IdentifierConflict extends Data.TaggedError(
   LedgerRefusalTag.enums.IdentifierConflict,
-)<{ readonly id: EntryId }> {}
+)<{
+  /** The identifier shared by entries with different contents. */
+  readonly id: EntryId
+}> {}
 
 /** Phase 2: a reference to an identifier not in the ledger (6.3, 1). */
 export class MissingReference extends Data.TaggedError(
   LedgerRefusalTag.enums.MissingReference,
 )<{
+  /** The entry containing the unresolved reference. */
   readonly entry: EntryId
+  /** The kind of reference that could not be resolved. */
   readonly role: ReferenceRole
+  /** The identifier named by the unresolved reference. */
   readonly missing: EntryId
 }> {}
 
-/**
- * Phase 2: entries whose references form a cycle, one strongly connected
- * component with more than one member or a self-reference (6.3, 2).
- */
+/** Phase 2 found a cycle among references. */
 export class ReferenceCycle extends Data.TaggedError(
   LedgerRefusalTag.enums.ReferenceCycle,
-)<{ readonly entries: Arr.NonEmptyReadonlyArray<EntryId> }> {}
+)<{
+  /**
+   * The entry identifiers in one strongly connected component with multiple
+   * members or a self-reference (design section 6.3, check 2).
+   */
+  readonly entries: Arr.NonEmptyReadonlyArray<EntryId>
+}> {}
 
 /** Phase 2: a reference outside a cycle to a counter not smaller (6.3). */
 export class ReferenceNotEarlier extends Data.TaggedError(
   LedgerRefusalTag.enums.ReferenceNotEarlier,
 )<{
+  /** The entry containing the reference to a counter that is not smaller. */
   readonly entry: EntryId
+  /** The kind of reference that violates write order. */
   readonly role: ReferenceRole
+  /**
+   * The referenced entry, whose counter is at least the referring entry's
+   * counter.
+   */
   readonly reference: EntryId
 }> {}
 
@@ -66,7 +81,9 @@ export class ReferenceNotEarlier extends Data.TaggedError(
 export class MultipleParents extends Data.TaggedError(
   LedgerRefusalTag.enums.MultipleParents,
 )<{
+  /** The entry that names two or more parents. */
   readonly entry: EntryId
+  /** All parents named by the entry, in canonical identifier order. */
   readonly parents: Arr.NonEmptyReadonlyArray<EntryId>
 }> {}
 
@@ -75,61 +92,111 @@ export class SetupMissing extends Data.TaggedError(
   LedgerRefusalTag.enums.SetupMissing,
 ) {}
 
-/** Phase 2: two or more setups with no parents, all listed (6.3, 4). */
+/** Phase 2 found two or more roots. */
 export class MultipleRoots extends Data.TaggedError(
   LedgerRefusalTag.enums.MultipleRoots,
-)<{ readonly roots: Arr.NonEmptyReadonlyArray<EntryId> }> {}
+)<{
+  /**
+   * All setup entries known to have no parents (design section 6.3, check 4).
+   */
+  readonly roots: Arr.NonEmptyReadonlyArray<EntryId>
+}> {}
 
 /** Phase 2: a setup with a parent (6.3, check 4). */
 export class SetupNotRoot extends Data.TaggedError(
   LedgerRefusalTag.enums.SetupNotRoot,
-)<{ readonly entry: EntryId }> {}
+)<{
+  /** The setup entry that names at least one parent. */
+  readonly entry: EntryId
+}> {}
 
 /** Phase 2: an entry other than a setup with no parent (6.3, check 4). */
 export class MissingParent extends Data.TaggedError(
   LedgerRefusalTag.enums.MissingParent,
-)<{ readonly entry: EntryId }> {}
+)<{
+  /** The entry other than a setup that names no parent. */
+  readonly entry: EntryId
+}> {}
 
 /** Phase 2: two or more entries written after one parent (6.3, 5). */
 export class Fork extends Data.TaggedError(LedgerRefusalTag.enums.Fork)<{
+  /** The parent shared by the fork's children. */
   readonly parent: EntryId
+  /** The entries that name this parent, in identifier order. */
   readonly children: Arr.NonEmptyReadonlyArray<EntryId>
 }> {}
 
-/** Phase 2: an anchor on an entry that is not a setup or record (6.3). */
+/** A record whose requested position has no valid anchor. */
 export class AnchorNotEvent extends Data.TaggedError(
   LedgerRefusalTag.enums.AnchorNotEvent,
-)<{ readonly entry: EntryId; readonly anchor: EntryId }> {}
+)<{
+  /** The proposed or existing record entry that cannot be placed. */
+  readonly entry: EntryId;
+  /**
+   * The invalid anchor, which is neither setup nor record (phase 2, design
+   * section 6.3), or the insert-before target with no predecessor in game
+   * order.
+   */
+  readonly anchor: EntryId
+}> {}
 
 /** Phase 2: a target of a kind its act may not name (6.3, check 6). */
 export class TargetKindMismatch extends Data.TaggedError(
   LedgerRefusalTag.enums.TargetKindMismatch,
-)<{ readonly entry: EntryId; readonly target: EntryId }> {}
+)<{
+  /** The correction or retraction with an invalid target kind. */
+  readonly entry: EntryId;
+  /** The target named by the act whose kind disallows it. */
+  readonly target: EntryId
+}> {}
 
 /** Phase 3: a correction whose target was not in force (6.4). */
 export class CorrectionOfRetracted extends Data.TaggedError(
   LedgerRefusalTag.enums.CorrectionOfRetracted,
-)<{ readonly entry: EntryId; readonly target: EntryId }> {}
+)<{
+  /** The correction written while its target was out of force. */
+  readonly entry: EntryId;
+  /** The entry named by the correction and out of force at that write. */
+  readonly target: EntryId
+}> {}
 
 /** Phase 3: a replacement of another kind than its subject (6.4). */
 export class ReplacementKindMismatch extends Data.TaggedError(
   LedgerRefusalTag.enums.ReplacementKindMismatch,
-)<{ readonly entry: EntryId; readonly target: EntryId }> {}
+)<{
+  /**
+   * The correction that supplies content of a different kind than its subject.
+   */
+  readonly entry: EntryId;
+  /** The entry named by the correction, which may be another correction. */
+  readonly target: EntryId
+}> {}
 
 /** Phase 3: a retraction whose target was not in force (6.4). */
 export class RetractionOfRetracted extends Data.TaggedError(
   LedgerRefusalTag.enums.RetractionOfRetracted,
-)<{ readonly entry: EntryId; readonly target: EntryId }> {}
+)<{
+  /** The retraction written while its target was out of force. */
+  readonly entry: EntryId;
+  /**
+   * The entry the retraction names that was already out of force at that
+   * write.
+   */
+  readonly target: EntryId
+}> {}
 
-/**
- * Phase 3: an undo whose target was not its writer's newest undoable act
- * in force; `expected` is that act, or none when there was none (6.4).
- */
+/** Phase 3 found an undo targeting the wrong entry (design section 6.4). */
 export class UndoNotLatest extends Data.TaggedError(
   LedgerRefusalTag.enums.UndoNotLatest,
 )<{
+  /** The retraction written as an undo. */
   readonly entry: EntryId
+  /** The entry the undo actually targets. */
   readonly target: EntryId
+  /**
+   * The writing device's latest undoable act in force at that write, or none
+   * if it had no candidate (design section 6.4).
+   */
   readonly expected: Option.Option<EntryId>
 }> {}
 

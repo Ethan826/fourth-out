@@ -21,32 +21,55 @@ import type { ThirdOutKind } from "./plays.ts"
  * refusal reports a stated and an awarded destination in this form.
  */
 export type Destination =
-  | { readonly _tag: typeof DestinationKind.enums.Reached; readonly base: Base }
+  | {
+      readonly _tag: typeof DestinationKind.enums.Reached;
+      /** The base at which the runner finishes safe. */
+      readonly base: Base
+    }
   | { readonly _tag: typeof DestinationKind.enums.Home }
-  | { readonly _tag: typeof DestinationKind.enums.Out; readonly at: PlateBase }
+  | {
+      readonly _tag: typeof DestinationKind.enums.Out;
+      /** The base or plate at which the runner was put out. */
+      readonly at: PlateBase
+    }
 
 /**
- * A resolved destination: a {@link Destination} whose crossing of the
- * plate is marked counted or not (design sections 7.6 and 8.2). A runner
- * who stays is `reached` at the base he began on.
+ * A destination after resolving and scoring the play (design sections 7.6 and
+ * 8.2).
  */
 export type ResolvedDestination =
-  | { readonly _tag: typeof DestinationKind.enums.Reached; readonly base: Base }
+  | {
+      readonly _tag: typeof DestinationKind.enums.Reached;
+      /** The base held after the play, the same one if the runner stayed. */
+      readonly base: Base
+    }
   | {
       readonly _tag: typeof DestinationKind.enums.Home
+      /**
+       * Whether the crossing scores after the third-out and walk-off rules.
+       */
       readonly counted: boolean
     }
-  | { readonly _tag: typeof DestinationKind.enums.Out; readonly at: PlateBase }
+  | {
+      readonly _tag: typeof DestinationKind.enums.Out;
+      /** The base or plate at which the runner was put out. */
+      readonly at: PlateBase
+    }
 
-/**
- * One runner's resolved outcome: the runner, where he ends, and the
- * outcome the play stated for him, if it stated one, kept whole with its
- * credits, cause, run mark and RBI mark (coordinator ruling R1, item 5).
- * A default, an award and an outcome implied by a part state nothing.
- */
+/** One runner's resolved outcome. */
 export interface ResolvedOutcome {
+  /** The player whose outcome was resolved. */
   readonly runner: PlayerId
+  /**
+   * Where the runner finishes, with plate crossings marked counted or
+   * uncounted.
+   */
   readonly destination: ResolvedDestination
+  /**
+   * The full stated outcome with credits, cause, run mark and RBI mark
+   * (coordinator ruling R1, item 5). None for an outcome supplied only by a
+   * default, award or runner-play part.
+   */
   readonly stated: Option.Option<RunnerOutcome>
 }
 
@@ -62,32 +85,40 @@ export type ResolvedOutcomes = Readonly<
 >
 
 /**
- * A batter play or a runner play with every runner's outcome resolved
- * (design section 8.2): the play as stated, and its resolved outcomes.
+ * A batter or runner play with every runner's outcome resolved (design section
+ * 8.2).
  */
 export interface ResolvedPlay {
+  /** The batter play or runner play as recorded by the scorer. */
   readonly play: typeof BatterPlay.Type | typeof RunnerPlay.Type
+  /** The final outcome for each participant, keyed by starting origin. */
   readonly outcomes: ResolvedOutcomes
 }
 
 /**
- * The third out a play makes (design sections 7.6 and 8.2; task ruling
- * 8). `origin` is its runner: the out ordered last when the play states
- * an order, the only out when the play has one, and none otherwise.
- * `kind` is a value of `ThirdOutKind`, none when the play states no
- * order and the orders its outs could have give different kinds.
+ * The third out a play makes (design sections 7.6 and 8.2 and task ruling 8).
  */
 export interface ThirdOut {
+  /**
+   * The starting origin of the runner ordered last among outs, or of the
+   * only runner out if no order was given. None when multiple outs are
+   * unordered.
+   */
   readonly origin: Option.Option<RunnerOrigin>
+  /**
+   * The scoring kind of the third out. None when the play gives no order and
+   * possible orders yield different kinds.
+   */
   readonly kind: Option.Option<ThirdOutKind>
 }
 
 /**
- * What the step works out for a play, computed once and handed back with
- * the next state (design section 8.2): the resolved play, and its third
- * out, none when the play makes no third out.
+ * What the step computes once for a play and returns with the next state
+ * (design section 8.2).
  */
 export interface Resolution {
+  /** The original play with every runner outcome resolved. */
   readonly play: ResolvedPlay
+  /** The play's third out, or none if the play made no third out. */
   readonly thirdOut: Option.Option<ThirdOut>
 }

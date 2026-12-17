@@ -27,24 +27,50 @@ export type StealBase = typeof StealBase.Type
 
 /** A part toward the base of {@link StealBase}. */
 const toward = <K extends string>(kind: K) =>
-  Schema.TaggedStruct(kind, { base: StealBase, fielders })
+  Schema.TaggedStruct(kind, {
+    /**
+     * The attempted destination from second through home for a steal, caught
+     * stealing or pickoff caught stealing (coordinator ruling 3, Retrosheet).
+     */
+    base: StealBase,
+    /**
+     * The fielders who handled the ball on the attempt, in order. Empty if
+     * none are supplied.
+     */
+    fielders
+  })
 
 /** A part with no base. */
 const baseless = <K extends string>(kind: K) =>
-  Schema.TaggedStruct(kind, { fielders })
+  Schema.TaggedStruct(kind, {
+    /**
+     * The fielders who handled the ball on a balk, defensive indifference,
+     * other advance, passed ball or wild pitch, in order. Empty if none are
+     * supplied.
+     */
+    fielders
+  })
 
 /**
- * A runner play's part, a union tagged by kind. A stolen base, a caught
- * stealing and a pickoff caught stealing have a base, second to home; a
- * pickoff has a base, first to third; a balk, defensive indifference,
- * other advance, passed ball and wild pitch have none (coordinator
- * ruling 3, from Retrosheet's forms of each kind).
+ * A runner-play part tagged by kind. Its fields follow Retrosheet's forms for
+ * that kind (coordinator ruling 3).
  */
 export const RunnerPlayPart = Schema.Union([
   toward(RunnerPlayKind.enums.StolenBase),
   toward(RunnerPlayKind.enums.CaughtStealing),
   toward(RunnerPlayKind.enums.PickoffCaughtStealing),
-  Schema.TaggedStruct(RunnerPlayKind.enums.Pickoff, { base: Base, fielders }),
+  Schema.TaggedStruct(RunnerPlayKind.enums.Pickoff, {
+    /**
+     * The base targeted by the pickoff, first through third (coordinator
+     * ruling 3, Retrosheet).
+     */
+    base: Base,
+    /**
+     * The fielders who handled the ball on the pickoff, in order. Empty if
+     * none are supplied.
+     */
+    fielders
+  }),
   baseless(RunnerPlayKind.enums.Balk),
   baseless(RunnerPlayKind.enums.DefensiveIndifference),
   baseless(RunnerPlayKind.enums.OtherAdvance),

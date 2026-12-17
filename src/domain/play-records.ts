@@ -30,18 +30,23 @@ import { RunnerPlayPart } from "./runner-parts.ts"
 export const Location = Schema.NonEmptyString.pipe(Schema.brand("Location"))
 
 /**
- * A batted ball (design section 7.5; coordinator ruling F2): its type and
- * its location, each an `Option`, since each may be stated alone
- * (coordinator ruling 4; review mxq6fkan-how1ag, F4). A batted ball with
- * neither has no form: the check refuses it, and the play leaves
- * `battedBall` out instead. The brand holds that rule in the type (review
- * mxq72spc-54wzcz, F2): a value comes from a decoder or from the
- * checked constructor `BattedBall.makeOption`, which gives none for a
- * ball with neither fact. A spread copy of a ball keeps the brand, so the
- * type cannot refuse a copy that drops both; the encoder does.
+ * A batted ball's recorded description (design section 7.5 and coordinator
+ * ruling F2). At least one fact is required. The brand holds that rule in the
+ * type (review mxq72spc-54wzcz, F2). A decoder or `BattedBall.makeOption`
+ * checks it, and the constructor gives none for a ball with neither fact. A
+ * spread copy can keep the brand and drop both facts, which the encoder
+ * refuses.
  */
 export const BattedBall = Schema.Struct({
+  /**
+   * The batted ball's type, or none if only the location is given (coordinator
+   * ruling 4 and review mxq6fkan-how1ag, F4).
+   */
   type: Schema.OptionFromOptionalKey(BattedBallType),
+  /**
+   * The batted ball's location, or none if only its type is given (coordinator
+   * ruling 4 and review mxq6fkan-how1ag, F4).
+   */
   location: Schema.OptionFromOptionalKey(Location),
 })
   .check(
@@ -51,10 +56,7 @@ export const BattedBall = Schema.Struct({
   )
   .pipe(Schema.brand("BattedBall"))
 
-/**
- * A batted ball's type and location, at least one of them present, as the
- * brand records.
- */
+/** A batted ball with at least one recorded fact, as the brand records. */
 export type BattedBall = typeof BattedBall.Type
 
 /**
@@ -76,31 +78,50 @@ export const PlayMarkSet = Schema.Array(PlayMark)
     ),
   )
 
-/**
- * The fields of a `runnerPlay` event (design section 7.4): one or more
- * parts, its timing, and the outcomes it states for runners on base.
- */
+/** The fields of a runner play event (design section 7.4). */
 export const runnerPlayFields = {
+  /** One or more parts identifying the runner actions in the play. */
   parts: Schema.NonEmptyArray(RunnerPlayPart),
+  /** Whether the runner play occurred on the pitch or between pitches. */
   timing: RunnerPlayTiming,
+  /** The outcomes the scorer states for runners who were on base. */
   runners: RunnerPlayOutcomes,
 }
 
 /**
- * The fields of a `batterPlay` event, the normalized play record (design
- * section 7.5): the result, the fielders in order, the asserted batter, a
- * runner play on the same pitch, the batted ball if stated, the marks as
- * a set (coordinator ruling 3), and the stated outcomes. The design's
- * `batter` is named `assertedBatter`, since `batter` is a value of
- * `RunnerOrigin` (one string, one meaning, design section 9).
+ * The fields of a batter play event, the normalized play record (design
+ * section 7.5).
  */
 export const batterPlayFields = {
+  /** The batter's recorded result for the play. */
   result: BatterResult,
+  /**
+   * The fielders who handled the ball for the batter's result, in order. Empty
+   * if none are supplied.
+   */
   fielders: Schema.Array(FieldingPosition),
+  /**
+   * The player the scorer says was batting. The design's batter field is named
+   * `assertedBatter` because `batter` already names a runner origin (design
+   * section 9).
+   */
   assertedBatter: PlayerId,
+  /**
+   * The runner-play parts on the same pitch as the batter play, empty when
+   * none are recorded.
+   */
   alongside: Schema.Array(RunnerPlayPart),
+  /**
+   * The batted ball's type, location or both. Omit the field if neither fact
+   * was recorded.
+   */
   battedBall: Schema.OptionFromOptionalKey(BattedBall),
+  /**
+   * The play's scoring marks as a set (coordinator ruling 3), empty if the
+   * scorer gives none.
+   */
   marks: PlayMarkSet,
+  /** The outcomes the scorer states for the batter and runners. */
   runners: BatterPlayOutcomes,
 }
 

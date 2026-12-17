@@ -34,14 +34,15 @@ export type SubstitutionRoleTag = typeof SubstitutionRoleTag.Type
 /** One of the nine fielding positions. */
 export type FieldingPosition = typeof FieldingPosition.Type
 
-/**
- * The role of a fielder at pitcher: the one role a substitution may give
- * with no batting slot, for a pitcher under an active designated hitter
- * (design section 7.8; coordinator ruling F3).
- */
+/** The substitution role for a fielder assigned to pitch. */
 export const PitcherRole = Schema.TaggedStruct(
   SubstitutionRoleTag.enums.Fielder,
   {
+    /**
+     * The pitcher position, the only one whose substitution can decode
+     * without a batting slot. The omission is for a pitcher under an active
+     * DH (design section 7.8 and coordinator ruling F3).
+     */
     position: Schema.Literal(FieldingPosition.enums.Pitcher),
   },
 )
@@ -49,10 +50,14 @@ export const PitcherRole = Schema.TaggedStruct(
 /**
  * The role a substitution gives its player, a tagged union (coordinator
  * ruling F3): a fielder at a position, the designated hitter, a pinch
- * hitter or a pinch runner. Only a fielder has a position.
+ * hitter or a pinch runner.
  */
 export const SubstitutionRole = Schema.Union([
   Schema.TaggedStruct(SubstitutionRoleTag.enums.Fielder, {
+    /**
+     * The position assigned to the incoming or moving fielder. Only a fielding
+     * assignment carries a position.
+     */
     position: FieldingPosition,
   }),
   Schema.TaggedStruct(SubstitutionRoleTag.enums.DesignatedHitter, {}),

@@ -7,7 +7,9 @@ import { Array as Arr, Option, pipe } from "effect"
 
 /** One cell of a {@link Stack}. */
 export interface StackCell<A> {
+  /** The item at the top of this stack. */
   readonly top: A
+  /** The cells below the top, or none when the top is the last item. */
   readonly rest: Stack<A>
 }
 

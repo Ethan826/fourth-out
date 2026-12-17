@@ -18,10 +18,13 @@ import {
   type LedgerRefusal,
 } from "./refusals.ts"
 
-/** One reference: `from` names `to` in the field `role`. */
+/** One reference between ledger entries. */
 export interface Reference {
+  /** The ledger entry that contains the reference. */
   readonly from: EntryId
+  /** The kind of field that names another entry. */
   readonly role: ReferenceRole
+  /** The ledger entry identifier named by the reference. */
   readonly to: EntryId
 }
 

@@ -14,7 +14,9 @@ import { fielderAt, pitcherOf } from "./sides.ts"
 
 /** The checked players who are with a runner when he reaches (8.1). */
 export interface Battery {
+  /** The defending pitcher at the field action, used for runner records. */
   readonly pitcher: PlayerId
+  /** The defending catcher at the field action, used for runner records. */
   readonly catcher: PlayerId
 }
 

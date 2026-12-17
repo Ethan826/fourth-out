@@ -27,13 +27,16 @@ import {
 /** The keys of the `retract` entries that target the entry under a key. */
 export type RetractorLookup = (key: string) => ReadonlyArray<string>
 
-/**
- * A ledger as a writer saw it: its first `visible` entries of write order
- * (design section 6.4). `retractorsOf` is the ledger's retractor lookup.
- */
+/** The portion of a ledger visible to one writer. */
 export interface Prefix<S, E> {
+  /** The index of the full ledger from which this prefix is taken. */
   readonly index: LedgerIndex<S, E>
+  /**
+   * The number of entries visible from the start of write order (design
+   * section 6.4).
+   */
   readonly visible: number
+  /** The ledger's lookup of retractors by the key of their target. */
   readonly retractorsOf: RetractorLookup
 }
 
@@ -43,9 +46,13 @@ export interface Prefix<S, E> {
  */
 export type Known = HashMap.HashMap<string, boolean>
 
-/** An answer, with the statuses known once it was worked out. */
+/** The result of a query over a ledger prefix. */
 export interface Answer<A> {
+  /** The result of the query against this prefix. */
   readonly answer: A
+  /**
+   * Entry statuses settled by this and earlier queries against this prefix.
+   */
   readonly known: Known
 }
 

@@ -19,64 +19,96 @@ import type { PlayerId } from "../domain/players.ts"
 import type { BatterResult, PlayMark } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
 
-/**
- * A setup lineup card that breaks a relation of design section 7.8: the
- * setup entry and the version in force, copied from the effective setup,
- * and the team and the first broken relation (design section 8.6).
- */
+/** A starting lineup card that breaks a relation of design section 7.8. */
 export class IllegalLineup extends Data.TaggedError("IllegalLineup")<{
+  /** The original setup entry, copied from the effective setup. */
   readonly setup: EntryId
+  /** The setup version in force, copied from the effective setup. */
   readonly version: EntryId
+  /** The team whose starting lineup fails validation. */
   readonly team: Team
+  /** The first lineup relation broken by that team (design section 8.6). */
   readonly reason: IllegalLineupReason
 }> {}
 
 /** The reserved event kind, batting out of turn (design section 7.1). */
 export class BattingOutOfTurnNotSupported extends Data.TaggedError(
   "BattingOutOfTurnNotSupported",
-)<{ readonly event: EventRef }> {}
+)<{
+  /** The recorded batting-order adjustment the step could not apply. */
+  readonly event: EventRef
+}> {}
 
 /** A batter play whose asserted batter is not the expected one (8.4). */
 export class AssertedBatterMismatch extends Data.TaggedError(
   "AssertedBatterMismatch",
 )<{
+  /** The batter play that names a different batter than the lineup expects. */
   readonly event: EventRef
+  /** The batter identified by the scorer on the play. */
   readonly stated: PlayerId
+  /** The batter due from the lineup before the play. */
   readonly expected: PlayerId
 }> {}
 
 /** A pitch or an observed count after the plate appearance ended (8.3). */
 export class PitchAfterPlateAppearanceEnded extends Data.TaggedError(
   "PitchAfterPlateAppearanceEnded",
-)<{ readonly event: EventRef; readonly pending: PendingResult }> {}
+)<{
+  /** The refused pitch or observed count. */
+  readonly event: EventRef;
+  /** The result already pending from the pitch that ended the appearance. */
+  readonly pending: PendingResult
+}> {}
 
 /** A batter result the pending result does not admit (8.3). */
 export class PlayInconsistentWithPitch extends Data.TaggedError(
   "PlayInconsistentWithPitch",
 )<{
+  /** The batter play that disagrees with the pending result. */
   readonly event: EventRef
+  /** The pending result from the pitch before this play. */
   readonly pending: PendingResult
+  /** The batter result stated by the rejected play. */
   readonly result: BatterResult
 }> {}
 
 /** A walk on a seen count with fewer than four balls (8.3). */
 export class WalkWithoutFourBalls extends Data.TaggedError(
   "WalkWithoutFourBalls",
-)<{ readonly event: EventRef; readonly count: KnownCount }> {}
+)<{
+  /** The batter play that records the walk prematurely. */
+  readonly event: EventRef;
+  /** The known count before the walk, with fewer than four balls. */
+  readonly count: KnownCount
+}> {}
 
 /** A strikeout on a seen count with fewer than three strikes (8.3). */
 export class StrikeoutWithoutThreeStrikes extends Data.TaggedError(
   "StrikeoutWithoutThreeStrikes",
-)<{ readonly event: EventRef; readonly count: KnownCount }> {}
+)<{
+  /** The batter play that records the strikeout prematurely. */
+  readonly event: EventRef;
+  /** The known count before the strikeout, with fewer than three strikes. */
+  readonly count: KnownCount
+}> {}
 
-/** An `onPitch` runner play with no pitch just before it (7.3). */
+/** An on-pitch runner play with no eligible preceding pitch (section 7.3). */
 export class NoPitchForRunnerPlay extends Data.TaggedError(
   "NoPitchForRunnerPlay",
-)<{ readonly event: EventRef }> {}
-
-/** An outcome, stated or implied, for an empty base (8.6). */
-export class RunnerNotOnBase extends Data.TaggedError("RunnerNotOnBase")<{
+)<{
+  /** The runner play whose stated timing requires a preceding pitch. */
   readonly event: EventRef
+}> {}
+
+/** A play or responsibility override that needs a runner on a vacant base. */
+export class RunnerNotOnBase extends Data.TaggedError("RunnerNotOnBase")<{
+  /** The play or responsibility override that requires the missing runner. */
+  readonly event: EventRef
+  /**
+   * The vacant base required by the outcome, play part or override (design
+   * section 8.6).
+   */
   readonly origin: RunnerOrigin
 }> {}
 
@@ -86,35 +118,66 @@ export class RunnerNotOnBase extends Data.TaggedError("RunnerNotOnBase")<{
  */
 export class ConflictingRunnerParts extends Data.TaggedError(
   "ConflictingRunnerParts",
-)<{ readonly event: EventRef; readonly origin: RunnerOrigin }> {}
+)<{
+  /** The play that supplies conflicting runner-play parts. */
+  readonly event: EventRef;
+  /**
+   * The starting base of the runner implicated by multiple parts without a
+   * stated outcome.
+   */
+  readonly origin: RunnerOrigin
+}> {}
 
 /** An outcome the play's award does not allow (7.7; ruling 4). */
 export class OutcomeConflictsWithAward extends Data.TaggedError(
   "OutcomeConflictsWithAward",
 )<{
+  /** The play whose claimed destination conflicts with an award. */
   readonly event: EventRef
+  /**
+   * The starting origin of the runner whose claim conflicts with the award.
+   */
   readonly origin: RunnerOrigin
+  /** The destination claimed by a stated outcome or implied by a play part. */
   readonly stated: Destination
+  /** The destination granted by the applicable award. */
   readonly awarded: Destination
 }> {}
 
-/** Two runners who end on one base, in the order of origins (8.6). */
+/** A play that leaves multiple runners on the same base. */
 export class RunnersOnOneBase extends Data.TaggedError("RunnersOnOneBase")<{
+  /** The play that would leave multiple runners on one base. */
   readonly event: EventRef
+  /** The base on which the runners would finish together. */
   readonly base: Base
+  /**
+   * The starting origins of all runners who would finish there, in origin
+   * order (design section 8.6).
+   */
   readonly origins: Arr.NonEmptyReadonlyArray<RunnerOrigin>
 }> {}
 
 /** A runner who ends ahead of the runner who was ahead of him (8.6). */
 export class RunnerPassed extends Data.TaggedError("RunnerPassed")<{
+  /**
+   * The play whose outcomes or scoring order place a runner ahead of a
+   * preceding runner.
+   */
   readonly event: EventRef
+  /** The starting origin of the runner who would pass another runner. */
   readonly origin: RunnerOrigin
+  /** The starting origin of the preceding runner who would be passed. */
   readonly passed: RunnerOrigin
 }> {}
 
-/** A play whose outs take the half past three: `outs` is the total (8.6). */
+/** A play that would take the half-inning past three outs. */
 export class TooManyOuts extends Data.TaggedError("TooManyOuts")<{
+  /** The play that would bring the half-inning past three outs. */
   readonly event: EventRef
+  /**
+   * The total outs in the half-inning after including the play (design section
+   * 8.6).
+   */
   readonly outs: number
 }> {}
 
@@ -125,23 +188,33 @@ export class TooManyOuts extends Data.TaggedError("TooManyOuts")<{
  */
 export class BalkAlongsideBatterPlay extends Data.TaggedError(
   "BalkAlongsideBatterPlay",
-)<{ readonly event: EventRef }> {}
+)<{
+  /** The batter play that also lists a balk. */
+  readonly event: EventRef
+}> {}
 
 /**
  * A stated outcome for the batter on a foul-fly error, which leaves him
  * at the plate with his count (task rulings 1 and 7).
  */
 export class BatterStillAtBat extends Data.TaggedError("BatterStillAtBat")<{
+  /**
+   * The foul-fly error that incorrectly supplies an outcome for the batter.
+   */
   readonly event: EventRef
 }> {}
 
 /**
- * A strikeout whose stated outcome says the batter became a runner when
- * he could not (OBR rule 5.05(a)(2); owner ruling R3, point B): first
- * base was occupied with fewer than two out, or the third strike was a
- * foul bunt or a foul tip.
+ * A strikeout that makes the batter a runner when the rules bar it (OBR
+ * rule 5.05(a)(2) and owner ruling R3, point B).
  */
 export class BatterMayNotRun extends Data.TaggedError("BatterMayNotRun")<{
+  /**
+   * The strikeout on which the stated outcome requires the batter to run
+   * despite first base being occupied with fewer than two outs, or despite a
+   * recorded third strike that was a foul bunt, foul tip or automatic strike
+   * (coordinator ruling R6, F2).
+   */
   readonly event: EventRef
 }> {}
 
@@ -153,36 +226,47 @@ export class BatterMayNotRun extends Data.TaggedError("BatterMayNotRun")<{
  */
 export class ForceRemovedInvalid extends Data.TaggedError(
   "ForceRemovedInvalid",
-)<{ readonly event: EventRef; readonly origin: RunnerOrigin }> {}
+)<{
+  /** The play that states an invalid removal of a force. */
+  readonly event: EventRef;
+  /** The starting origin of the runner whose out carries the invalid flag. */
+  readonly origin: RunnerOrigin
+}> {}
 
-/**
- * The outs and crossings of a play with no `order`, when the play makes
- * the third out with a crossing or states an order for another outcome
- * (design section 7.6; coordinator ruling R1, item 3).
- */
+/** A play that lacks required ordering information. */
 export class PlayOrderMissing extends Data.TaggedError("PlayOrderMissing")<{
+  /** The play requiring an order for every out and crossing of the plate. */
   readonly event: EventRef
+  /**
+   * The origins of outs and crossings that omit their order when the third out
+   * coincides with a crossing or any moment states an order (design section
+   * 7.6; coordinator ruling R1, item 3).
+   */
   readonly origins: Arr.NonEmptyReadonlyArray<RunnerOrigin>
 }> {}
 
-/**
- * The outcomes whose `order` is repeated or above the number of the
- * play's outs and crossings (design section 7.6; ruling R1, item 2).
- */
+/** A play whose stated order is invalid. */
 export class PlayOrderInvalid extends Data.TaggedError("PlayOrderInvalid")<{
+  /** The play with a repeated or out-of-range order. */
   readonly event: EventRef
+  /**
+   * The origins whose order is repeated or exceeds the number of outs and
+   * crossings in the play (design section 7.6; ruling R1, item 2).
+   */
   readonly origins: Arr.NonEmptyReadonlyArray<RunnerOrigin>
 }> {}
 
-/**
- * A play mark its outs do not bear out, with the play's number of outs
- * (design section 7.6; task ruling 6).
- */
+/** A play whose outs do not support a stated mark. */
 export class MarkInconsistentWithOuts extends Data.TaggedError(
   "MarkInconsistentWithOuts",
 )<{
+  /** The play whose mark is incompatible with its outs. */
   readonly event: EventRef
+  /** The stated mark that the play's outs cannot support. */
   readonly mark: PlayMark
+  /**
+   * The number of outs made on the play (design section 7.6; task ruling 6).
+   */
   readonly outs: number
 }> {}
 

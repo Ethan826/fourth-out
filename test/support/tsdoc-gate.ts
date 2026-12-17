@@ -2,174 +2,206 @@
 // API. The vendored reference imports `typescript/unstable/*` and needs
 // TypeScript 7, which we can adopt once typescript-eslint supports it.
 //
-// Fact: every exported declaration in the scanned files has a TSDoc comment
-// (`/** ... */` with some text) as the last comment directly above it.
-// Decided on the TypeScript syntax tree, so a "/** */" inside a string does
-// not count and a commented-out export is not an export.
+// Each covered declaration and property needs a TSDoc comment with text
+// as the last comment directly above it. The syntax tree distinguishes
+// comments from strings and declarations from commented-out code.
 //
-// What counts as an exported declaration: a statement with the `export`
-// modifier, `export default` and `export =`, and each name in a local
-// `export { a, b }` list, which needs TSDoc on its local declaration.
+// The export check covers the `export` modifier, `export default`,
+// `export =`, and each name in a local `export { a, b }` list. A name in
+// a local export list needs TSDoc on its declaration.
 //
-// Fails closed: a file with a syntax error, an `export { a }` naming nothing
-// declared in the file, no files at all, or fewer exported declarations
-// than the minimum is a finding, never a skip.
+// The gate fails closed on a syntax error, a local export list naming a
+// missing declaration, an empty scan, or a count below either minimum.
 //
-// Blind spots, as in the reference: presence only, not whether a comment
-// is true; private code, re-exports, class members and interface fields
-// are not checked; `.d.ts` files and node_modules are not scanned.
+// The gate checks for the presence of TSDoc. Its accuracy rests on
+// review. Source discovery skips .d.ts files and node_modules. The
+// export check skips private declarations and re-exports. See the
+// property scan for the scope of its checks.
 import { lstatSync, readdirSync, readFileSync } from "node:fs"
 import ts from "typescript"
+import {
+  fieldRecords, visitProperties, type SchemaRecords,
+} from "./tsdoc-properties.ts"
 
-/** One source file: its path and its text. */
+/** A source file's path and text. */
 export interface Source {
   readonly path: string
   readonly text: string
 }
 
-/** One problem the gate reports. */
+/** One problem reported by the gate. */
 export interface Finding {
   readonly file: string
   readonly line: number
   readonly message: string
 }
 
-/** The gate's result over a set of sources. */
+/** Findings and coverage counts for the scan. */
 export interface GateResult {
   readonly findings: ReadonlyArray<Finding>
   readonly exported: number
+  readonly properties: number
 }
 
-/** Whether `node` carries the `export` modifier. */
-const hasExportModifier = (node: ts.Node): boolean =>
-  ts.canHaveModifiers(node) &&
-  (ts.getModifiers(node) ?? []).some(
+type Report = (node: ts.Node, message: string) => void
+
+/** Whether the node carries the export modifier. */
+const exportModifier = (node: ts.Node): boolean =>
+  ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some(
     (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
   )
 
 /**
- * Whether the last comment directly above `node` is a TSDoc comment with
- * some text. `/**\/` and `/** *\/` do not count, nor does a line comment
- * or a plain block comment, even with a TSDoc comment above it.
+ * Whether the last comment directly above `node` is a TSDoc comment
+ * with text. Empty forms such as `/**\/` and `/** *\/` do not count.
+ * A line comment or plain block comment also blocks an earlier TSDoc.
  */
-const hasTsDoc = (node: ts.Node, text: string): boolean => {
+const hasTsDoc = (node: ts.Node): boolean => {
+  const text = node.getSourceFile().text
   const ranges = ts.getLeadingCommentRanges(text, node.pos) ?? []
   const last = ranges[ranges.length - 1]
   if (last?.kind !== ts.SyntaxKind.MultiLineCommentTrivia) return false
   const comment = text.slice(last.pos, last.end)
-  if (!comment.startsWith("/**") || comment === "/**/") return false
-  return comment.slice(3, -2).replace(/[\s*]/g, "").length > 0
+  return comment.startsWith("/**") &&
+    comment.slice(3, -2).replace(/[\s*]/g, "").length > 0
 }
 
 /** The names a top-level statement declares. */
 const declaredNames = (statement: ts.Statement): ReadonlyArray<string> => {
   if (ts.isVariableStatement(statement)) {
-    return statement.declarationList.declarations.map((declaration) => declaration.name.getText())
+    return statement.declarationList.declarations.map(({ name }) =>
+      name.getText())
   }
-  if (
-    ts.isFunctionDeclaration(statement) ||
-    ts.isClassDeclaration(statement) ||
-    ts.isInterfaceDeclaration(statement) ||
-    ts.isTypeAliasDeclaration(statement) ||
-    ts.isEnumDeclaration(statement) ||
-    ts.isModuleDeclaration(statement)
-  ) {
-    return statement.name === undefined ? [] : [statement.name.getText()]
-  }
-  return []
+  if (!ts.isDeclarationStatement(statement)) return []
+  if (ts.isImportEqualsDeclaration(statement)) return []
+  return statement.name === undefined ? [] : [statement.name.getText()]
 }
 
 /** The name a finding gives an exported statement. */
 const nameOf = (statement: ts.Statement): string => {
-  if (ts.isExportAssignment(statement)) return statement.isExportEquals ? "export =" : "default"
-  const names = declaredNames(statement)
-  return names.length === 0 ? "default" : names.join(", ")
+  if (ts.isExportAssignment(statement)) {
+    return statement.isExportEquals ? "export =" : "default"
+  }
+  return declaredNames(statement).join(", ") || "default"
 }
 
-/** Checks one parsed file. */
-export const checkFile = (file: ts.SourceFile, path: string): GateResult => {
-  const text = file.text
-  const findings: Array<Finding> = []
+const localExports = (node: ts.ExportDeclaration) =>
+  node.moduleSpecifier === undefined && node.exportClause !== undefined &&
+    ts.isNamedExports(node.exportClause) ? node.exportClause.elements : []
+
+const checkExports = (file: ts.SourceFile, report: Report) => {
+  const declarations = new Map<ts.Statement, Set<string>>()
   let exported = 0
-  const report = (node: ts.Node, message: string) => {
-    findings.push({
-      file: path,
-      line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
-      message,
-    })
+  const check = (site: ts.Node, declaration: ts.Statement, name: string) => {
+    const names = declarations.get(declaration) ?? new Set<string>()
+    const declared = site === declaration ? declaredNames(declaration) : [name]
+    for (const member of declared) names.add(member)
+    declarations.set(declaration, names)
+    if (!hasTsDoc(declaration)) report(site, `${name}: exported without TSDoc`)
   }
   for (const statement of file.statements) {
     if (ts.isExportDeclaration(statement)) {
-      if (statement.moduleSpecifier !== undefined || statement.exportClause === undefined) continue
-      if (!ts.isNamedExports(statement.exportClause)) continue
-      for (const element of statement.exportClause.elements) {
+      for (const element of localExports(statement)) {
         exported += 1
-        const local = (element.propertyName ?? element.name).getText(file)
-        const declaration = file.statements.find(
-          (candidate) =>
-            !ts.isImportDeclaration(candidate) &&
-            !ts.isExportDeclaration(candidate) &&
-            declaredNames(candidate).includes(local),
-        )
-        if (declaration === undefined) report(element, `export { ${local} } names no declaration in this file`)
-        else if (!hasTsDoc(declaration, text)) report(element, `${local}: exported without TSDoc`)
+        const name = (element.propertyName ?? element.name).getText(file)
+        const declaration = file.statements.find((candidate) =>
+          declaredNames(candidate).includes(name))
+        if (declaration === undefined) {
+          const message =
+            `export { ${name} } names no declaration in this file`
+          report(element, message)
+        } else {
+          check(element, declaration, name)
+        }
       }
-      continue
+    } else if (ts.isExportAssignment(statement) || exportModifier(statement)) {
+      exported += 1
+      check(statement, statement, nameOf(statement))
     }
-    if (!ts.isExportAssignment(statement) && !hasExportModifier(statement)) continue
-    exported += 1
-    if (!hasTsDoc(statement, text)) report(statement, `${nameOf(statement)}: exported without TSDoc`)
   }
-  return { findings, exported }
+  return { declarations, exported }
 }
 
-/** Whether a source parses with no syntax error. */
-const parses = (source: Source): boolean =>
-  (
-    ts.transpileModule(source.text, {
-      fileName: source.path,
-      reportDiagnostics: true,
-      compilerOptions: { noResolve: true, noLib: true },
-    }).diagnostics ?? []
-  ).length === 0
-
-/**
- * Checks every source. Fails closed: a syntax error, no sources, or fewer
- * than `minimum` exported declarations is a finding.
- */
-export const checkSources = (
-  sources: ReadonlyArray<Source>,
-  minimum: number,
+const checkParsed = (
+  file: ts.SourceFile, path: string, records: SchemaRecords,
 ): GateResult => {
   const findings: Array<Finding> = []
+  const report: Report = (node, message) => findings.push({
+    file: path, message,
+    line: file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1,
+  })
+  const { declarations, exported } = checkExports(file, report)
+  let properties = 0
+  visitProperties(file, declarations, records, (node, name) => {
+    properties += 1
+    if (!hasTsDoc(node)) report(node, `${name}: no TSDoc`)
+  })
+  return { findings, exported, properties }
+}
+
+/** Checks one parsed file. */
+export const checkFile = (file: ts.SourceFile, path: string): GateResult =>
+  checkParsed(file, path, fieldRecords([file]))
+
+/** Parses a source or reports a syntax error that prevents checking it. */
+const parse = ({ text, path }: Source): ts.SourceFile | Finding => {
+  const { diagnostics = [] } = ts.transpileModule(text, {
+    fileName: path, reportDiagnostics: true,
+    compilerOptions: { noResolve: true, noLib: true },
+  })
+  if (diagnostics.length === 0) {
+    return ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
+  }
+  const message = "does not parse; the gate cannot check it"
+  return { file: path, line: 0, message }
+}
+
+const isParsed = (source: ts.SourceFile | Finding): source is ts.SourceFile =>
+  "fileName" in source
+
+const below = (count: number, unit: string, minimum: number): Finding => ({
+  file: "", line: 0,
+  message: `scanned ${String(count)} ${unit}, ` +
+    `fewer than the minimum ${String(minimum)}`,
+})
+
+/** Checks every source and enforces the scan minimums. */
+export const checkSources = (
+  sources: ReadonlyArray<Source>, minimum: number, minimumProperties = 0,
+): GateResult => {
+  if (sources.length === 0) return {
+    findings: [{ file: "", line: 0, message: "no TypeScript files to check" }],
+    exported: 0, properties: 0,
+  }
+  const parsed = sources.map(parse)
+  const records = fieldRecords(parsed.filter(isParsed))
+  const findings: Array<Finding> = []
   let exported = 0
-  for (const source of sources) {
-    if (!parses(source)) {
-      findings.push({ file: source.path, line: 0, message: "does not parse; the gate cannot check it" })
+  let properties = 0
+  for (const file of parsed) {
+    if (!isParsed(file)) {
+      findings.push(file)
       continue
     }
-    const parsed = ts.createSourceFile(source.path, source.text, ts.ScriptTarget.Latest, true)
-    const result = checkFile(parsed, source.path)
+    const result = checkParsed(file, file.fileName, records)
     findings.push(...result.findings)
     exported += result.exported
+    properties += result.properties
   }
-  if (sources.length === 0) {
-    findings.push({ file: "", line: 0, message: "no TypeScript files to check" })
-  } else if (exported < minimum) {
-    findings.push({
-      file: "",
-      line: 0,
-      message: `scanned ${String(exported)} exported declarations, fewer than the minimum ${String(minimum)}`,
-    })
+  if (exported < minimum) {
+    findings.push(below(exported, "exported declarations", minimum))
   }
-  return { findings, exported }
+  if (properties < minimumProperties) {
+    findings.push(below(properties, "properties", minimumProperties))
+  }
+  return { findings, exported, properties }
 }
 
 /** The three file-system reads source discovery needs. */
 export interface FileSystem {
   /** The names in a directory. */
   readonly namesIn: (directory: string) => ReadonlyArray<string>
-  /** Whether a path is a directory, not following a link. */
+  /** Whether a path is a directory, without following a link. */
   readonly isDirectory: (path: string) => boolean
   /** A file's text. */
   readonly read: (path: string) => string
@@ -182,17 +214,13 @@ export const nodeFileSystem: FileSystem = {
   read: (path) => readFileSync(path, "utf8"),
 }
 
-/** Whether the gate scans a file of this name: *.ts or *.tsx, not .d.ts. */
+/** Whether the gate scans files with this name. */
 export const isScanned = (name: string): boolean =>
   /\.tsx?$/.test(name) && !name.endsWith(".d.ts")
 
-/**
- * Every *.ts and *.tsx file under `directory`, skipping .d.ts files and
- * node_modules, with its text, as the vendored reference finds them.
- */
+/** Reads all .ts and .tsx sources, skipping .d.ts and node_modules. */
 export const sourcesUnder = (
-  directory: string,
-  files: FileSystem = nodeFileSystem,
+  directory: string, files: FileSystem = nodeFileSystem,
 ): ReadonlyArray<Source> =>
   files.namesIn(directory).flatMap((name) => {
     const path = `${directory}/${name}`

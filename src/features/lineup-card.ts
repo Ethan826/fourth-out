@@ -25,12 +25,13 @@ import {
 } from "../domain/positions.ts"
 
 /**
- * A lineup card that breaks a relation of design section 7.8: the team
- * and the first broken relation in the order of `IllegalLineupReason`.
+ * A lineup card that breaks a relation of design section 7.8.
  * T06 adds the entry identifiers of `IllegalLineup` (coordinator ruling 5).
  */
 export class IllegalLineupCard extends Data.TaggedError("IllegalLineupCard")<{
+  /** The side whose starting lineup card failed validation. */
   readonly team: Team
+  /** The first failed relation in `IllegalLineupReason` order. */
   readonly reason: IllegalLineupReason
 }> {}
 

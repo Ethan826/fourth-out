@@ -39,8 +39,9 @@ import {
   type RetractorLookup,
 } from "./standing.ts"
 
-/** What phase 3 finds: its refusals, and every subject's versions. */
+/** The results of checking ledger acts in phase 3 (design section 6.4). */
 export interface ActFindings<S, E> extends Versions<S, E> {
+  /** Every refusal found in phase 3, or an empty array if all acts passed. */
   readonly refusals: ReadonlyArray<LedgerRefusal>
 }
 

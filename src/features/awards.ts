@@ -31,15 +31,16 @@ type Allows = (claimed: Destination, awarded: Destination) => boolean
 /** The award, if any, of the runner on a base. */
 type AwardOf = (base: Base) => Option.Option<Destination>
 
-/**
- * An award: each runner's awarded destination, none for an empty base
- * and for a runner the award does not cover, and the rule for a claim
- * beside it.
- */
+/** An award and the rule for reconciling it with claims. */
 export interface Award {
+  /**
+   * Awarded destinations keyed by starting origin, including the batter.
+   * None for a vacant base or a runner the award does not cover.
+   */
   readonly destinations: Readonly<
     Record<RunnerOrigin, Option.Option<Destination>>
   >
+  /** The rule for accepting a claimed destination given the awarded one. */
   readonly allows: Allows
 }
 

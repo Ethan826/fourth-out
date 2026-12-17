@@ -5,7 +5,8 @@
 // gate can fail: a missing comment, an empty comment, a line comment in
 // between, an export list naming nothing, a file that does not parse, an
 // empty scan, a scan below the minimum, and an undocumented export in a
-// .tsx file that source discovery must find.
+// .tsx file that source discovery must find. The property cases live in
+// tsdoc-properties.test.ts.
 import { describe, expect, it } from "@effect/vitest"
 import ts from "typescript"
 import {

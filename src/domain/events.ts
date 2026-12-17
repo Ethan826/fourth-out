@@ -71,21 +71,26 @@ const slotStatedOrNotNeeded = (substitution: {
 const missingSlot = { path: ["slot"], issue: "a batting slot is required" }
 
 /**
- * A player enters the game, or moves (design section 7.8): the team, the
- * player, the batting slot, absent only for a fielder at pitcher, and
- * the role (coordinator ruling F3). The brand holds the slot rule in the
- * type (review mxq72spc-54wzcz, F2): a value comes from a decoder or
- * from the checked constructor `Substitution.makeOption`, which gives none
- * for a substitution that leaves out a slot it needs, so its
- * results always encode. A spread copy of a substitution keeps the brand, so
- * the type cannot refuse a copy that drops its slot; the encoder does.
+ * A player entering the game or moving within a lineup (design section 7.8).
+ * The brand holds the slot rule in the type (review mxq72spc-54wzcz, F2). A
+ * decoder or the checked constructor `Substitution.makeOption` enforces it.
+ * The constructor returns none if a required slot is missing. Values from
+ * either encode. A spread copy can keep the brand and drop a required slot,
+ * which the encoder refuses.
  */
 export const Substitution = Schema.TaggedStruct(
   GameEventKind.enums.Substitution,
   {
+    /** The team whose lineup changes. */
     team: Team,
+    /** The player entering the game or changing assignments. */
     player: Player,
+    /**
+     * The new batting slot from 1 to 9, absent only for a fielder assigned to
+     * pitch (coordinator ruling F3).
+     */
     slot: Schema.OptionFromOptionalKey(BattingSlot),
+    /** The fielding, designated hitter or pinch role given to the player. */
     role: SubstitutionRole,
   },
 )
@@ -103,23 +108,37 @@ export const ObservedCount = Schema.TaggedStruct(
 )
 
 /**
- * The pitcher charged with the runner on `base`, Retrosheet `presadj`
- * (design section 7.9). The design's `pitcher` is named
- * `responsiblePitcher`, since `pitcher` is a value of `FieldingPosition`
- * (one string, one meaning, design section 9).
+ * Changes the pitching charge for a runner, Retrosheet `presadj` (design
+ * section 7.9).
  */
 export const ResponsibilityOverride = Schema.TaggedStruct(
   GameEventKind.enums.ResponsibilityOverride,
-  { base: Base, responsiblePitcher: PlayerId },
+  {
+    /**
+     * The base currently occupied by the runner whose pitching charge changes.
+     */
+    base: Base,
+    /**
+     * The pitcher now charged with the runner. The design's pitcher field is
+     * named `responsiblePitcher` because `pitcher` already names a fielding
+     * position (design section 9).
+     */
+    responsiblePitcher: PlayerId
+  },
 )
 
-/** The game ends early, with its reason (design section 7.9). */
+/** A call to end the game early (design section 7.9). */
 export const GameCalled = Schema.TaggedStruct(GameEventKind.enums.GameCalled, {
+  /** The scorer's reason for calling the game early. */
   reason: CallReason,
 })
 
-/** Free text at a place in the game, any text, empty or many lines (7.9). */
+/** A free-text note at a place in the game. */
 export const Comment = Schema.TaggedStruct(GameEventKind.enums.Comment, {
+  /**
+   * The scorer's free text, which may be empty or span multiple lines (design
+   * section 7.9).
+   */
   text: Schema.String,
 })
 
@@ -132,10 +151,18 @@ export const BattingOrderAdjustment = Schema.TaggedStruct(
   {},
 )
 
-/** Choose the runner in the slot before the pitcher (OBR 7.01(b)(2)(B)). */
+/**
+ * The scorer's choice of a replacement for the default extra-inning runner.
+ */
 export const PlacedRunner = Schema.TaggedStruct(
   GameEventKind.enums.PlacedRunner,
-  { player: PlayerId },
+  {
+    /**
+     * The chosen replacement runner, from the slot before the pitcher (OBR
+     * rule 7.01(b)(2)(B)).
+     */
+    player: PlayerId
+  },
 )
 
 /** A game event (design section 7.1 and OBR rule 7.01(b)(2)(B)). */

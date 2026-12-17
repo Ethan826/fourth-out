@@ -58,8 +58,16 @@ export const Counter = Schema.Int.check(Schema.isGreaterThan(0)).pipe(
 /** A Lamport counter. */
 export type Counter = typeof Counter.Type
 
-/** An entry's identifier, `(device, counter)` (design section 5.1). */
-export const EntryId = Schema.Struct({ device: DeviceId, counter: Counter })
+/** An entry's combined identifier (design section 5.1). */
+export const EntryId = Schema.Struct({
+  /** The identifier the writing device makes once and keeps for itself. */
+  device: DeviceId,
+  /**
+   * The writer's positive Lamport counter, one more than the highest it holds
+   * (design section 5.1).
+   */
+  counter: Counter
+})
 
 /** An entry's identifier. Every reference between entries is one. */
 export type EntryId = typeof EntryId.Type
@@ -67,12 +75,18 @@ export type EntryId = typeof EntryId.Type
 /** The content of a `setup` entry, and a setup offered as a replacement. */
 export interface SetupContent<S> {
   readonly _tag: typeof EntryKind.enums.Setup
+  /**
+   * The setup data established by the original or supplied as a replacement.
+   */
   readonly setup: S
 }
 
 /** The events of a `record` entry, and events offered as a replacement. */
 export interface EventsContent<E> {
   readonly _tag: typeof EntryKind.enums.Record
+  /**
+   * The nonempty sequence of original or replacement events, in game order.
+   */
   readonly events: Arr.NonEmptyReadonlyArray<E>
 }
 
@@ -83,22 +97,29 @@ export interface EventsContent<E> {
  */
 export type Content<S, E> = SetupContent<S> | EventsContent<E>
 
-/** A `record` entry's act: events placed after `anchor` in game order. */
+/** The act of recording events. */
 export interface RecordAct<E> extends EventsContent<E> {
+  /** The setup or record after which these events are placed in game order. */
   readonly anchor: EntryId
 }
 
-/** A `correct` entry's act: a new version of `target`'s subject (5.3). */
+/** The act of correcting a subject (design section 5.3). */
 export interface CorrectAct<S, E> {
   readonly _tag: typeof EntryKind.enums.Correct
+  /** The setup, record or correction whose subject receives a new version. */
   readonly target: EntryId
+  /** The new setup or event list that replaces the subject's content. */
   readonly replacement: Content<S, E>
 }
 
-/** A `retract` entry's act: takes `target` out of force (5.3, 6.5). */
+/** The act of retracting an entry. */
 export interface RetractAct {
   readonly _tag: typeof EntryKind.enums.Retract
+  /**
+   * The entry the retraction takes out of force (design sections 5.3 and 6.5).
+   */
   readonly target: EntryId
+  /** Whether the scorer requested the retraction directly or used undo. */
   readonly cause: RetractionCause
 }
 
@@ -109,14 +130,16 @@ export type Act<S, E> =
   | CorrectAct<S, E>
   | RetractAct
 
-/**
- * One ledger entry: the envelope of design section 5.2. `parents` is a
- * set, empty only for the setup; the fold lists it in the order
- * {@link EntryIdOrder}.
- */
+/** One ledger entry, the envelope of design section 5.2. */
 export interface Entry<S, E> {
+  /** The writing device and Lamport counter that identify this entry. */
   readonly id: EntryId
+  /**
+   * The set of parent identifiers, empty only for the setup in a valid ledger.
+   * The fold lists them in {@link EntryIdOrder}.
+   */
   readonly parents: ReadonlyArray<EntryId>
+  /** The setup, record, correction or retraction carried by this envelope. */
   readonly act: Act<S, E>
 }
 
@@ -142,8 +165,12 @@ export const Content = <S extends Schema.Top, E extends Schema.Top>(
   event: E,
 ) =>
   Schema.Union([
-    Schema.TaggedStruct(EntryKind.enums.Setup, { setup }),
+    Schema.TaggedStruct(EntryKind.enums.Setup, {
+      /** The setup offered as replacement content. */
+      setup
+    }),
     Schema.TaggedStruct(EntryKind.enums.Record, {
+      /** The nonempty event sequence offered to replace a record. */
       events: Schema.NonEmptyArray(event),
     }),
   ])
@@ -154,33 +181,48 @@ export const Act = <S extends Schema.Top, E extends Schema.Top>(
   event: E,
 ) =>
   Schema.Union([
-    Schema.TaggedStruct(EntryKind.enums.Setup, { setup }),
+    Schema.TaggedStruct(EntryKind.enums.Setup, {
+      /** The initial setup data for the game. */
+      setup
+    }),
     Schema.TaggedStruct(EntryKind.enums.Record, {
+      /**
+       * The setup or record after which these events are placed in game order.
+       */
       anchor: EntryId,
+      /** The nonempty sequence of newly recorded events, in game order. */
       events: Schema.NonEmptyArray(event),
     }),
     Schema.TaggedStruct(EntryKind.enums.Correct, {
+      /** The entry whose subject this correction revises. */
       target: EntryId,
+      /** The new setup or event list offered for that subject. */
       replacement: Content(setup, event),
     }),
     Schema.TaggedStruct(EntryKind.enums.Retract, {
+      /** The entry the retraction takes out of force. */
       target: EntryId,
+      /** Whether the scorer retracted the entry directly or through undo. */
       cause: RetractionCause,
     }),
   ])
 
-/**
- * The schema of an {@link Entry}. It refuses a repeated member of
- * `parents` and accepts the members in any order, since `parents` is a
- * set (coordinator ruling F3). A second parent decodes, so a merge needs
- * no new format (claim L11); the fold refuses it.
- */
+/** The schema of a ledger {@link Entry}. */
 export const Entry = <S extends Schema.Top, E extends Schema.Top>(
   setup: S,
   event: E,
 ) =>
   Schema.Struct({
+    /** The writing device and Lamport counter that identify this entry. */
     id: EntryId,
+    /**
+     * Parent identifiers in any order without duplicates (coordinator ruling
+     * F3). The schema accepts a second parent to allow the same format for a
+     * merge (claim L11). The fold refuses it.
+     */
     parents: Schema.Array(EntryId).check(Schema.isUnique()),
+    /**
+     * The setup, record, correction or retraction carried by this envelope.
+     */
     act: Act(setup, event),
   })

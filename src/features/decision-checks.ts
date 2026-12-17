@@ -27,12 +27,15 @@ import type { IllegalLineup, Inconsistency } from "./step.ts"
 
 /** The input ledger failed its fold (design sections 6.9 and 8.10). */
 export class LedgerDoesNotFold extends Data.TaggedError("LedgerDoesNotFold")<{
+  /** The fold's refusals in canonical diagnostic order. */
   readonly refusals: Diagnostic
 }> {}
 
-/** An act's one entry and the resulting replay (design section 8.10). */
+/** A successful ledger write decision (design section 8.10). */
 export interface Decided {
+  /** The single ledger entry produced by the requested act. */
   readonly entry: GameEntry
+  /** The replay after including the new entry in the ledger. */
   readonly replay: Replay
 }
 
@@ -43,10 +46,13 @@ export type ActRefusal =
   | ReplacementKindMismatch | RetractionOfRetracted | NothingToUndo
   | RecordAfterError | RecordAfterSetupRefused | IllegalLineup | Inconsistency
 
-/** The existing checked history and the next entry's ID (section 8.10). */
+/** The inputs to checks for a proposed write (design section 8.10). */
 export interface DecisionContext {
+  /** The input ledger after the fold's structural and act checks. */
   readonly checked: CheckedLedger<GameSetup, GameEvent>
+  /** The effective game derived from that checked history. */
   readonly game: Game
+  /** The identifier assigned to the proposed entry. */
   readonly id: EntryId
 }
 

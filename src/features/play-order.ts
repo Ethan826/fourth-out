@@ -26,13 +26,18 @@ import {
 import { byOrigin, originOrder, statesForceRemoved } from "./places.ts"
 import { outsAfter, outsPerHalf } from "./resolve.ts"
 
-/**
- * One out or crossing of a play: its runner's origin, its stated order,
- * if any, and the out it is, none for a crossing.
- */
+/** One out or plate crossing in a play. */
 export interface Moment {
+  /**
+   * The batter or starting base of the runner whose out or crossing this is.
+   */
   readonly origin: RunnerOrigin
+  /**
+   * The one-based order stated among the play's outs and crossings, or none if
+   * unstated.
+   */
   readonly order: Option.Option<number>
+  /** The details of the out, or none when this moment is a crossing. */
   readonly out: Option.Option<PlayOut>
 }
 

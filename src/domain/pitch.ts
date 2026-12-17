@@ -73,24 +73,27 @@ const mostStrikes = 2
 /** One pitch outcome. */
 export type PitchOutcome = typeof PitchOutcome.Type
 
-/**
- * The fields of a `pitch` event (design section 7.2): its outcome, and
- * the markers `*` (the catcher blocked it) and `>` (a runner was going)
- * of section 7.3, each stated as true or false.
- */
+/** The fields of a pitch event (design section 7.2). */
 export const pitchFields = {
+  /** What happened on the pitch, including whether no pitch was thrown. */
   outcome: PitchOutcome,
+  /**
+   * Whether the catcher blocked the pitch, Retrosheet marker `*` (design
+   * section 7.3).
+   */
   catcherBlocked: Schema.Boolean,
+  /**
+   * Whether a runner was going on the pitch, Retrosheet marker `>` (design
+   * section 7.3).
+   */
   runnerGoing: Schema.Boolean,
 }
 
-/**
- * The fields of a `pickoffThrow` event (design section 7.3): the base it
- * went to, markers `1` to `3`, and whether the catcher threw it, marker
- * `+`.
- */
+/** The fields of a pickoff throw event (design section 7.3). */
 export const pickoffThrowFields = {
+  /** The base the throw went to, Retrosheet marker `1` through `3`. */
   base: Base,
+  /** Whether the catcher threw it, Retrosheet marker `+`. */
   byCatcher: Schema.Boolean,
 }
 
@@ -111,12 +114,11 @@ export const Strikes = Schema.Int.check(
   Schema.isBetween({ minimum: 0, maximum: mostStrikes }),
 ).pipe(Schema.brand("Strikes"))
 
-/**
- * The fields of an `observedCount` event (design section 7.9): a count the
- * scorer saw, 0 to 3 balls and 0 to 2 strikes.
- */
+/** The fields of an observed count event (design section 7.9). */
 export const observedCountFields = {
+  /** The balls seen by the scorer, a whole number from 0 to 3. */
   balls: Balls,
+  /** The strikes seen by the scorer, a whole number from 0 to 2. */
   strikes: Strikes,
 }
 
@@ -155,13 +157,17 @@ export const countEffectOf: Readonly<Record<PitchOutcome, CountEffect>> = {
   [PitchOutcome.enums.Unknown]: CountEffect.enums.MakesCountUnknown,
 }
 
-/**
- * A count the step knows (design section 8.3): balls 0 to 4 and strikes
- * 0 to 3, since a fourth ball or a third strike stays in the count until
- * the batter play closes the plate appearance.
- */
+/** A count the step knows (design section 8.3). */
 export interface KnownCount {
+  /**
+   * The balls counted, from 0 to 4. A fourth ball stays until the batter play
+   * closes the appearance.
+   */
   readonly balls: number
+  /**
+   * The strikes counted, from 0 to 3. A third strike stays until the batter
+   * play closes the appearance.
+   */
   readonly strikes: number
 }
 

@@ -21,9 +21,11 @@ import {
 import { copyEntry, copyId, copySetupVersion } from "./copies.ts"
 import type { SoundEntries } from "./structure.ts"
 
-/** One version of a subject: the entry that holds it, and its content. */
+/** One version of a ledger subject. */
 export interface Version<A> {
+  /** The original or correcting ledger entry that supplies this version. */
   readonly id: EntryId
+  /** The setup or events stored by that entry for the subject. */
   readonly content: A
 }
 

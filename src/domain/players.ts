@@ -31,14 +31,16 @@ export const PlayerName = Schema.NonEmptyString.pipe(
   Schema.brand("PlayerName"),
 )
 
-/**
- * A player as a card or a substitution names him: his identifier and his
- * name. Only `id` identifies him (design section 7.8).
- */
+/** A player as named on a lineup card or in a substitution. */
 export const Player = Schema.Struct({
+  /**
+   * The scorer's or file's identifier, kept exactly as written. Only this
+   * field identifies the player (design section 7.8).
+   */
   id: PlayerId,
+  /** The player's nonempty name as written on the card or substitution. */
   name: PlayerName,
 })
 
-/** A player: an identifier and a name. */
+/** A player named on a lineup card or in a substitution. */
 export type Player = typeof Player.Type

@@ -10,10 +10,24 @@ import type { GroupedEntries } from "./fold.ts"
 
 /** An identifier with the fields phase 2 may rely on (design 6.2). */
 export interface KnownEntry {
+  /** The identifier shared by the entries under consideration. */
   readonly id: EntryId
+  /** The entry kind if every variant agrees, or none if the kinds differ. */
   readonly kind: Option.Option<EntryKind>
+  /**
+   * The agreed parent set in canonical order, or none if the variants
+   * disagree. An agreed root has an empty set.
+   */
   readonly parents: Option.Option<ReadonlyArray<EntryId>>
+  /**
+   * The record anchor if every variant supplies the same one, or none
+   * otherwise.
+   */
   readonly anchor: Option.Option<EntryId>
+  /**
+   * The correction or retraction target if every variant supplies the same
+   * one, or none otherwise.
+   */
   readonly target: Option.Option<EntryId>
 }
 

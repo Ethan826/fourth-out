@@ -25,14 +25,26 @@ import {
 } from "./play-order.ts"
 import { outsAfter, outsPerHalf } from "./resolve.ts"
 
-/** The third out, with the order of its out when the play states one. */
+/** The third out as identified while scoring a play. */
 export interface Made extends ThirdOut {
+  /**
+   * The third out's one-based position among the play's outs and plate
+   * crossings, or none when the play gives no order.
+   */
   readonly order: Option.Option<number>
 }
 
-/** A scored play: each crossing marked counted or not, and its third out. */
+/** A resolved play after scoring its crossings. */
 export interface Scored {
+  /**
+   * The resolved outcomes by starting origin, with any plate crossings
+   * marked counted or uncounted.
+   */
   readonly outcomes: ResolvedOutcomes
+  /**
+   * The play's third-out origin and scoring kind, when known. None if the
+   * play made no third out.
+   */
   readonly thirdOut: Option.Option<ThirdOut>
 }
 

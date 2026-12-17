@@ -41,12 +41,16 @@ export type StatedOutcomes = Readonly<
 /** What a part implies: the base the runner began on, and his destination. */
 type Implication = readonly [Base, Destination]
 
-/**
- * One runner's claim: his destination, and the outcome the play stated
- * for him, none when a part implied it.
- */
+/** One runner's claim before awards and defaults. */
 export interface Claim {
+  /**
+   * The destination stated for the runner or implied by a runner-play part.
+   */
   readonly destination: Destination
+  /**
+   * The full outcome supplied by the scorer, or none for an implied
+   * destination.
+   */
   readonly stated: Option.Option<RunnerOutcome>
 }
 

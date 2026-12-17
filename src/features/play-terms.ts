@@ -20,21 +20,33 @@ import {
 } from "./runner-claims.ts"
 import { isBalk } from "./support.ts"
 
-/**
- * A play as the step resolves it: its stated outcomes, its parts, the
- * batter with his default destination (none on a runner play and on a
- * foul-fly error), its award, which may read the claims (the balk's
- * reads their errors), whether its batter struck out, which decides
- * whether a batter who is out at first became a runner (task ruling 5;
- * owner ruling R3, point A), and its
- * marks (none on a runner play).
- */
+/** A play as the step resolves it (design section 7.7). */
 export interface Play {
+  /**
+   * The outcomes supplied by the scorer, keyed by the runner's starting
+   * origin.
+   */
   readonly stated: StatedOutcomes
+  /**
+   * The parts of a runner play or the parts listed alongside a batter play.
+   */
   readonly parts: ReadonlyArray<RunnerPlayPart>
+  /**
+   * The expected batter and default destination, or none for a runner play or
+   * a foul-fly error.
+   */
   readonly batter: Option.Option<readonly [PlayerId, Destination]>
+  /**
+   * The function that supplies this play's award, or none. For a balk it
+   * checks the claimed outcomes for errors.
+   */
   readonly awardFor: (claims: Claims) => Option.Option<Award>
+  /**
+   * Whether the batter struck out. On an out at first this helps decide if the
+   * batter became a runner (task ruling 5 and owner ruling R3, point A).
+   */
   readonly struckOut: boolean
+  /** The play's set of scoring marks, empty for a runner play. */
   readonly marks: HashSet.HashSet<PlayMark>
 }
 

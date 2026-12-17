@@ -17,15 +17,18 @@ export const GameStatusTag = Schema.Enum({
   GameEnded: "gameEnded",
 })
 
-/** An open game or its ending, with the cause for an early call (8.5). */
+/** An open game or its recorded ending (design section 8.5). */
 export type GameStatus =
   | { readonly _tag: typeof GameStatusTag.enums.InProgress }
   | {
       readonly _tag: typeof GameStatusTag.enums.GameEnded
+      /** Whether the game ended at the close of a half or on a walk-off. */
       readonly reason: Exclude<GameEndReason, typeof GameEndReason.enums.Called>
     }
   | {
       readonly _tag: typeof GameStatusTag.enums.GameEnded
+      /** The ending classification for a called game. */
       readonly reason: typeof GameEndReason.enums.Called
+      /** The scorer's reason for the early call. */
       readonly callReason: CallReason
     }

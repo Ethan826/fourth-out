@@ -35,16 +35,29 @@ export type Events<E> = EventsContent<E>["events"]
 
 /** A `correct` entry with the subject it gives a new version of (6.6). */
 export interface Correction<S, E> {
+  /** The identifier of the correction entry that supplies this version. */
   readonly id: EntryId
+  /** The entry the correction names, which may itself be a correction. */
   readonly target: EntryId
+  /** The original setup or record entry that the correction revises. */
   readonly subject: EntryId
+  /** The kind of the original entry, used to check the replacement's kind. */
   readonly subjectKind: EntryKind
+  /** The new setup or events supplied by the correction. */
   readonly replacement: Content<S, E>
 }
 
-/** Every subject's versions, the original first, then by identifier. */
+/** The versions of every setup and record subject. */
 export interface Versions<S, E> {
+  /**
+   * The original setup followed by the setup corrections in entry identifier
+   * order.
+   */
   readonly setupVersions: Arr.NonEmptyReadonlyArray<Version<S>>
+  /**
+   * Versions by original record key, with the original first and corrections
+   * in entry identifier order.
+   */
   readonly recordVersions: Rec.ReadonlyRecord<
     string,
     Arr.NonEmptyReadonlyArray<Version<Events<E>>>

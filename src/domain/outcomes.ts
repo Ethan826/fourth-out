@@ -22,22 +22,29 @@ import { RunnerPlayPart } from "./runner-parts.ts"
  */
 const forceRemoved = true
 
-/**
- * One fielder who handled the ball for an out or an error, and whether he
- * made an error, Retrosheet `E` (design section 7.5).
- */
+/** One fielder credited on an out or error. */
 export const Handler = Schema.Struct({
+  /** The position of a fielder who handled the ball for the out or error. */
   position: FieldingPosition,
+  /**
+   * Whether that fielder was charged with an error, Retrosheet `E` (design
+   * section 7.5).
+   */
   madeError: Schema.Boolean,
 })
 
-/**
- * One group of credits, a Retrosheet parenthesis such as `(52)` or
- * `(E5/TH)`: its handlers in order, the last the putout, and whether a
- * throwing error was charged (design section 7.5; coordinator ruling F2).
- */
+/** One group of fielding credits, such as Retrosheet `(52)` or `(E5/TH)`. */
 export const CreditGroup = Schema.Struct({
+  /**
+   * The fielders who handled the ball, in order. On an out credited to the
+   * group, the last handler makes the putout (design section 7.5 and
+   * coordinator ruling F2).
+   */
   handlers: Schema.NonEmptyArray(Handler),
+  /**
+   * Whether the group records a throwing error, as in Retrosheet `(E5/TH)`
+   * (design section 7.5 and coordinator ruling F2).
+   */
   throwingError: Schema.Boolean,
 })
 
@@ -57,27 +64,41 @@ const everyOutcome = {
   cause: Schema.OptionFromOptionalKey(RunnerPlayPart),
 }
 
-/**
- * A runner's stated outcome, a union tagged by destination (design
- * section 7.6). `reached` names a base; `home` may carry an order, a run
- * mark and an RBI mark; `out` names where, and may carry an order and
- * `forceRemovedAtOut`, true or absent (coordinator ruling F3).
- */
+/** A runner's stated outcome tagged by destination (design section 7.6). */
 export const RunnerOutcome = Schema.Union([
   Schema.TaggedStruct(DestinationKind.enums.Reached, {
+    /** The base the runner reached safely. */
     base: Base,
     ...everyOutcome,
   }),
   Schema.TaggedStruct(DestinationKind.enums.Home, {
     ...everyOutcome,
+    /**
+     * The one-based order of the crossing among the play's outs and crossings,
+     * or none if unstated.
+     */
     order: Schema.OptionFromOptionalKey(PlayOrder),
+    /**
+     * The scorer's unearned or team-unearned run mark, or none if unstated.
+     */
     runMark: Schema.OptionFromOptionalKey(RunMark),
+    /** The scorer's explicit RBI credit or denial, or none if unstated. */
     rbi: Schema.OptionFromOptionalKey(RbiMark),
   }),
   Schema.TaggedStruct(DestinationKind.enums.Out, {
+    /** The base or plate where the runner was put out. */
     at: PlateBase,
     ...everyOutcome,
+    /**
+     * The one-based order of the out among the play's outs and crossings, or
+     * none if unstated.
+     */
     order: Schema.OptionFromOptionalKey(PlayOrder),
+    /**
+     * True when the scorer marks a force removed at the out. On a strikeout
+     * at first it indicates the batter became a runner (owner ruling R3,
+     * point A). None leaves the flag unset (coordinator ruling F3).
+     */
     forceRemovedAtOut: Schema.OptionFromOptionalKey(
       Schema.Literal(forceRemoved),
     ),
@@ -91,13 +112,21 @@ export type RunnerOutcome = typeof RunnerOutcome.Type
 const stated = Schema.OptionFromOptionalKey(RunnerOutcome)
 
 /**
- * A runner play's stated outcomes, keyed by the base each runner began
- * on, so a runner has at most one; only a batter play has the batter's
- * (coordinator rulings 3 and F3).
+ * A runner play's stated outcomes, with at most one per starting base and no
+ * batter outcome (coordinator rulings 3 and F3).
  */
 export const RunnerPlayOutcomes = Schema.Struct({
+  /**
+   * The stated outcome of the runner who began on first, or none if unstated.
+   */
   [Base.enums.First]: stated,
+  /**
+   * The stated outcome of the runner who began on second, or none if unstated.
+   */
   [Base.enums.Second]: stated,
+  /**
+   * The stated outcome of the runner who began on third, or none if unstated.
+   */
   [Base.enums.Third]: stated,
 })
 
@@ -105,10 +134,11 @@ export const RunnerPlayOutcomes = Schema.Struct({
 export type RunnerPlayOutcomes = typeof RunnerPlayOutcomes.Type
 
 /**
- * A batter play's stated outcomes: the batter's and each runner's, at most
- * one each (design section 7.5, `runners`).
+ * A batter play's stated outcomes, with at most one per starting origin
+ * (design section 7.5, runners).
  */
 export const BatterPlayOutcomes = Schema.Struct({
+  /** The batter's stated outcome, or none if unstated. */
   [RunnerOrigin.enums.Batter]: stated,
   ...RunnerPlayOutcomes.fields,
 })
