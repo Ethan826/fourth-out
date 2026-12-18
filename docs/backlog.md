@@ -38,8 +38,15 @@ Read this first in a new session, then "Delegation" and the skill
   `~/Desktop/fourth-out-checks/runs/T08a2/report-2.md` is the last full report.
   Its three overruled findings are under "Left by T08a2".
 - Sorted on 2026-12-18: T08a2's 155 games, under "T08a2's differences, sorted".
-  No rule mistake found. Waiting on the owner: the catcher's interference design
-  change proposed there, then the order agreed for the first release.
+  No rule mistake found.
+- Done on 2026-12-18: T06f, catcher's interference after an in-play pitch, the
+  design change the owner approved that day (`7c0ebe1`, session
+  `mxt2452l-32t76`). All 25 games it named replay past the play; one,
+  `CHA201607050`, then stops because the checker does not read `/OBS`.
+- In progress, 2026-12-18: the Retrosheet error report, a prover in
+  github.com/Ethan826/issue-repros under `retrosheet-event-file-errors/`, written
+  by Codex, with fourth-out as a submodule. Not yet pushed or sent.
+- Next: the order agreed for the first release.
 - First release (owner, 2026-12-17): "a rudimentary app we can serve locally
   that will allow typing in a linear scorecard possibly with clicking. This could
   be a mobile web app too, but not yet a mobile app." It is the linear scorecard

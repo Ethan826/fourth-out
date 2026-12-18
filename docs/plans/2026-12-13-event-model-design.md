@@ -808,8 +808,8 @@ and the step sees nothing else (Chadwick items 1 and 2 in
 
 | Field | Type | Meaning | Retrosheet |
 | --- | --- | --- | --- |
-| `result` | `BatterResult` | out in the field, strikeout, single, double, triple, home run, ground-rule double, walk, intentional walk on four pitched balls, intentional walk on the defense's signal with no pitch (`intentionalWalkSignaled`, below), hit by pitch, error, fielder's choice, catcher's interference, foul-fly error | `63`, `K`, `S$`, `D$`, `T$`, `HR`, `DGR`, `W`, `IW`, `IW` after a run of `V`, `HP`, `E$`, `FC$`, `C/E2`, `FLE$` [RN: The event field of the play record] |
-| `fielders` | `Array<FieldingPosition>` | The fielders who handled the ball for the batter's result: the last makes the putout on an out, the others assist; the hit's fielder on a hit; the erring fielder on an error | `63`; `S8`; `E5` [RN: The event field of the play record] |
+| `result` | `BatterResult` | out in the field, strikeout, single, double, triple, home run, ground-rule double, walk, intentional walk on four pitched balls, intentional walk on the defense's signal with no pitch (`intentionalWalkSignaled`, below), hit by pitch, error, fielder's choice, catcher's interference, foul-fly error | `63`, `K`, `S$`, `D$`, `T$`, `HR`, `DGR`, `W`, `IW`, `IW` after a run of `V`, `HP`, `E$`, `FC$`, `C/E$`, `FLE$` [RN: The event field of the play record]; catcher's interference is `C/E$` for any fielder, since OBR rule 5.05(b)(3) awards first when "The catcher or any fielder interferes with him" (owner, 2026-12-18) |
+| `fielders` | `Array<FieldingPosition>` | The fielders who handled the ball for the batter's result: the last makes the putout on an out, the others assist; the hit's fielder on a hit; the erring fielder on an error; the interfering fielder on catcher's interference | `63`; `S8`; `E5`; `C/E2` [RN: The event field of the play record] |
 | `batter` | `PlayerId` (section 7.8) | The batter the scorer asserted made this play: the batter a raw line names, or the batter the guided pad showed at the place. Stored because it is an assertion; the step compares it with the batter replay expects (section 8.4) | the `play` record's batter field [RN: `play`] |
 | `alongside` | `Array<RunnerPlayPart>` | A runner play on the same pitch | `K+event`, `W+event`, `IW+event` [RN: The event field of the play record] |
 | `battedBall` | `Option<{ type, location }>` | ground, line, pop, fly, or a bunt of each; `location` is kept as the text written | `G`, `L`, `P`, `F`, `BG`, `BP`, `BL`; hit locations unverified [RN: Play modifiers and explanations] |
@@ -1580,16 +1580,17 @@ pitch can end in:
 | `open` | any, subject to the count checks below |
 | `fourthBall` | walk, pitched intentional walk |
 | `thirdStrike` | strikeout |
-| `ballInPlay` | out in the field, single, double, triple, home run, ground-rule double, error, fielder's choice |
+| `ballInPlay` | out in the field, single, double, triple, home run, ground-rule double, error, fielder's choice, catcher's interference |
 | `pitchHitBatter` | hit by pitch |
 
 A batter result outside its row is
 `PlayInconsistentWithPitch { pending, result }`, reported at the batter
 play's `EventRef`, and ruling 10 flags it there (section 13.4, third
-case). Catcher's interference, a foul-fly error and a signaled
-intentional walk are accepted only after `open`. Which pitch letter
-Retrosheet writes before `C/E2` is unverified; the `cwevent` check
-settles it, and section 15 lists it.
+case). A foul-fly error and a signaled intentional walk are accepted
+only after `open`. Catcher's interference is accepted after `open` and
+after `ballInPlay` (owner, 2026-12-18): in the event files of 2010 to
+2019 and 2023, all 434 `C/E2` lines and all 7 written with another
+fielder have `X` as their last pitch (T08a2, T06f).
 
 What the count and the pending result allow:
 
@@ -2104,7 +2105,7 @@ check is a small reachability pass.
 | complete | `??` | none; the count is derived | `??,BBBCX` | none for the count; the test asserts neither `CountMismatch` nor `PitchesShortOfCount` for any complete field |
 | partial | given | the field must be in the set; else `CountMismatch { stated, derived: the set }`. An `observedCount` with the field goes at the checkpoint, so later counts are known | `21,BUCX`: after `B` the set is 1-0, after `U` it is 2-0 and 1-1, after `C` it is 2-1 and 1-2. `02,CCUX`: after `C C` the set is 0-2; the `U` gives 1-2 by a ball, 0-3 by a strike, which is dropped, and 0-2 by a foul, so the set is 1-2 and 0-2 | `30,BUCX`: 3-0 is not in the set |
 | partial | `??` | none; the count is `unknown` from the first `U` | `??,BUCX` | none for the count |
-| absent | given | two cases, tried in this order. (a) Only for a batter play, whose checkpoint is before L: R has a last pitch, the field equals the count before it, and that pitch ends the plate appearance the way the line's event says: a pitch that makes the fourth ball for `W` or a pitched `IW`, one that makes the third strike for `K`, `HP` (hit batter) for `HP`, and an in-play pitch (in play, in play on a pitchout) for a ball put in play (an out in the field, a hit, an error, a fielder's choice). Then the line says its play happened on that recorded pitch, so the act writes no `observedCount`, and the replayed count is left as it is. Any other event (catcher's interference, a foul-fly error, a signaled walk) never takes case (a). (b) Otherwise the field must be reachable from the count after `recorded` with unknown pitches: no fewer balls, no fewer strikes, and fewer than four balls and three strikes. With nothing recorded, every count is reachable. With no pitch item, every checkpoint reads the count after `recorded`, so this one test serves every kind of line. The act writes an `observedCount` with the field at the checkpoint (before the batter play or runner play, or as the only event of an `NP` line), unless the field equals the count after `recorded` | `31,` with nothing recorded: case (b), writes the observed 3-1 and the play. `21,,WP.1-2` after recorded `BBC` (2-1): a runner play, case (b), the field equals the count after `recorded`, so the act writes only the wild pitch. `31,` after recorded `BBC` (2-1): case (b), writes the observed 3-1 and the play. `30,,W` after recorded `B B B B`: case (a), since 3-0 is the count before the recorded fourth ball; the act writes only `batterPlay walk`, and replay applies the walk at 4-0 with no flag. `11,,S8` after recorded `B C X`: case (a), since the recorded `X` is in play and 1-1 is the count before it; the act writes only the single | `10,` after recorded `BBC` (2-1): balls cannot go down, `CountMismatch`. `00,,S8` after recorded `B`: case (a) does not apply, since the recorded `B` is a ball and not in play; case (b) refuses it, since 0-0 is not reachable from 1-0, `CountMismatch { stated: 0-0, derived: 1-0 }` |
+| absent | given | two cases, tried in this order. (a) Only for a batter play, whose checkpoint is before L: R has a last pitch, the field equals the count before it, and that pitch ends the plate appearance the way the line's event says: a pitch that makes the fourth ball for `W` or a pitched `IW`, one that makes the third strike for `K`, `HP` (hit batter) for `HP`, and an in-play pitch (in play, in play on a pitchout) for a ball put in play (an out in the field, a hit, an error, a fielder's choice). Then the line says its play happened on that recorded pitch, so the act writes no `observedCount`, and the replayed count is left as it is. Catcher's interference after an in-play pitch takes case (a) as a ball put in play does (owner, 2026-12-18). Any other event (a foul-fly error, a signaled walk) never takes case (a). (b) Otherwise the field must be reachable from the count after `recorded` with unknown pitches: no fewer balls, no fewer strikes, and fewer than four balls and three strikes. With nothing recorded, every count is reachable. With no pitch item, every checkpoint reads the count after `recorded`, so this one test serves every kind of line. The act writes an `observedCount` with the field at the checkpoint (before the batter play or runner play, or as the only event of an `NP` line), unless the field equals the count after `recorded` | `31,` with nothing recorded: case (b), writes the observed 3-1 and the play. `21,,WP.1-2` after recorded `BBC` (2-1): a runner play, case (b), the field equals the count after `recorded`, so the act writes only the wild pitch. `31,` after recorded `BBC` (2-1): case (b), writes the observed 3-1 and the play. `30,,W` after recorded `B B B B`: case (a), since 3-0 is the count before the recorded fourth ball; the act writes only `batterPlay walk`, and replay applies the walk at 4-0 with no flag. `11,,S8` after recorded `B C X`: case (a), since the recorded `X` is in play and 1-1 is the count before it; the act writes only the single | `10,` after recorded `BBC` (2-1): balls cannot go down, `CountMismatch`. `00,,S8` after recorded `B`: case (a) does not apply, since the recorded `B` is a ball and not in play; case (b) refuses it, since 0-0 is not reachable from 1-0, `CountMismatch { stated: 0-0, derived: 1-0 }` |
 | absent | `??` | none; unrecorded pitches (section 8.3) | `??,` | none for the count |
 
 In the table `recorded` is empty unless the row says otherwise, so the
@@ -3874,10 +3875,9 @@ is. Each tranche's plan turns these into tests:
 
 - Case (a) of the absent-field count row for a strikeout on a foul tip
   or a dropped third strike, and for a pitched `IW` on a fourth
-  intentional ball; catcher's interference and a foul-fly error after a
-  recorded pitch, which must fall to case (b).
-- The pending result (section 8.3) for catcher's interference once the
-  `cwevent` check shows which pitch letter precedes `C/E2`; a third out
+  intentional ball; catcher's interference after an in-play pitch; a
+  foul-fly error after a recorded pitch, which must fall to case (b).
+- A third out
   on the bases while the pending result is not `open`; and a pending
   `ballInPlay` followed by a substitution and then the batter play.
 - Awards with exceptions (section 7.7): a balk on a pitch the batter

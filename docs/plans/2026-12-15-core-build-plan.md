@@ -16,6 +16,7 @@ inside out (design ruling 9).
 | T06c | Replay, the state at a point, and the decide functions | 8.2, 8.7, 8.10 | Every worked example of section 13 passes, apart from the steps that use a codec |
 | T06d | The count and the pending result as one state, with no change in behavior | 8.3 | Random games score the same before and after |
 | T06e | A comment on every property, and a gate that requires one | 10 | Every property of an exported type has its own comment |
+| T06f | Catcher's interference after an in-play pitch, as Retrosheet writes it | 7.5, 8.3, 8.8 | Every real catcher's interference replays past its play |
 | T07a | A game's own identifier, and receiving a ledger from another device | 5.2, 8.10 | Two games begun on one device are told apart, and section 13.3 crosses devices |
 | T07b | The handoff file, as JSON Lines | 5.6, 11.3 | A game saved on one device reopens on another, and a damaged file is refused |
 | T08a | Real games through the step, checked against Chadwick's columns | 11.4 | Every game of the chosen seasons agrees or is reported with its first difference |
