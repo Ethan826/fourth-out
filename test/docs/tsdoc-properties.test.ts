@@ -17,8 +17,11 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
     "case.ts",
   ).findings.map((finding) => finding.message)
 
-/** The covered properties through T07b, including handoff refusals. */
-const propertyMinimum = 364
+/**
+ * The covered properties through T07b, including handoff refusals.
+ * T09a adds 21 covered properties for export records and writer refusals.
+ */
+const propertyMinimum = 385
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 25)

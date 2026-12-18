@@ -10,6 +10,7 @@ import {
   RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
+import { ExportRecordKind, PitchMarker } from "../../src/domain/export.ts"
 import { HandoffProblem } from "../../src/domain/handoff-problem.ts"
 import { GameEndReason, GameStatusTag } from "../../src/domain/game-status.ts"
 import { ReachedOnTag } from "../../src/domain/state.ts"
@@ -81,6 +82,8 @@ const spreading = (
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
+  PitchMarker: own(PitchMarker, "src/domain/export.ts"),
+  ExportRecordKind: own(ExportRecordKind, "src/domain/export.ts"),
   HandoffProblem: own(HandoffProblem, "src/domain/handoff-problem.ts"),
   EntryKind: own(EntryKind, ledger),
   RetractionCause: own(RetractionCause, ledger),
