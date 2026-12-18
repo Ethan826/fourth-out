@@ -43,10 +43,28 @@ Read this first in a new session, then "Delegation" and the skill
   design change the owner approved that day (`7c0ebe1`, session
   `mxt2452l-32t76`). All 25 games it named replay past the play; one,
   `CHA201607050`, then stops because the checker does not read `/OBS`.
-- In progress, 2026-12-18: the Retrosheet error report, a prover in
+- Done on 2026-12-18: the Retrosheet error report, a prover in
   github.com/Ethan826/issue-repros under `retrosheet-event-file-errors/`, written
-  by Codex, with fourth-out as a submodule. Not yet pushed or sent.
+  by Codex, with fourth-out as a submodule. Pushed at `98b18b7` (owner's OK,
+  2026-12-18); the owner sends the email, drafted in
+  `~/Desktop/fourth-out-checks/retrosheet-email-draft.md`.
 - Next: the order agreed for the first release.
+- Export checked against Chadwick until import exists (owner, 2026-12-18:
+  "Approved, as long as that doesn't create a ton of tech debt"). Section
+  11.5's promise 1 is defined through `importEventFile`, which is T08b and needs
+  heald. The coordinator had not seen that when the order was agreed. Until T08b,
+  T09 checks promise 1 by running `cwevent` over the exported text and comparing
+  its state with the replay, as section 11.4 says; promises 2 to 4 stand. Export
+  leaves out what section 11.2 says the import refuses, with the same reasons.
+  T09 splits into T09a (the projection and the writer, synthetic tests) and T09b
+  (the round trip over the real games).
+  - The gap until T08b: `cwevent` gives only some fields of section 8.1, such
+    as the outs, the score and the bases. It gives no designated-hitter status,
+    pitcher responsibility or kind of an out. T08b adds the re-import check, and
+    both checks stay.
+  - The writer follows section 11.2's rules for what the import accepts, so the
+    files stay readable by fourth-out's own import. What `cwevent` tolerates
+    does not set the rules.
 - First release (owner, 2026-12-17): "a rudimentary app we can serve locally
   that will allow typing in a linear scorecard possibly with clicking. This could
   be a mobile web app too, but not yet a mobile app." It is the linear scorecard
@@ -95,8 +113,8 @@ Read this first in a new session, then "Delegation" and the skill
   - Run `bun run verify` yourself after every correction, and never take a
     handoff's word that it passed: T07b's second correction reported 1,284
     passing tests while one failed in every run.
-  - Under Bun an Error hides the fields line, column, sourceURL, originalLine,
-    originalColumn and message, and cause and stack too, from `toEqual`.
+  - Under Bun an Error hides these fields from `toEqual`: line, column,
+    sourceURL, originalLine, originalColumn, message, cause and stack.
     `test/docs/tagged-error-fields.test.ts` refuses them on tagged errors.
   5. `correct --findings` needs `# Findings` first, then `## Owner's notes`, then
      the draft's findings unchanged.
@@ -524,6 +542,46 @@ order of outs from the event text, passes `FINT` and the error charge, ignores `
 when matching pitch strings, and accepts `>` before a throw, then a rerun. It
 would show what the 1,062 games hide. The interference change to the step is a
 design change for the owner to approve.
+
+## Roadmap: one full report to Retrosheet
+
+The owner wants to file a single report with Retrosheet (2026-12-18).
+The prover pushed at `98b18b7` covers only what the checker reached. The owner's
+own Codex run then found that Retrosheet's `com` records show 28 of the 59
+anomalies really happened in the game, such as an umpire's miscount. That leaves
+30 possible file errors, 1 to corroborate and 7 more from a wider scan.
+
+What the audit cannot yet do, and what it waits on:
+
+1. Stop at the first difference in a game. The checker could carry on from
+   Chadwick's state after a difference and report every anomaly in the game. A
+   checker task; no dependency.
+2. Tell a faithful record of a mistake from a file error. Read the `com` records
+   near each anomaly and classify the documented ones. A checker task; no
+   dependency.
+3. Record what really happened. The step refuses a walk on three balls or a
+   pitch after ball four even when the umpire allowed it and the game went on.
+   fourth-out keeps the history of the game, so it needs a way to record an
+   umpire's departure from the rules as it happened. A product decision for the
+   owner, then a design change and a task.
+4. Earlier rules. The step plays the 2026 rules, so the 2,122 extra-inning games
+   before 2020 and the 2016 tie stop at their first difference. Rules by season
+   need a design (which seasons, which rules) and tasks.
+5. Read the text itself. The checker takes some values from
+   Chadwick, so an error both read the same way is hidden. Needs import, T08b,
+   and so heald.
+6. Scoring credits. None of the scorer's credits is derived yet: RBI, earned
+   runs, fielding credits, the pitchers of record (section 15). A design area of its own, then
+   tasks, then a comparison with Retrosheet's box scores.
+7. The whole archive. Older seasons have no pitch strings, and other leagues and
+   the postseason are not read yet.
+
+Items 1, 2 and 4 can start before heald. Item 3 needs the owner first. Item 5
+waits for heald, and item 6 for its own design.
+
+The owner's decision, 2026-12-18: "Agreed. Let's provide Retrosheet with the most
+immaculate feedback possible." The coordinator had recommended filing after items
+1 to 5, with scoring credits left for later, and reads the decision that way.
 
 ## T08a2's differences, sorted
 
