@@ -31,10 +31,8 @@ Read this first in a new session, then "Delegation" and the skill
   (`0116475`, session `mxs9odnt-rfn73m`). The session record has the counts; the
   run outputs are in `~/Desktop/fourth-out-checks/runs/T08a/`, and `report-2.md`
   is the last full report. Its five overruled findings are under "Left by T08a".
-- Next: sort T08a's 1,623 other endings (753 score differences, 410
-  `PlayInconsistentWithPitch`, 198 `RunnersOnOneBase`, 82 combined runner plays,
-  79 pitch prefixes, and fewer of the rest) into rule mistakes, data quirks and
-  checker limits, with examples, for the owner. Leave out the 11 games of `F1`.
+- Sorted on 2026-12-17: T08a's 1,623 other endings, under "T08a's differences,
+  sorted". No rule mistake found. The owner has not yet chosen what comes next.
 - First release (owner, 2026-12-17): "a rudimentary app we can serve locally
   that will allow typing in a linear scorecard possibly with clicking. This could
   be a mobile web app too, but not yet a mobile app." It is the linear scorecard
@@ -442,6 +440,76 @@ scoring reads them.
 - Retrosheet's notice goes wherever its data is distributed.
 - Runs expected by bases and outs, compared with a published table, would also
   test the import.
+
+## T08a's differences, sorted
+
+Sorted by the coordinator on 2026-12-17 from `report-2.md`, cwevent's CSV and the
+event files. Each of the 1,623 games is counted once, by its first difference. No
+mistake in the step's rules was found. The checker's guesses cause 1,062 games,
+and those games hide whatever comes after their first difference, so mistakes
+could still be there.
+
+Checker limits, 1,062 games. The step follows the rules on what it was given.
+
+- 762 (753 score differences, 9 events after the replay ended the game): every
+  one follows a third-out play that scored, such as `S7.2-H;1X3(75)`,
+  `8/SF/DP.3-H;1X2(86)`, `43(B)6(1)/GDP/G4S.3-H(NR)` or
+  `K+CS2(243)/DP.3-H(NR)`. Chadwick's columns give an out no base, so the checker
+  puts a runner out at his next base (`runnerOutAtNextBase`) and the batter out at
+  first, even on a caught fly or a strikeout, and orders the batter's out last.
+  That turns a tag play into a force out, or the batter-runner's out before first
+  into the third out, and under OBR rule 5.08(a) the run does not count. The text
+  gives the base (`1X3`, `6(1)`) and the order of the outs.
+- 198 `RunnersOnOneBase`, all on a third-out force play such as `5(2)/FO/G56`
+  with runners on first and second: Chadwick leaves the runner from first at
+  first (`RUN1_DEST_ID` 1), since the half is over, while the batter reaches
+  first.
+- 82 combined runner plays, such as `SB2.3-H(WP)`: a steal with an advance on a
+  wild pitch, which the task's ruling 5 left untranslated.
+- 20 `OutcomeConflictsWithAward`: 18 ground-rule doubles marked `FINT`, such as
+  `DGR/7/FINT.1-H`, and 2 balks advanced on an error, `BK.1-3(E1/TH)`. The design
+  accepts both, but the checker passes no interference mark and no error charge.
+
+Points the design left open, which the data settles, 487 games:
+
+- 410 `PlayInconsistentWithPitch`: every one is catcher's interference with `X`
+  as its last pitch, as in `C/E2.1-2` after `CCBB1B>FX`. Section 8.3 left the
+  letter before `C/E2` unverified and accepts interference only after `open`. The
+  step should accept it after `ballInPlay` too.
+- 39 pitch strings that differ from the line before only in where `.` stands, as
+  `CBLBFF` then `.CBLBFFBFB` across a substitution. Section 7.3 left the placement
+  of `.` unverified. Matching a line against the one before should ignore `.`.
+- 25 a `>` before a pickoff throw where a pitch was expected, as in `C>1` on
+  `POCS2(134)`.
+  Section 7.3 left the placement of `>` unverified.
+- 13 games where the file's home team batted first (`info,htbf,true`), all moved
+  to another park, such as Toronto at Philadelphia in June 2010. The design has no
+  way to say it. This needs the owner.
+
+Errors in Retrosheet's own lines, 71 games. The step was right to refuse them.
+
+- 40 pitch strings rewritten between two lines of one plate appearance, as `FSB`
+  and then `SFB.X`, or an `N` that a later line drops.
+- 28 counts the pitches cannot make: 12 walks with three balls (`W` after
+  `SCFBBB`), 13 pitches after the fourth ball or third strike, 2 counts that
+  differ from Chadwick's, and 1 strikeout after `BFS`.
+- 3 lineups: Chris Young re-enters after being replaced (`BOS201708250`), and 2
+  double switches written as two `sub` records with pitches between them
+  (`ARI201908200`, `PIT201904220`).
+
+Rules of an earlier season or features left out by design, 3 games: a game called
+tied in the sixth in 2016 (`PIT201609290`), which counted as a tie then, and 2 `ladj`
+records of batting out of turn.
+
+One play inside the 762 needs a rule question later: `S4/INT.3-H;2X3(5);1-2`
+(`MIN201009050`), a runner hit by the batted ball for the third out, where
+Retrosheet counts the run forced home.
+
+Recommended next: one more checker task, T08a2, that reads the out's base and the
+order of outs from the event text, passes `FINT` and the error charge, ignores `.`
+when matching pitch strings, and accepts `>` before a throw, then a rerun. It
+would show what the 1,062 games hide. The interference change to the step is a
+design change for the owner to approve.
 
 ## Left by T08a
 
