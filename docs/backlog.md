@@ -9,23 +9,20 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (owner, 2026-12-18): the next unit of work is T09c, the export
-projection. Nothing is open: no tarlatan session, main pushed at `e3856bd`, and
-the supervisor worktree clean at main.
+Where to start: T09c is done (2026-12-18), so the next unit of work is T09d,
+the `cwevent` round trip, by the order the owner approved. Nothing is open: no
+tarlatan session, main pushed at T09c's landing, and the supervisor worktree to
+be reset to main before the next task review.
 
-- T09c: draft the task from section 11.5 and section 15's first test cases. It
-  builds `ExportProjection` and `projectForExport` in Features: the records of
-  `src/domain/export.ts` from a replay, `leftOut` with its reasons, promises 2 to
-  4, and `info,date` and `info,number`, which `cwevent` needs. It decides whether
-  a play can be written in three steps: it turns the play into the
-  `StatedPlay` its line gives (the writer's text order is `listed`), runs
-  `normalizePlay` (T09b) on it, and replays the result from the state before. It also chooses each
-  play line's count field and the `.` markers (T09a's rulings 2 and 3). Then the
-  task review, the owner's approval, and the loop. Drafted on 2026-12-18 as
-  `docs/plans/2026-12-18-T09c-export-projection-task.md`, awaiting its task
-  review.
+- Done on 2026-12-18: T09c, the export projection (session `mxth78ic-sn9hu3`,
+  `b87c274`). `projectForExport` writes what the real files write, as the owner
+  ruled ("treat those as a source of truth, just like the rules"). Its session
+  record has the one landing change, the P16 property split in three.
+- Filed by T09c, not yet placed in the order: "Follow-up: bare identity values"
+  and "Follow-up for export: writer refusals", both below. T08b inherits the
+  import side of "Found while drafting T09c".
 - Approved to follow, in this order: T09d, the `cwevent` round trip over the
-  real games; the divergence-mark task
+  real games (next); the divergence-mark task
   (`docs/plans/2026-12-18-rule-divergences-design.md`); the audit checker task
   (roadmap items 1 and 2, `/OBS`, a runner who steals and goes on to the next
   base on the wild pitch, and the notice wording in `tools/chadwick/report.ts`);

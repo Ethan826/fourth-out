@@ -47,6 +47,8 @@ declare const process: { cwd: () => string }
  * writer and its refusals.
  * The T09a correction adds four refusals for unrepresentable event fields.
  * The T09b correction adds the shared implication type and batter-out rule.
+ * T09c adds 35 exports for the export domain types, the header, the two
+ * refusals and the projection modules.
  */
 const exportsAddedByT02 = 592
 

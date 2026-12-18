@@ -20,6 +20,8 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
 /**
  * The covered properties through T07b, including handoff refusals.
  * T09a adds 21 covered properties for export records and writer refusals.
+ * T09c adds 29 covered properties for the export domain types, the header,
+ * the two refusals and the projection modules.
  */
 const propertyMinimum = 432
 

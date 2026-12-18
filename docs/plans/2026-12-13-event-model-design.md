@@ -1982,10 +1982,17 @@ writes holds the line's batter as its asserted `batter` (section 7.5).
    Section 13.5 shows the walk after an `NP` written whole. Either way
    no recorded pitch is written twice: new events come only from the
    items after R, and R is never rewritten. To change a recorded pitch
-   the scorer corrects its entry (ruling R12). A runner-play marker in
-   the continuation has no runner play to go with it, because a runner
-   play is written on its own line before the batter's line; it is
-   `RunnerPlayNotRecorded { stated: S }`. A line whose own event is a
+   the scorer corrects its entry (ruling R12). A `.` also marks the
+   place of an earlier `NP` line of the plate appearance (182,234 of
+   183,351 lines after an `NP` for the same batter, 2010 to 2023) and,
+   from 2019 on, of an earlier foul-fly error (all 79 lines in 2019 and
+   2023; 2 of 377 before). Such a mark adds nothing. A runner-play
+   marker in the continuation that marks none of these has no runner
+   play to go with it, because a runner play is written on its own line
+   before the batter's line; it is `RunnerPlayNotRecorded { stated: S }`.
+   How prefix matching aligns the marks of `NP` lines, which write no
+   event, is T08b's to settle (owner, 2026-12-18: the real files are a
+   source of truth, as the rules are). A line whose own event is a
    runner play may end with `.`; the marker is its own event's place and
    adds nothing (unverified, section 7.3).
 4. The count check (ruling C4), next: `CountMismatch`,
@@ -2012,17 +2019,23 @@ below and the place where an `observedCount` goes (review
 | Kind of line | Checkpoint | Example |
 | --- | --- | --- |
 | a batter play, other than a signaled intentional walk | before L, the line's last pitch, the one that ended the plate appearance | `vision.md`'s `31,BBBCX`: `BBBC` makes 3-1, and `X` is the ball in play |
-| a signaled intentional walk | at the award, after the last item that writes a pitch (the last part of this section) | `11,BCVVV,IW` after recorded `B C`: 1-1 |
+| a signaled intentional walk | before the last `V`: three balls and the strikes at the award (the last part of this section) | `31,BCVVV,IW` after recorded `B C` |
 | a runner play | after the line's last pitch item, so the count includes the pitch the runner event came on | section 13.1's passed ball typed as `10,I.,PB.2-3;1-2`: after `I`, 1-0 |
 | `NP` | after the line's last pitch item | `21,BCB,NP` after recorded `B C`: 2-1 |
 
-With no pitch item in S, "after the last pitch item" is the count after
-`recorded`. The batter-play row follows the page's `31,BBBCX`. The
-runner-play and `NP` rows are the design's reading: the page's phrase
-"when this particular event occurred" puts them after the pitch they
-came on, but the note gives no example, so they are unverified, and
-the `cwevent` comparison settles them. Whichever reading it confirms
-changes only this table.
+With no pitch item in S, the checkpoint is the count after `recorded`.
+The batter-play row follows the page's `31,BBBCX`, and the
+signaled-walk row follows the real files (T09c, 2026-12-18). The `NP`
+row is the design's reading, which all 112 real `NP` lines of 2023 with
+pitches and a known count fit (97 of them only that way). The
+runner-play row is the design's reading too, but the real files mostly
+write the count before the last pitch: 5,466 of the 6,183 runner-play
+lines with pitches in 2023, against 402 after it and 304 that fit both.
+Section 11.2 says import does not check a runner play's count, and
+export writes it before the last pitch, as the files do (T09c). Where
+the row still matters, in placing an `observedCount` on a partial or
+absent field, T08b reconciles it with the files, with claim C2 and with
+section 13.1's typed passed ball.
 
 The class of a pitches field depends only on the field itself, never on
 the count being checked:
@@ -2116,30 +2129,31 @@ called for a mound visit, or an automatic ball on an intentional walk or
 a pitch timer violation" [RN: The pitches field of the play record]. A
 line whose event is `IW` and whose continuation ends with a run of `V`,
 the event coming right after the run, is read as a signaled walk
-(section 7.5) when the count field is given. Let b be the stated
-count's balls. The last 4 - b `V`s of the run stand for the award and
-write no event. Any `V` before them is a thrown automatic ball, such as
-one for a pitch timer violation, and is written as a `pitch` with
-outcome `automaticBall`. The count field is read at the award, after
-the last item that writes a pitch, and must equal the count there; a
-run shorter than 4 - b, or a count that differs, is `CountMismatch`.
-The act writes the pitches of the continuation before the award's `V`s,
-then `batterPlay intentionalWalkSignaled`. Examples:
+(section 7.5) when the count field is given. Every `V` of that run is
+the award and writes no event, and the run fills the balls to four: let
+b be the balls before the run; the run must be 4 - b long. The count
+field is the count before the last `V`, three balls and the strikes at
+the award, and must equal it. A run of another length, or a count that
+differs, is `CountMismatch`. The act writes the pitches of the
+continuation before the run, then `batterPlay intentionalWalkSignaled`.
+This is how the real files write it: on all 3,126 such lines of 2010 to
+2023 the run fills the balls to four and the count field has three
+balls (`30,VVVV,IW`, `30,.BBBV,IW`). The design first read the count at
+the award and let `V`s before the award be thrown; the files settle it
+the other way (owner, 2026-12-18, T09c). A thrown automatic ball just
+before the award cannot be told from an awarded one on such a line, so
+export writes a thrown one on an `NP` line first, and the `.` that marks
+that line ends the run. Examples:
 
-- After recorded `B C` (1-1), `11,BCVVV,IW`: b is 1, all three `V`s are
-  the award, and the act writes only the signaled walk. Replay applies
-  it at 1-1, and the plate appearance closes at 1-1 (section 13.1).
-- After recorded `B C`, `21,BCVVV,IW`: b is 2, so the last two `V`s are
-  the award and the first is an automatic ball. The act writes that
-  ball and the walk, which is awarded at 2-1.
-- After recorded `B C`, `11,BCVV,IW`: the run is shorter than three,
+- After recorded `B C` (1-1), `31,BCVVV,IW`: three `V`s are the award,
+  and the act writes only the signaled walk. Replay applies it at 1-1,
+  and the plate appearance closes (section 13.1).
+- After recorded `V` and an `NP` line, `30,V.VVV,IW`: the `.` ends the
+  recorded part, and the three `V`s after it are the award.
+- After recorded `B C`, `31,BCVV,IW`: the run is shorter than three,
   `CountMismatch`.
 
-How many `V`s Retrosheet writes for an award that follows earlier
-pitches, and which count it puts in the count field, are unverified.
-The design reads one `V` for each ball short of four and the count at
-the award, and the `cwevent` check settles it. With count `??`, the field cannot say which `V` was
-thrown and which is the award, so such a line is refused,
+With count `??`, the design refuses the line,
 `IntentionalWalkSignalUnreadable { stated: S }`, and the core does not
 guess. A line with event `IW` whose last pitch is not a `V` is a
 pitched intentional walk, as in box 4's `I.III` (section 13.1).
@@ -2629,9 +2643,9 @@ The handoff codec needs `Ledger`, `Entry`, `EntryId`, `GameSetup` and
 | `play` with its six fields | [RN: `play`] | import and export |
 | count field, `??` | [RN: `play`] | import and export; balls first, from `vision.md`'s `31,BBBCX`. On a runner play the files write the count both ways: of 6,284 runner-play lines in 2023, `cwevent` gives the count before the last pitch for 5,464, after it for 401, both for 404 and neither for 15 (T08a). Import does not check the count on a runner play |
 | pitch letters `B C F H I K L M N O P Q R S T U V X Y A` | [RN: The pitches field of the play record] | import and export |
-| a run of `V` before `IW`, for an intentional walk awarded with no pitch | [RN: The pitches field of the play record]; [RN: The event field of the play record] | import and export as `intentionalWalkSignaled` (section 8.8). Two facts are unverified: how many `V`s follow earlier pitches, and which count the line's count field holds. The design writes one `V` per ball short of four, with the count at the award. The `cwevent` check settles both |
+| a run of `V` before `IW`, for an intentional walk awarded with no pitch | [RN: The pitches field of the play record]; [RN: The event field of the play record] | import and export as `intentionalWalkSignaled` (section 8.8): one `V` per ball short of four, with the count before the last `V`, as all 3,126 real lines of 2010 to 2023 write it |
 | a pitches field short of its count with no `U` | [RN: `play`] | refused, `PitchesShortOfCount` (ruling R24, section 8.8); a named import quirk later (section 15) |
-| markers `+ * . 1 2 3 >` | [RN: The pitches field of the play record] | import and export; placement of `.` and `>` unverified (section 7.3), settled by the `cwevent` check |
+| markers `+ * . 1 2 3 >` | [RN: The pitches field of the play record] | import and export. A `.` marks an earlier runner play, `NP` line or (from 2019) foul-fly error of the plate appearance, as the real files write it (section 8.8); placement of `>` unverified (section 7.3), settled by the `cwevent` check |
 | `! ? #`, hit marks | [RN: The pitches field of the play record] | dropped on import |
 | batter events of section 7.5 | [RN: The event field of the play record] | import and export |
 | `NP` | [RN: The event field of the play record]; [RN: Other records] | import as a marker: the line's pitches field is matched as a prefix (section 8.8) and its continuation recorded; export as the export tranche decides (section 15). Whether the line after an `NP` repeats the pitches before it is unverified; this design reads it as whole (section 8.8), and a file that writes only the continuation fails by name with `PitchPrefixMismatch` or `CountMismatch` until the `cwevent` check settles it |
@@ -2809,10 +2823,11 @@ The promises, for a game whose replay applies every row:
    `sources` of one written record, or `leftOut`. No event is in both,
    and none is in neither.
 4. Incomplete when state is missing. The result is `exportIncomplete`
-   exactly when `leftOut` holds an event whose replay row changes the
-   game state, that is, whose state after differs from its state before
-   in some field of section 8.1. A left-out comment keeps the export
-   complete. A left-out pitch, play, substitution or call makes it
+   exactly when `leftOut` holds an event other than `gameCalled` whose
+   replay row changes the game state, that is, whose state after differs
+   from its state before in some field of section 8.1 other than an
+   `EventRef`. A left-out comment or call keeps the export complete
+   (owner, 2026-12-15). A left-out pitch, play or substitution makes it
    incomplete. The shell must not present an incomplete export as a
    finished file, and it can show the scorer each entry of `leftOut`.
    The ledger and the handoff keep every event either way.
@@ -2827,9 +2842,7 @@ The cases the earlier sections hold follow from these promises alone:
   with `reimportRefused`, and the export is incomplete.
 - A called game. The note gives no Retrosheet record for the call
   (section 11.2), so `gameCalled` is in `leftOut` with `notInSubset`.
-  The call ends the game, so under promise 4 the export is incomplete
-  until the `cwevent` work finds a record for it. The ruling settles
-  what the previous draft's open question 7 asked.
+  The export stays complete (owner, 2026-12-15, applied by T09c).
 - Section 13.9's plays, each re-imported from the state before it under
   section 11.2's rows for `order` and `forceRemovedAtOut`. P, Q, F, F2,
   F0, R, M1, M2, M1c, M2c, Mc, McF and T0 can be written: each
@@ -3034,15 +3047,16 @@ The same plate appearance under current rules, with a signaled
 intentional walk (section 7.5). Prefix: `1@A` to `7@A` above, the state
 of ruling C1. The pitches are illustrative. The scorer enters a ball and
 a called strike in the guided pad, then the defense signals the walk,
-and the scorer types `play,1,1,murre001,11,BCVVV,IW`:
+and the scorer types `play,1,1,murre001,31,BCVVV,IW`:
 
 - `8@A`: `record`, parent `7@A`, anchor `7@A`, events `[pitch ball]`.
 - `9@A`: `record`, parent `8@A`, anchor `8@A`, events
   `[pitch calledStrike]`.
 - `checkLine`: the recorded prefix is `B C`, and the continuation is
-  `V V V` and `IW`. The stated count has one ball, so the last three
-  `V`s are the award, and no `V` is a thrown ball. The count at the
-  award is 1-1, which equals the field (section 8.8).
+  `V V V` and `IW`. One ball comes before the run, so the run of three
+  `V`s fills the balls to four and is the award, and no `V` is a thrown
+  ball. The count before the last `V` is 3-1, which equals the field
+  (section 8.8).
 - `10@A`: `record`, parent `9@A`, anchor `9@A`, events
   `[batterPlay intentionalWalkSignaled, batter murre001]`. No pitch is written for the
   `V`s.
@@ -3803,10 +3817,10 @@ and a second generator that breaks them on purpose.
 | H2 | A newer format version is refused. | Unit test: header version 2 gives `NewerFormatVersion { found: 2, supported: 1 }`. | A file of version 2 whose body also has an unknown entry kind must give the version refusal. A reader that parsed the body first would report a syntax error. |
 | H3 | Ledgers of two games are never combined. | Unit test: `receive` of ledgers with different game identifiers gives `DifferentGames` with both, among them two games begun on one device with the same lineups (T07a). | A union without the check would report `SetupNotRoot` or `Fork`, the wrong refusal. |
 | C4 | Each line refusal of section 8.8 fires on its own case. | One unit test each for `ContextMismatch`, `BatterNotExpected`, `PitchPrefixMismatch`, `RunnerPlayNotRecorded`, `CountMismatch`, `PitchesShortOfCount`, `IntentionalWalkSignalUnreadable`, `RecordAfterError` and `BattingOutOfTurnNotSupported`, with its fields asserted. An `NP` line whose pitches field repeats the recorded items exactly succeeds with no events, and `decideRecord` with it returns none and writes nothing (ruling TR6). | A raw line with the wrong batter reported as `ContextMismatch` fails, and so does `31,BBCX` reported as `CountMismatch`. |
-| C5 | A signaled intentional walk awards first at any count below four balls and three strikes. The pitches before it stay, with their count. Its `V`s add no pitch to the record. | Section 13.1's last trace as a test, every row asserted, and the walk's `before` count 1-1. Step tests: `intentionalWalkSignaled` at 0-0 with no pitch, at 3-2, and at an unknown count are applied; at 4-0 it is `PlayInconsistentWithPitch { pending: fourthBall }`, and after an in-play pitch at 1-1 it is `PlayInconsistentWithPitch { pending: ballInPlay }`; a pitched `intentionalWalk` at 1-1 is `WalkWithoutFourBalls`. The three lines of section 8.8's signaled-walk list, each with the events it writes, and `??,BCVVV,IW` refused as `IntentionalWalkSignalUnreadable`. The trace's export is `exportComplete` and re-imports to its rows, the walk at 1-1 included. A ledger with `pitch unknown`, then `batterPlay intentionalWalkSignaled`, is applied with no flag and kept by a handoff round trip as the signaled walk (claim H1); its export is `exportIncomplete`, with the walk in `leftOut` with `reimportRefused` (section 11.5), and no line of the exported file has count `??` with an `IW` after a run of `V`. | A step with one rule for both intentional walks either refuses the 1-1 award or accepts a pitched intentional walk at 1-1. An exporter that wrote the unknown-count walk as `??,UVVVV,IW` (or any line with `??` and a `V` run) would produce a line its own importer refuses. One that dropped the walk without listing it would fail property P16. One that left the walk out and reported the file complete fails promise 4 of section 11.5. A reader that wrote every `V` as an automatic ball would record 4-1 for the trace, and a later correction of the ball to a strike would then leave the stored balls wrong. A reader that took every `V` of the run as the award would read `21,BCVVV,IW` at 1-1, not 2-1. |
+| C5 | A signaled intentional walk awards first at any count below four balls and three strikes. The pitches before it stay, with their count. Its `V`s add no pitch to the record. | Section 13.1's last trace as a test, every row asserted, and the walk's `before` count 1-1. Step tests: `intentionalWalkSignaled` at 0-0 with no pitch, at 3-2, and at an unknown count are applied; at 4-0 it is `PlayInconsistentWithPitch { pending: fourthBall }`, and after an in-play pitch at 1-1 it is `PlayInconsistentWithPitch { pending: ballInPlay }`; a pitched `intentionalWalk` at 1-1 is `WalkWithoutFourBalls`. The three lines of section 8.8's signaled-walk list, each with the events it writes, and `??,BCVVV,IW` refused as `IntentionalWalkSignalUnreadable`. The trace's export is `exportComplete` and re-imports to its rows, the walk at 1-1 included. A ledger with `pitch unknown`, then `batterPlay intentionalWalkSignaled`, is applied with no flag and kept by a handoff round trip as the signaled walk (claim H1); its export is `exportIncomplete`, with the walk in `leftOut` with `reimportRefused` (section 11.5), and no line of the exported file has count `??` with an `IW` after a run of `V`. | A step with one rule for both intentional walks either refuses the 1-1 award or accepts a pitched intentional walk at 1-1. An exporter that wrote the unknown-count walk as `??,UVVVV,IW` (or any line with `??` and a `V` run) would produce a line its own importer refuses. One that dropped the walk without listing it would fail property P16. One that left the walk out and reported the file complete fails promise 4 of section 11.5. A reader that wrote every `V` as an automatic ball would record 4-1 for the trace, and a later correction of the ball to a strike would then leave the stored balls wrong. A reader that took the count at the award would refuse the real files' `31,BCVVV,IW` as `CountMismatch`, and one that read the run's length from the count field would read the real files' `30,VVVV,IW` as three thrown balls and an award at 3-0. |
 | F1 | The Retrosheet event codec round-trips the subset. | Property P13: for generated play records in the subset, decode of encode is the identity. | An encoder that dropped `(NR)` passes on plays without marks. The generator covers every mark and parameter of section 7.5. |
 | F2 | The export accounts for every effective event exactly once: in the `sources` of one written record, or in `leftOut` with a reason (section 11.5, promise 3). | Property P16: for generated games, every effective event is in the `sources` of exactly one record or in `leftOut`, never in both and never in neither, for complete exports and incomplete ones alike. The generator includes signaled walks at known and unknown counts, comments between pitches, substitutions before a plate appearance's first pitch, extra half-innings, and called games. Fixed cases: claim C5's walk at an unknown count, which is in `leftOut` with `reimportRefused`; section 13.8's prefix A, whose `gameCalled` is in `leftOut` with `notInSubset`; and the export tranche's first two test cases (section 15), each event of which the test finds in exactly one place. | A projection that skipped a record without listing its events loses them from the union. One that listed an event as left out after a record already wrote it counts it twice. One that dropped the events it was holding for a record that then failed, as in the second test case of section 15, has them in neither place. |
-| F6 | Every record the export writes re-imports and replays to the original game state at its point, with no refusal. An event export cannot write so is never written altered: it is in `leftOut` with its `EventRef` and a reason. A left-out event that changes the game state makes the export incomplete (section 11.5, promises 1, 2 and 4). | Property P19: for generated games that replay with every row applied, `projectForExport` gives a result in which (a) decoding the encoded file and running `importEventFile` on it replays with no refusal, and the state after each record's last source equals the original state after that event in every field of section 8.1 but the `EventRef`s; a record without events is checked at the point the export tranche fixes for it (section 15); (b) every entry of `leftOut` has a `LeftOutReason` value, and no written line holds an altered form of a left-out event; (c) the result is `exportIncomplete` exactly when some event in `leftOut` has a replay row whose state after differs from its state before. The generator includes third-out plays with and without a crossing, a touch or an order. It includes substitutions, extra half-innings with a placed runner, comments, called games, and signaled walks at known and unknown counts. Fixed cases: each of section 13.9's plays on its prefix. P, Q, F, F2, F0, M1, M2, M1c, M2c, Mc, McF and T0 are written. O and T1 are in `leftOut` with a re-import reason, so the export is incomplete. Further fixed cases: claim C5's walk at an unknown count; section 13.8's prefix A, incomplete with its call left out; and, if the tranche's export leaves comments out, a game whose only left-out event is a comment, which is complete. | An exporter that dropped O's counted run would write a file that replays 0-0 where the game was 1-0, and (a) fails. One that wrote O with the run would write a line its importer refuses. One that left O out and reported the file complete fails (c). A check that only listed O and T1 by shape would miss a play nobody listed; the property tries every written line. A rule that made every left-out event mark the export incomplete would fail the comment case, and one that ignored left-out events would pass prefix A as complete. |
+| F6 | Every record the export writes re-imports and replays to the original game state at its point, with no refusal. An event export cannot write so is never written altered: it is in `leftOut` with its `EventRef` and a reason. A left-out event that changes the game state makes the export incomplete (section 11.5, promises 1, 2 and 4). | Property P19: for generated games that replay with every row applied, `projectForExport` gives a result in which (a) decoding the encoded file and running `importEventFile` on it replays with no refusal, and the state after each record's last source equals the original state after that event in every field of section 8.1 but the `EventRef`s; a record without events is checked at the point the export tranche fixes for it (section 15); (b) every entry of `leftOut` has a `LeftOutReason` value, and no written line holds an altered form of a left-out event; (c) the result is `exportIncomplete` exactly when some event in `leftOut` other than `gameCalled` has a replay row whose state after differs from its state before. The generator includes third-out plays with and without a crossing, a touch or an order. It includes substitutions, extra half-innings with a placed runner, comments, called games, and signaled walks at known and unknown counts. Fixed cases: each of section 13.9's plays on its prefix. P, Q, F, F2, F0, R, M1, M2, M1c, M2c, Mc, McF and T0 are written. O and T1 are in `leftOut` with a re-import reason, so the export is incomplete. Further fixed cases: claim C5's walk at an unknown count; section 13.8's prefix A, complete with its call left out (owner, 2026-12-15); and, if the tranche's export leaves comments out, a game whose only left-out event is a comment, which is complete. | An exporter that dropped O's counted run would write a file that replays 0-0 where the game was 1-0, and (a) fails. One that wrote O with the run would write a line its importer refuses. One that left O out and reported the file complete fails (c). A check that only listed O and T1 by shape would miss a play nobody listed; the property tries every written line. A rule that made every left-out event mark the export incomplete would fail the comment case, and one that ignored left-out events would pass O as complete. |
 | F3 | Export agrees with `cwevent`. | The differential check of section 11.4: every `play` record `cwevent` reports agrees with replay at the same point, every allowed difference is a named rule, and a failure gives the record's source `EventRef`s. | A check of the final score alone would miss a wrong out count in the middle of an inning. The comparison is per record. |
 | F5 | Format decodes syntax only, and every state-dependent import decision is made in Features, the same way for a pasted file and a typed raw line (ruling R8, section 8.11). | Unit tests on `importEventFile` with synthetic `DecodedEventFile` values: section 13.1's game imports to a ledger whose replay equals section 13.1's rows; a synthetic file of section 13.6's game with its two `radj` lines imports with them checked, and the ledger holds an entry for none of them; the same file with the `radj` naming another player is `ImportRefusal { line, refusal: PlacedRunnerMismatch { stated, derived } }` with that line's number; a `radj` line in a half with no placed runner gives `derived: none`; a `ladj` line is `BattingOutOfTurnNotSupported` with its line; a file whose `start` records repeat a batter is `IllegalLineup` at `setupLine`. Each refusal test asserts that no ledger is returned. For each third-out line of claim F4, `checkLine` on it as a typed line and `importEventFile` on a file holding it give the same events or the same `PlayOrderNotDerivable`. Format tests decode the same lines with no game state given. Two files import as a ledger holding the setup entry alone, a success (ruling TR6). One has `start` records with no `play` record after them. The other has the setup and one `NP` line for the leadoff batter with an empty pitches field, which adds nothing; the test asserts that `decideRecord` returned none for it. The matching `radj` case stays on section 13.6's game above, the matching half of claim V2's pair. | An import that checked `radj` in Format could not see the derived runner. An import that wrote the `radj` runner as an event would keep a runner the next replay also places. An import that returned the ledger up to the bad line would hand the scorer half a game with no error. An import that passed `checkLine`'s empty list to a record write would build a `record` entry with no events, which section 5.3 forbids. A `normalizePlay` used only by import would leave a typed third-out line with no `order`, and the step would refuse it as `PlayOrderMissing`. |
 | F4 | Import of a third-out play with a crossing reads the force from the order of outs it takes from the event field (section 11.2). A runner the line does not list has no stated outcome, and import never records a crossing the line does not state (ruling TR8). | Unit tests on decoded third-out lines from the three prefixes of section 13.9; their exact Retrosheet text waits on section 11.2's unverified order row. An M1-shaped line (batter out at first, then the runner from first out at second for the third out, run from third listed) imports with `forceRemovedAtOut` false, orders batter 1, run 2, runner 3, and replays to 1-0 as M1 does. An M2-shaped line with no `-H` imports with no `order` and the runner from third unlisted, as Mc, and replays to 0-0 (ruling TR7). An F-shaped line with no `-H` imports with the runner from third unlisted: he has no stated outcome and no `order`, no outcome of the play has an `order`, and the replay gives 0-0, the state F gives (ruling TR8). An F0-shaped line with the run listed (the runner from first out at second for the third out, nobody out before him) is `PlayOrderNotDerivable { rawLine }`. From prefix Z, a T0-shaped line with no `-H` imports with `forceRemovedAtOut` false. It has no `order`, its one out is derived as `batterBeforeFirst`, and it replays to 0-0, and a T1-shaped line with the run listed is `PlayOrderNotDerivable { rawLine }`. | An import that tested the force at the start of the play would refuse the M1-shaped line, though its order already explains the run. An import that never refused would read the F0-shaped line as F0 and drop the run the file lists. An import that gave every unlisted runner an `order` after the third out, as the previous draft did, would store a crossing the F-shaped line never states. |
@@ -3833,7 +3847,7 @@ plus a breaker that injects one named defect at a time.
 | Quirks of real Retrosheet files | boxball-rs's idea of named quirks in the decoder; the decoder's errors already give line and column. The first such quirk is a pitches field short of its count with no `U`, refused now as `PitchesShortOfCount` (ruling R24). |
 | Wall-clock times on entries | None stored now; adding one is a new format version and never affects order. |
 | Measured replay time on a phone | Full replay is the plan (ruling 3); a threshold is a product choice and is not set here. |
-| The export tranche: how the projection is built (owner's ruling of 2026-12-15 on review `mxpck4b6-uc2nan`) | The promises and the type sketch of section 11.5, `projectForExport` with its two refusals, the `cwevent` check of section 11.4, and claims F2, F3 and F6. Its open points: (1) how events are held and grouped into records, and the kinds of record the file has. (2) The fields of each record. These include each `play` line's count and pitches fields and the `V`s of a signaled walk at a known count. They also include the defaults a line states, and what a record keeps of the step's resolution for the `cwevent` comparison. (3) The context (inning, half, batter, count, pitches) and the comparison point of a record without events, such as an `NP` line before a pitching change made before the first pitch, or a `radj` line. (4) Where an export stops after a left-out event that changes the state, and how the events it was holding are listed. (5) Pitches that cannot reach a later observed count; written out, they would make a field short of its count (ruling R24). (6) How records are matched with `cwevent`'s rows, and whether `NP` lines get a row. (7) Any further input its re-import check needs, such as a device identifier for a scratch ledger that is never stored. Its first test cases follow the table. |
+| The export tranche: how the projection is built (owner's ruling of 2026-12-15 on review `mxpck4b6-uc2nan`) | The promises and the type sketch of section 11.5, `projectForExport` with its two refusals, the `cwevent` check of section 11.4, and claims F2, F3 and F6. Its open points: (1) how events are held and grouped into records, and the kinds of record the file has. (2) The fields of each record. These include each `play` line's count and pitches fields and the `V`s of a signaled walk at a known count. They also include the defaults a line states, and what a record keeps of the step's resolution for the `cwevent` comparison. (3) The context (inning, half, batter, count, pitches) and the comparison point of a record without events, such as an `NP` line before a pitching change made before the first pitch, or a `radj` line. (4) Where an export stops after a left-out event that changes the state, and how the events it was holding are listed. (5) Pitches that cannot reach a later observed count; written out, they would make a field short of its count (ruling R24). (6) How records are matched with `cwevent`'s rows, and whether `NP` lines get a row. (7) Any further input its re-import check needs, such as a device identifier for a scratch ledger that is never stored. Its first test cases follow the table. T09c settled points 1 to 5 and 7 (`docs/plans/2026-12-18-T09c-export-projection-task.md`, rulings 2 to 11); point 6 is T09d's. |
 
 The export tranche's first test cases. Each states its input and the
 expected result, and each checks claims F2 and F6 besides what it
