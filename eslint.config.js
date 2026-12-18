@@ -71,5 +71,7 @@ export default buildConfig({
     { constant: "RunMark", module: "src/domain/plays.ts", names: ["unearned", "teamUnearned"] },
     { constant: "RbiMark", module: "src/domain/plays.ts", names: ["credited", "denied"] },
   ],
-  ignores: ["lint-fixtures/**", ".claude/skills/**", "tools/**"],
+  testFiles: ["test/**/*.ts", "tools/chadwick/**/*.ts"],
+  ignores: ["lint-fixtures/**", ".claude/skills/**", "tools/*",
+    "!tools/chadwick/", "!tools/chadwick/**"],
 })

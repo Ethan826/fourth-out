@@ -97,6 +97,12 @@ describe("the TSDoc gate over src/", () => {
   })
 })
 
+it("documents the checker exports", () => {
+  const result = checkSources(sourcesUnder("tools/chadwick"), 44)
+  expect(result.findings).toEqual([])
+  expect(result.exported).toBeGreaterThanOrEqual(44)
+})
+
 describe("the gate fails", () => {
   it("on an export with no comment", () => {
     expect(messagesFor("export const a = 1\n")).toEqual(["a: exported without TSDoc"])

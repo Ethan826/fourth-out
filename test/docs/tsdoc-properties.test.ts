@@ -20,6 +20,12 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
 /** The covered properties through T07b, including handoff refusals. */
 const propertyMinimum = 364
 
+it("documents the checker properties", () => {
+  const result = checkSources(sourcesUnder("tools/chadwick"), 0, 22)
+  expect(result.findings).toEqual([])
+  expect(result.properties).toBeGreaterThanOrEqual(22)
+})
+
 const propertyShapes: ReadonlyArray<readonly [string, string, string]> = [
   ["interface", "export interface Case { FIELD }", "value: number"],
   ["alias", "export type Case = { FIELD }", "value: number"],

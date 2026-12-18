@@ -18,6 +18,12 @@ const reservedFields = Object.keys({
 /** The number of Data.TaggedError classes in src/ when the gate was added. */
 const taggedErrorMinimum = 74
 
+it("checks tagged error payloads throughout tools/chadwick", () => {
+  const errors = taggedErrorsIn(sourcesUnder("tools/chadwick"))
+  expect(errors.length).toBeGreaterThanOrEqual(1)
+  expect(reservedFindings(errors)).toEqual([])
+})
+
 const lineupRefusalsPath = "src/domain/lineup-refusals.ts"
 const sharedLineupPayloadCount = 10
 

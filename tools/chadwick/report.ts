@@ -1,0 +1,98 @@
+import { matchedPlay, readGames, readRows } from "./input.ts"
+import { checkGame } from "./game.ts"
+import type { GameResult } from "./result.ts"
+import type { Counts } from "./problem.ts"
+
+/** Checks every game of an event file against its associated CSV. */
+export const checkFile = (events: string, csv: string, year: number) => {
+  const games = readGames(events)
+  const rows = readRows(csv)
+  const remaining = new Set(games.map((game) => game.id))
+  let index = 0
+  return games.map((game) => {
+    remaining.delete(game.id)
+    const start = index
+    const expected = game.records.filter(matchedPlay).length
+    while (index < rows.length) {
+      const id = rows[index]?.GAME_ID ?? ""
+      const followsCurrent = rows[index + 1]?.GAME_ID === game.id
+      const beforeNewStart = rows[index + 1]?.GAME_ID === id &&
+        rows[index + 1]?.EVENT_ID === "1"
+      if (remaining.has(id) &&
+        ((!followsCurrent && !beforeNewStart) || index - start >= expected)) {
+        break
+      }
+      index++
+    }
+    return checkGame(game, rows.slice(start, index), year)
+  })
+}
+
+const grouped = <A, K>(items: ReadonlyArray<A>, keyOf: (item: A) => K) => {
+  const groups = new Map<K, Array<A>>()
+  for (const item of items) {
+    const key = keyOf(item)
+    const existing = groups.get(key)
+    if (existing === undefined) groups.set(key, [item])
+    else existing.push(item)
+  }
+  return groups
+}
+
+const sumCounts = (results: ReadonlyArray<GameResult>) => {
+  const counts: Counts = {
+    "read:runnerCount:before": 0, "read:runnerCount:after": 0,
+    "read:runnerCount:both": 0, "read:runnerCount:neither": 0,
+  }
+  for (const result of results) {
+    for (const [name, amount] of Object.entries(result.counts)) {
+      counts[name] = (counts[name] ?? 0) + amount
+    }
+  }
+  return counts
+}
+
+const example = (result: GameResult): string => [
+  `- ${result.game}, EVENT_ID ${String(result.eventId)}, ` +
+    `line ${String(result.lineNumber)}, ` +
+    result.text,
+  "  - Chadwick " + JSON.stringify(result.stated ?? null),
+  "  - Replay " + JSON.stringify(result.derived ?? null),
+].join("\n")
+
+/** Produces the report for the files read, with five examples at most. */
+export const report = (
+  results: ReadonlyArray<GameResult>, seasons: string, version: string,
+) => {
+  const groups = grouped(results, (result) => result.kind)
+  const sections = Array.from(groups, ([kind, games]) => {
+    const share = (games.length / results.length * 100).toFixed(2)
+    return [`## ${kind} (${String(games.length)}, ${share}%)`,
+      ...games.slice(0, 5).map(example)].join("\n\n")
+  })
+  return [
+    "# Chadwick differential check",
+    "Runner destinations come from Chadwick. Section 7.7 defaults are " +
+      "checked only where the step refuses a stated outcome.",
+    "agreesWithInferredOrder takes part of its score from Chadwick. " +
+      "Outcome credits are left empty. Credits are not checked.",
+    `Chadwick ${version}. Seasons ${seasons}. Files downloaded 2026-12-16.`,
+    "The information used here was obtained free of charge from and is " +
+      "copyrighted by Retrosheet. Interested parties may contact " +
+      "Retrosheet at www.retrosheet.org.",
+    `Games read: ${String(results.length)}`,
+    ...sections,
+    "## Readings, skips, refusals and inferences",
+    ...Object.entries(sumCounts(results)).sort().map(([name, amount]) =>
+      `- ${name}: ${String(amount)}`),
+    `Rows left unexamined: ${String(results.reduce((total, result) =>
+      total + result.unexamined, 0))}`,
+    "## All games",
+    ...results.map((result) =>
+      `- ${result.game}: ${result.kind} (event ${String(result.eventId)}, ` +
+      `line ${String(result.lineNumber)})`),
+    "## Plays using inferences (EVENT_ID/file line)",
+    ...results.filter((result) => result.uses.length > 0).map((result) =>
+      `- ${result.game}: ${result.uses.join(" | ")}`),
+  ].join("\n\n") + "\n"
+}
