@@ -775,12 +775,12 @@ stored position, so an insert before the runner play moves its pitch
 with it, which is what the scorer asked for.
 
 On a Retrosheet line, `.` sits at the place of the runner play among
-the pitches. Whether it goes after the pitch the play happened on, and
-whether the runner play's own line already shows it, is unverified. The
-decoder accepts `.` after any pitch and treats the pitches before it as
-the pitches before the runner play. The `cwevent` comparison (section
-11.4) settles both, and the export tranche writes `.` where it
-settles (section 15).
+the pitches. The real files usually put it after the item the play followed,
+on every later line of the plate appearance and not on the runner play's own
+line (`CCF1FFN` on `BK.1-2`, then `CCF1FFN.B2`), but placement varies, so a
+reader ignores `.` when matching a line's pitches against the line before
+(T08a2). The writer puts it there (T09a). `docs/references/retrosheet-grammar.md`
+has the counts.
 
 ### 7.4 Runner plays
 
@@ -2577,7 +2577,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/format/retrosheet/pitches.ts` | Format | decode and encode the pitches field | domain |
 | `src/format/retrosheet/event.ts` | Format | decode and encode the event field | domain |
 | `src/format/retrosheet/records.ts` | Format | `play`, `start`, `sub`, `radj`, `presadj`, `ladj`, `info`, `com` lines | domain |
-| `src/format/retrosheet/file.ts` | Format | `decodeEventFile` (text to `DecodedEventFile`, syntax only), `decodePlayLine` (one line to `RawPlayLine`), `encodeEventFile(projection)` | domain |
+| `src/format/retrosheet/file.ts` | Format | `decodeEventFile` (text to `DecodedEventFile`, syntax only), `decodePlayLine` (one line to `RawPlayLine`); the writer, `encodeEventFile(records)`, is in `src/format/retrosheet/` (T09a) | domain |
 | `src/format/handoff/index.ts` | Format | `encodeLedger`, `decodeLedger`, and the refusals of section 11.3 in `errors.ts` (T07b) | domain |
 
 Each file's Retrosheet letters and keywords sit as constants at the top
@@ -2750,8 +2750,12 @@ settles the unverified items of sections 7.3, 7.7, 8.8 and 11.2.
 Export crosses the boundary between Features and Format in the
 direction opposite to import (ruling R8). Features builds a Domain
 value, the `ExportProjection`, from the effective game and its replay.
-Format's `encodeEventFile(projection)` writes it as text, and Format
-never imports Features (section 10). This section states what export
+Format's `encodeEventFile(records)` writes the projection's records as text,
+and Format never imports Features (section 10). The setup reaches the text as
+`start` and `info` records and `leftOut` is not text, so the records hold
+everything the file needs; each keeps its `sources`, and nothing of the step's
+resolution, since the `cwevent` check replays those events itself (T09a, owner's
+approval of 2026-12-18). This section states what export
 promises and no more (owner's ruling of 2026-12-15 on review
 `mxpck4b6-uc2nan`). How the projection is built is the export
 tranche's: how events are held and grouped into records, the fields of

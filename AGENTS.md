@@ -19,7 +19,8 @@ are built, and the count is one state (T06d). Every property has its own comment
 and `receive` joins a ledger from another device (T07a). A game travels as
 a JSON Lines handoff file (T07b). Real games from Retrosheet replay through
 the step and are checked against Chadwick's `cwevent` (T08a, T08a2), and catcher's
-interference is accepted after an in-play pitch, as Retrosheet writes it (T06f). The order of the rest is in
+interference is accepted after an in-play pitch, as Retrosheet writes it (T06f). Records
+are written as Retrosheet event file text (T09a). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 

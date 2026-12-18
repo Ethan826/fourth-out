@@ -56,8 +56,13 @@ Read this first in a new session, then "Delegation" and the skill
   T09 checks promise 1 by running `cwevent` over the exported text and comparing
   its state with the replay, as section 11.4 says; promises 2 to 4 stand. Export
   leaves out what section 11.2 says the import refuses, with the same reasons.
-  T09 splits into T09a (the projection and the writer, synthetic tests) and T09b
-  (the round trip over the real games).
+  T09 splits into T09a (the writer), T09b (the projection, `leftOut` and
+  promises 2 to 4) and T09c (the round trip over the real games); the
+  coordinator split the first part again on 2026-12-18 to keep each session
+  small.
+- Done on 2026-12-18: T09a, the Retrosheet writer (`298bfdd`, session
+  `mxt45ms2-9oi711`). For T09b: `cwevent` drops a game with no `info,date` and
+  warns with no `info,number`, so the projection must supply both.
   - The gap until T08b: `cwevent` gives only some fields of section 8.1, such
     as the outs, the score and the bases. It gives no designated-hitter status,
     pitcher responsibility or kind of an out. T08b adds the re-import check, and
@@ -543,6 +548,15 @@ when matching pitch strings, and accepts `>` before a throw, then a rerun. It
 would show what the 1,062 games hide. The interference change to the step is a
 design change for the owner to approve.
 
+## Retrosheet's notice, worded as it requires
+
+Checked on 2026-12-18, after heald's coordinator noticed two wordings: Retrosheet's
+play-by-play page requires, verbatim, "The information used here was obtained
+free of charge from and is copyrighted by Retrosheet. Interested parties may
+contact Retrosheet at 20 Sunset Rd., Newark, DE 19711." The older ending, "at
+www.retrosheet.org", is fixed in the two reference notes. It remains in
+`tools/chadwick/report.ts`; the next checker task changes it.
+
 ## Roadmap: one full report to Retrosheet
 
 The owner wants to file a single report with Retrosheet (2026-12-18).
@@ -562,8 +576,20 @@ What the audit cannot yet do, and what it waits on:
 3. Record what really happened. The step refuses a walk on three balls or a
    pitch after ball four even when the umpire allowed it and the game went on.
    fourth-out keeps the history of the game, so it needs a way to record an
-   umpire's departure from the rules as it happened. A product decision for the
-   owner, then a design change and a task.
+   umpire's departure from the rules as it happened. Decided by the owner on
+   2026-12-18: an explicit mark. "We should definitely record all divergences
+   from the controlling rules. We can even percolate that up to game-level if
+   needed to account for odd scoring." The rules allow these plays to stand: OBR
+   rule 8.02(c) forbids correcting "a missed ball-strike count ... after a pitch
+   is thrown to a subsequent batter", and rule 4.03(c), for a player treated as
+   already removed from the game (rule 5.10(d)), says "all action prior to the
+   improper player being noticed is legalized". So the step
+   accepts such a play only with a mark naming the departure and the rule, an
+   unmarked one is still refused, and import sets the mark only where the file's
+   own comment documents the departure. The 28 documented cases are 12 walks on
+   three balls, 12 at-bats that went on after ball four, 2 count fields that say
+   so, 1 strikeout on two strikes and 1 improper re-entry. Next: a design change
+   for the owner's approval, then a task.
 4. Earlier rules. The step plays the 2026 rules, so the 2,122 extra-inning games
    before 2020 and the 2016 tie stop at their first difference. Rules by season
    need a design (which seasons, which rules) and tasks.
@@ -693,6 +719,23 @@ empty input.
 
 Open for the owner: whether fourth-out writes its pitch-string and event-field
 grammars against heald's planned API early, so that heald can test with them.
+
+The grammar reference, 2026-12-18. On the owner's instruction ("send what you
+come up with to Heald to make sure y'all are aligned") the coordinator wrote
+`docs/references/retrosheet-grammar.md` from the real files and sent it to
+heald's coordinator. heald's answer: its model can express all of it, each
+shared prefix factored by hand for one token of lookahead (`S` against `SB`, `K`
+against `K+`, `PO` against `POCS`, and record names such as `padj` and
+`presadj`); nested groups such as `(CS3(15))` need no recursion; matching pitch
+strings across lines is fourth-out's job; positioned diagnostics, then
+`expectedNext`, stay the order. Its one question, whether a location can start
+with a letter, is answered in the reference: never, over all 2,402,116 lines.
+
+heald asks, for its test input (its T10): the event field as productions with
+prefixes left unfactored; the 122 forms with counts and examples; must-accept
+and must-reject lines by layer, each reject with its character position; and
+the notice for any sample string. Whether and when fourth-out makes these is the
+owner's decision. No API or timing is committed by either side.
 
 ## Suggestions from the grammar and the state, an idea for the raw editor
 

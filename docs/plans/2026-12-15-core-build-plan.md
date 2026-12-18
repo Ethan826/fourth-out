@@ -22,7 +22,9 @@ inside out (design ruling 9).
 | T08a | Real games through the step, checked against Chadwick's columns | 11.4 | Every game of the chosen seasons agrees or is reported with its first difference |
 | T08a2 | The checker reads where outs were made, and in what order, from the event text | 11.2, 11.4 | The games T08a stopped at a guess run on, and each new reading is counted |
 | T08b | Retrosheet import, with heald as the parser | 8.8, 8.11, 11.2 | Each distinct difference from `cwevent` over the chosen seasons is explained |
-| T09 | Retrosheet export | 11.5 | The four promises hold over the same games |
+| T09a | The Retrosheet writer: records to event file text | 7.2 to 7.9, 11.5 | Every fact is written as the real files spell it or refused by name |
+| T09b | The export projection: records, `leftOut` and promises 2 to 4, from a replay | 11.5 | The promises hold on the worked examples |
+| T09c | The `cwevent` round trip over the real games | 11.4, 11.5 | Promise 1 holds as far as `cwevent` reads, until T08b adds re-import |
 
 The stored format can change until the first release, because no game is
 saved outside tests before then. After T06c the
