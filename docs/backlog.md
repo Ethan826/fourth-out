@@ -37,9 +37,9 @@ Read this first in a new session, then "Delegation" and the skill
   event text (`f41feeb`, session `mxscwkpa-yr1kvn`). 155 games still end otherwise;
   `~/Desktop/fourth-out-checks/runs/T08a2/report-2.md` is the last full report.
   Its three overruled findings are under "Left by T08a2".
-- Next: sort those 155 games for the owner, as T08a's were sorted. Then the
-  catcher's interference design change, and the order agreed for the first
-  release.
+- Sorted on 2026-12-18: T08a2's 155 games, under "T08a2's differences, sorted".
+  No rule mistake found. Waiting on the owner: the catcher's interference design
+  change proposed there, then the order agreed for the first release.
 - First release (owner, 2026-12-17): "a rudimentary app we can serve locally
   that will allow typing in a linear scorecard possibly with clicking. This could
   be a mobile web app too, but not yet a mobile app." It is the linear scorecard
@@ -517,6 +517,73 @@ order of outs from the event text, passes `FINT` and the error charge, ignores `
 when matching pitch strings, and accepts `>` before a throw, then a rerun. It
 would show what the 1,062 games hide. The interference change to the step is a
 design change for the owner to approve.
+
+## T08a2's differences, sorted
+
+Sorted by the coordinator on 2026-12-18 from `runs/T08a2/report-2.md`, cwevent's
+CSV and the event files. Each of the 155 games is counted once, by its first
+difference. Again no mistake in the step's rules was found. 57 games still stop
+at a limit of the checker, so what follows in them is unchecked.
+
+Checker limits, 57 games:
+
+- 38 runner plays where one runner steals and then advances on the wild pitch or
+  passed ball, as `SB2.1-3(WP)` and `DI.1-3(WP)`. T08a2's ruling 5 covers only a
+  second runner. Whether one runner may have two parts in one runner play is a
+  design question for the task that reads these.
+- 19 catcher's interference with `>` before the `X`, as `C/E2.1-2` after
+  `1BB>X`. Dropping the `X` (T08a2's ruling 6) leaves the `>` with no pitch. The
+  design change below removes the need to drop it.
+
+Points for the design, 35 games:
+
+- 6 interference or obstruction written with another fielder, as
+  `C/E1/OBS/G23-` and `C/E3/OBS/G3S-`, with `X` as the last pitch. Retrosheet
+  writes them with the event code of catcher's interference. The design reads
+  only `C/E2`.
+- 8 score differences that the line cannot settle. In 7, Retrosheet counts a run
+  after an out at the base the runner was forced to, which only a runner who had
+  touched that base and was then tagged explains: `S7.2-H;1X2(74)`,
+  `E3/G3.3-H(NR)(UR);2X3(3142);1-2` and `S9/L9LS.3-H;1-3;BX1(93)`. Section 11.2
+  already has the import refuse these as `PlayOrderNotDerivable`, since
+  `forceRemovedAtOut` is not on the line. In 1, `36(1)3/GDP/G3S.3-H(NR)`
+  (`WAS201908130`), the counted run says the batter was out before the runner,
+  though the line writes the runner first.
+- 7 pitch strings where an `N` (no pitch) ending one line is dropped or replaced
+  on the next, as `FBN` on an `NP` line and then `FBX`. Section 11.2 left open
+  what the line after an `NP` repeats; this is the answer for `N`.
+- 1 `>` at the end of a pitch string, `CB1F*B>` on `OA.1X2(23)`: a runner thrown
+  out after breaking, with no pitch.
+- 13 games whose file's home team batted first (`info,htbf,true`), as before.
+
+Errors in Retrosheet's own lines, 59 games. The step was right to refuse them.
+
+- 27 pitch strings rewritten between two lines of one plate appearance: letters
+  changed (`FSB` then `SFB.X`; `BCF` then `BCS.X` across a pinch hitter), pickoff
+  throws dropped or moved (`BC2>S` then `BC>S.FS`), and pitches added at the
+  start (`FBBBF` then `CFBBBF.H`).
+- 28 counts the pitches cannot make, as in T08a: 12 walks with three balls, 13
+  pitches after the fourth ball or third strike, 2 counts that differ from
+  Chadwick's, and 1 strikeout after `BFS`.
+- 1 `K/BF` whose last pitch is `X` (`MIL201906050`).
+- 3 lineups, as in T08a: one re-entry and two double switches split by pitches.
+
+Rules of an earlier season or left out by design, 3 games, as in T08a: a tie in
+2016 and two `ladj` records.
+
+A rule question, 1 game: `S4/INT.3-H;2X3(5);1-2` (`MIN201009050`), a runner hit
+by the batted ball for the third out with the bases loaded. Retrosheet counts the
+run forced home; the step does not, though only because the checker calls the
+out a force at third. Whether the run counts under OBR rules 5.08(a) and
+5.09(b)(7) is for the owner.
+
+Proposed design change, for the owner: accept catcher's interference after an
+in-play pitch (`ballInPlay`) as well as after `open`, since Retrosheet writes `X`
+as the last pitch of all 434 `C/E2` lines in these seasons and of all 7 written
+with another fielder, and read `C/E<fielder>` for any
+fielder as the same result with that fielder charged. It would let the checker
+stop dropping the `X`, which ends the 19 games above, and it covers the 6 with
+another fielder.
 
 ## Left by T08a
 
