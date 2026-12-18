@@ -17,7 +17,8 @@ runner plays and plate appearances (T04), batter plays (T05), substitutions
 (T06a) and the end of a game (T06b), and replay with the decide functions (T06c)
 are built, and the count is one state (T06d). Every property has its own comment (T06e). A game has its own identifier,
 and `receive` joins a ledger from another device (T07a). A game travels as
-a JSON Lines handoff file (T07b). The order of the rest is in
+a JSON Lines handoff file (T07b). Real games from Retrosheet replay through
+the step and are checked against Chadwick's `cwevent` (T08a). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 

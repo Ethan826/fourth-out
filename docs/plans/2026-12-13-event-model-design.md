@@ -2626,7 +2626,7 @@ The handoff codec needs `Ledger`, `Entry`, `EntryId`, `GameSetup` and
 | Token or record | Source | Disposition |
 | --- | --- | --- |
 | `play` with its six fields | [RN: `play`] | import and export |
-| count field, `??` | [RN: `play`] | import and export; balls first, from `vision.md`'s `31,BBBCX` |
+| count field, `??` | [RN: `play`] | import and export; balls first, from `vision.md`'s `31,BBBCX`. On a runner play the files write the count both ways: of 6,284 runner-play lines in 2023, `cwevent` gives the count before the last pitch for 5,464, after it for 401, both for 404 and neither for 15 (T08a). Import does not check the count on a runner play |
 | pitch letters `B C F H I K L M N O P Q R S T U V X Y A` | [RN: The pitches field of the play record] | import and export |
 | a run of `V` before `IW`, for an intentional walk awarded with no pitch | [RN: The pitches field of the play record]; [RN: The event field of the play record] | import and export as `intentionalWalkSignaled` (section 8.8). Two facts are unverified: how many `V`s follow earlier pitches, and which count the line's count field holds. The design writes one `V` per ball short of four, with the count at the award. The `cwevent` check settles both |
 | a pitches field short of its count with no `U` | [RN: `play`] | refused, `PitchesShortOfCount` (ruling R24, section 8.8); a named import quirk later (section 15) |
@@ -2704,7 +2704,15 @@ when that has happened.
 
 ### 11.4 The differential check against `cwevent`
 
-A later tranche builds it (`docs/prior-art.md`, Chadwick item 8;
+T08a ran it first, before fourth-out reads Retrosheet text (owner,
+2026-12-17). `tools/chadwick/` turns `cwevent` 0.12.0's columns for real
+games into events, replays them through the decide functions and the step,
+and compares the state before every play and at the end of each game. It
+infers some facts the columns leave out under named rules and counts each
+use, and it tallies the count on a runner play rather than comparing it
+(section 11.2). Its results are in `docs/plans/2026-12-17-T08a-session-record.md`.
+
+The check below is T09's (`docs/prior-art.md`, Chadwick item 8;
 `vision.md`, "Portable text"). It runs `cwevent`, as a separate
 program, over a file written from an `exportComplete` result
 (section 11.5), and it must show three things:

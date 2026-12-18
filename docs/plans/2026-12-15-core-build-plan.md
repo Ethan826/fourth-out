@@ -18,12 +18,14 @@ inside out (design ruling 9).
 | T06e | A comment on every property, and a gate that requires one | 10 | Every property of an exported type has its own comment |
 | T07a | A game's own identifier, and receiving a ledger from another device | 5.2, 8.10 | Two games begun on one device are told apart, and section 13.3 crosses devices |
 | T07b | The handoff file, as JSON Lines | 5.6, 11.3 | A game saved on one device reopens on another, and a damaged file is refused |
-| T08 | Retrosheet import, with heald as the parser, and the comparison with Chadwick over real games | 8.8, 8.11, 11.2, 11.4 | Each distinct difference from `cwevent` over the chosen seasons is explained |
+| T08a | Real games through the step, checked against Chadwick's columns | 11.4 | Every game of the chosen seasons agrees or is reported with its first difference |
+| T08b | Retrosheet import, with heald as the parser | 8.8, 8.11, 11.2 | Each distinct difference from `cwevent` over the chosen seasons is explained |
 | T09 | Retrosheet export | 11.5 | The four promises hold over the same games |
 
 The stored format can change until the first release, because no game is
 saved outside tests before then. After T06c the
 editors can start in parallel.
 
-T08 needs three approvals when it comes: heald as a dependency, the
-Chadwick install, and the download of the event files.
+T08a had the owner's approval of the Chadwick install and the download of
+the event files (2026-12-17). T08b still needs heald approved as a
+dependency.

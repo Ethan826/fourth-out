@@ -4,7 +4,7 @@ The ordered work queue and the follow-ups nobody has filed yet. The
 repository is github.com/Ethan826/fourth-out (public). Move an item to an
 issue there once the owner authorizes filing.
 
-## Checkpoint, 2026-12-16
+## Checkpoint, 2026-12-17
 
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
@@ -27,14 +27,33 @@ Read this first in a new session, then "Delegation" and the skill
 - Done on 2026-12-17: T07a, a game's own identifier and `receive`.
 - Done on 2026-12-17: T07b, the handoff file as JSON Lines. A game saved on one
   device reopens on another.
-- Next: T08, Retrosheet import with heald and the comparison with Chadwick (the
-  build plan). It needs three of the owner's approvals first: heald as a
-  dependency, the Chadwick install, and the download of the event files. The
-  editors can also start now (the build plan, "After T06c"). Ask the owner which
-  comes first. No task is written.
-- No session is open. tarlatan's worktree still has T07b's changes uncommitted,
-  all of them in the commit "the handoff file, one JSON entry a line". Before the
-  next task review, confirm that and reset it to `main`.
+- Done on 2026-12-17: T08a, real games checked against Chadwick 0.12.0
+  (`0116475`, session `mxs9odnt-rfn73m`). The session record has the counts; the
+  run outputs are in `~/Desktop/fourth-out-checks/runs/T08a/`, and `report-2.md`
+  is the last full report. Its five overruled findings are under "Left by T08a".
+- Next: sort T08a's 1,623 other endings (753 score differences, 410
+  `PlayInconsistentWithPitch`, 198 `RunnersOnOneBase`, 82 combined runner plays,
+  79 pitch prefixes, and fewer of the rest) into rule mistakes, data quirks and
+  checker limits, with examples, for the owner. Leave out the 11 games of `F1`.
+- First release (owner, 2026-12-17): "a rudimentary app we can serve locally
+  that will allow typing in a linear scorecard possibly with clicking. This could
+  be a mobile web app too, but not yet a mobile app." It is the linear scorecard
+  of `vision.md`, served locally, a web app that may work on a phone's browser.
+  Design it with the owner, one question at a time, before any task.
+  Answers so far (owner, 2026-12-17): entry is both clicking and typing at once.
+  Buttons for ball, called strike, swinging strike and foul, with rarer pitches in
+  a context menu; and a typed line such as `BCBSX.S7/L7.1-3`, pitches then the
+  play in Retrosheet's event notation.
+  Then (owner, 2026-12-17), for where a typed play is read: option 3: in the
+  first release only pitches are typed, plays chosen by clicking, typed plays
+  later; and "let's defer the need for Heald as long as possible by adding all
+  the 'backend' features we can first."
+  The order the owner agreed on 2026-12-17: (1) finish T08a, then sort its
+  real-game differences and fix the rule mistakes; (2) Retrosheet export (T09),
+  checked by Chadwick; (3) the linear scorecard's rows, a pure function of a
+  replay; (4) click-entry support, the plays that make sense now and the default
+  advances; (5) Runtime and Program; (6) the screens, with a UI framework for the
+  owner to approve.
 - Open each session with `--implementer codex --corrector codex --reviewer
   claude` while live draws are paused. The defaults are the reverse, and roles
   cannot change later. Before the first launch, `tl next` must say
@@ -65,7 +84,7 @@ Read this first in a new session, then "Delegation" and the skill
     handoff's word that it passed: T07b's second correction reported 1,284
     passing tests while one failed in every run.
   - Under Bun an Error hides the fields line, column, sourceURL, originalLine,
-    originalColumn, message, cause and stack from `toEqual`.
+    originalColumn and message, and cause and stack too, from `toEqual`.
     `test/docs/tagged-error-fields.test.ts` refuses them on tagged errors.
   5. `correct --findings` needs `# Findings` first, then `## Owner's notes`, then
      the draft's findings unchanged.
@@ -423,6 +442,37 @@ scoring reads them.
 - Retrosheet's notice goes wherever its data is distributed.
 - Runs expected by bases and outs, compared with a published table, would also
   test the import.
+
+## Left by T08a
+
+From session `mxs9odnt-rfn73m`, overruled as minor after the second review.
+
+- `F1`: a pickoff caught stealing alongside a batter play gets a pickoff part, but
+  its out is put at the next base. 11 rows in 11 games.
+- `F2`: a `+` that is not before a throw would set `byCatcher`. No such string in
+  either season.
+- `F3`: the double-play reading `GDP_FL` is not in the task's list of readings.
+- `F4`: the hand-written game ends by an inferred call; a generated game tests a
+  regulation ending.
+- `F5`: six lines are exactly 80 columns, which the lint allows.
+
+## heald, agreed with its coordinator on 2026-12-17
+
+heald's coordinator asked when fourth-out needs heald. fourth-out answered:
+nothing has a date. The first release types pitches only, and plays are clicked.
+heald is needed for typed plays and the raw editor, and for Retrosheet import
+(T08b). The features wanted first are `parse` with values and with positions in
+its diagnostics, then `expectedNext` for the editor's suggestions. fourth-out
+hands heald strings, so heald's text task (its T08) is on fourth-out's path.
+
+heald then had about 9 to 11 sessions left before a version fourth-out could use
+by a local path dependency. Its `check` refuses two alternatives that share a
+prefix, as `S7` and `SB2` do, and names the shared symbol to factor out. It does
+not factor a grammar itself, and it gives no hint when the shared lead can match
+empty input.
+
+Open for the owner: whether fourth-out writes its pitch-string and event-field
+grammars against heald's planned API early, so that heald can test with them.
 
 ## Suggestions from the grammar and the state, an idea for the raw editor
 
