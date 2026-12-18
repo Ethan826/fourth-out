@@ -10,7 +10,7 @@ Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
 Where to start (owner, 2026-12-18): the next unit of work is T09c, the export
-projection. Nothing is open: no tarlatan session, main pushed at `ac904bf`, and
+projection. Nothing is open: no tarlatan session, main pushed at `e3856bd`, and
 the supervisor worktree clean at main.
 
 - T09c: draft the task from section 11.5 and section 15's first test cases. It
@@ -21,7 +21,9 @@ the supervisor worktree clean at main.
   `StatedPlay` its line gives (the writer's text order is `listed`), runs
   `normalizePlay` (T09b) on it, and replays the result from the state before. It also chooses each
   play line's count field and the `.` markers (T09a's rulings 2 and 3). Then the
-  task review, the owner's approval, and the loop.
+  task review, the owner's approval, and the loop. Drafted on 2026-12-18 as
+  `docs/plans/2026-12-18-T09c-export-projection-task.md`, awaiting its task
+  review.
 - Approved to follow, in this order: T09d, the `cwevent` round trip over the
   real games; the divergence-mark task
   (`docs/plans/2026-12-18-rule-divergences-design.md`); the audit checker task
@@ -719,6 +721,42 @@ From session `mxs9odnt-rfn73m`, overruled as minor after the second review.
 - `F4`: the hand-written game ends by an inferred call; a generated game tests a
   regulation ending.
 - `F5`: six lines are exactly 80 columns, which the lint allows.
+
+## Found while drafting T09c
+
+Counted by the coordinator on 2026-12-18 over the 2010 to 2023 event files in
+`data/retrosheet/`. Each is a place where real files differ from a reading
+section 8.8 left unverified. The owner ruled the same day that the real files
+are a source of truth, as the rules are: "We should not ship code that would
+round trip in a way that makes the corpus of Retrosheet files invalid." T09c
+writes as the files do (its "What changes" item 4), and the coordinator corrects
+section 8.8 at its landing. T08b settles how import aligns the `NP` marks.
+
+- An `NP` line's place is marked with `.` in the later lines of the plate
+  appearance: 182,234 of 183,351 lines after an `NP` for the same batter.
+  Section 8.8 refuses a `.` with no runner play as `RunnerPlayNotRecorded`.
+- A signaled intentional walk's count field holds three balls on every one of
+  3,126 lines (`30,VVVV,IW`; `30,.BBBV,IW`): it is the count before the last
+  `V`, and on every line the trailing run of `V`s fills the balls to four.
+  Section 8.8 reads the count at the award and takes 4 minus its balls as the
+  award's `V`s, so it would read `30,VVVV,IW` as three thrown automatic balls
+  and a walk at 3-0. On a real line, a thrown `V` just before the award cannot
+  be told from an awarded one.
+- A runner play's count field is the count before its last pitch on 5,466 of
+  6,183 lines with pitches in 2023, after it on 402, and both on 304. Section
+  8.8 puts the checkpoint after it, and section 11.2 already says import does
+  not check this count.
+
+## Follow-up for export: writer refusals
+
+T09c's input domain leaves out a record that `encodeEventFile` refuses by name:
+a comment with a line break or a double quote, a player name with a double
+quote, or a play T09a's ruling 6 cannot spell. Such a game fails at encoding
+instead of listing the event in `leftOut` with `notInSubset`, which promise 2
+asks for. A comment may hold a line break under section 7.9, so this is
+reachable. A follow-up task decides how the projection learns what the writer
+can spell (Features cannot import Format) and what a setup the writer cannot
+spell does.
 
 ## Left by T09b
 
