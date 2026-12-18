@@ -99,6 +99,16 @@ the `Order`, never a rank. Register each one in `vocabularies` in
 A tag that only one Format decoder knows, such as a Retrosheet token, stays
 a constant at the top of that decoder.
 
+### Identity values
+
+A bare identity value is a magic constant (owner, 2026-12-18): `""`, `[]`,
+`{}`, `0` as the start of a sum, and `true` or `false` as the start of an all or
+an any. Take it from the module that names it, such as `String.empty` or
+`Arr.empty()`, or from the `initialValue` of its `Reducer`. Write a
+concatenation as `String.ReducerConcat.combineAll` over its pieces, and an
+optional piece as a fold over `Arr.getSomes`. A join with a real separator, such
+as `";"`, stays `Arr.join`.
+
 ## Vendored code
 
 Third-party copies are pinned by hash and checked by

@@ -751,6 +751,17 @@ section 8.8 at its landing. T08b settles how import aligns the `NP` marks.
   8.8 puts the checkpoint after it, and section 11.2 already says import does
   not check this count.
 
+## Follow-up: bare identity values
+
+The owner's rule of 2026-12-18 (AGENTS.md, "Identity values") came after T09a
+wrote the Retrosheet writer, which has about ten bare `""` identities:
+`Arr.join(xs, "")` in `digits.ts`, `pitches.ts`, `event.ts`, `advances.ts` and
+`index.ts`; `() => ""` fallbacks in `event.ts:132` and `advances.ts:126-131`;
+and `cond ? "" : prefix + x` in `event.ts:78` and `advances.ts:46`. A small task
+rewrites every instance in `src/` (T09c's new files included, if any remain after
+its session), with tests unchanged. A lint rule that catches them is a change
+to the vendored rules in the skills repository and needs the owner's OK.
+
 ## Follow-up for export: writer refusals
 
 T09c's input domain leaves out a record that `encodeEventFile` refuses by name:
