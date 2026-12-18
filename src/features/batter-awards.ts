@@ -17,7 +17,7 @@ import {
 } from "effect"
 import { Base } from "../domain/bases.ts"
 import { PendingResult } from "../domain/pitch.ts"
-import { BatterResult, PlayMark } from "../domain/plays.ts"
+import { BatterResult, batterDefaultsToOut, PlayMark } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
 import type { GameState, PlateAppearanceState } from "../domain/state.ts"
 import {
@@ -53,10 +53,8 @@ export const batterDefault = (
   result: BatterResult,
 ): Option.Option<Destination> =>
   Match.value(result).pipe(
-    Match.whenOr(
-      BatterResult.enums.FieldedOut,
-      BatterResult.enums.Strikeout,
-      () => Option.some(outAt(Base.enums.First)),
+    Match.when(batterDefaultsToOut, () =>
+      Option.some(outAt(Base.enums.First)),
     ),
     Match.whenOr(
       BatterResult.enums.Double,

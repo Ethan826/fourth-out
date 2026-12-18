@@ -6,7 +6,7 @@
  * read by the declared origins only, never by enumerating the record's
  * keys, so an undeclared key is ignored (coordinator ruling R3, item F3).
  */
-import { Array as Arr, Match, Option, pipe } from "effect"
+import { Array as Arr, Option, pipe } from "effect"
 import {
   Base,
   RunnerOrigin,
@@ -17,18 +17,13 @@ import type {
   RunnerOutcome,
   RunnerPlayOutcomes,
 } from "../domain/outcomes.ts"
-import { RunnerPlayKind } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
-import { StealBase, type RunnerPlayPart } from "../domain/runner-parts.ts"
+import {
+  implicationOf, type Implication, type RunnerPlayPart,
+} from "../domain/runner-parts.ts"
 import type { GameState } from "../domain/state.ts"
 import { ConflictingRunnerParts, RunnerNotOnBase } from "./inconsistencies.ts"
-import {
-  baseOrder,
-  crossed,
-  destinationOf,
-  outAt,
-  reachedAt,
-} from "./places.ts"
+import { baseOrder, destinationOf } from "./places.ts"
 
 /**
  * The outcomes a play states, one per origin, none for a runner it does
@@ -37,9 +32,6 @@ import {
 export type StatedOutcomes = Readonly<
   Record<RunnerOrigin, Option.Option<RunnerOutcome>>
 >
-
-/** What a part implies: the base the runner began on, and his destination. */
-type Implication = readonly [Base, Destination]
 
 /** One runner's claim before awards and defaults. */
 export interface Claim {
@@ -56,20 +48,6 @@ export interface Claim {
 
 /** Each runner's claim; none for one the play neither states nor implies. */
 export type Claims = Readonly<Record<RunnerOrigin, Option.Option<Claim>>>
-
-/** The base a runner stealing toward `target` began on. */
-const startOf: Readonly<Record<StealBase, Base>> = {
-  [StealBase.enums.Second]: Base.enums.First,
-  [StealBase.enums.Third]: Base.enums.Second,
-  [StealBase.enums.HomePlate]: Base.enums.Third,
-}
-
-/** The destination of a runner safe at `target`. */
-const safeAt: Readonly<Record<StealBase, Destination>> = {
-  [StealBase.enums.Second]: reachedAt(Base.enums.Second),
-  [StealBase.enums.Third]: reachedAt(Base.enums.Third),
-  [StealBase.enums.HomePlate]: crossed,
-}
 
 /**
  * A runner play's stated outcomes, read from its three declared fields;
@@ -94,32 +72,6 @@ export const batterPlayStated = (
   ...runnerPlayStated(runners),
   [RunnerOrigin.enums.Batter]: runners[RunnerOrigin.enums.Batter],
 })
-
-/**
- * What one part implies (coordinator ruling R1, item 5). A stolen base:
- * the runner on the base before `base` is safe at it, or scores. A caught
- * stealing and a pickoff caught stealing: that runner is out at `base`.
- * A pickoff: the runner on `base` is out there. Every other part implies
- * nothing; a balk's award is in `awards.ts`.
- */
-export const implicationOf = (
-  part: RunnerPlayPart,
-): Option.Option<Implication> =>
-  Match.value(part).pipe(
-    Match.tag(RunnerPlayKind.enums.StolenBase, ({ base }) =>
-      Option.some([startOf[base], safeAt[base]] as const),
-    ),
-    Match.tag(RunnerPlayKind.enums.CaughtStealing, ({ base }) =>
-      Option.some([startOf[base], outAt(base)] as const),
-    ),
-    Match.tag(RunnerPlayKind.enums.PickoffCaughtStealing, ({ base }) =>
-      Option.some([startOf[base], outAt(base)] as const),
-    ),
-    Match.tag(RunnerPlayKind.enums.Pickoff, ({ base }) =>
-      Option.some([base, outAt(base)] as const),
-    ),
-    Match.orElse(() => Option.none()),
-  )
 
 /**
  * The first base a play names, by a stated outcome or a part, that has

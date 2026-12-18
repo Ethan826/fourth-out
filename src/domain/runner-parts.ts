@@ -4,10 +4,11 @@
  * is also the `cause` of a runner outcome and an `alongside` play of a
  * batter play (design section 7.5; coordinator ruling F2).
  */
-import { Schema } from "effect"
-import { Base, PlateBase } from "./bases.ts"
+import { Match, Option, Schema } from "effect"
+import { Base, DestinationKind, PlateBase } from "./bases.ts"
 import { FieldingPosition } from "./positions.ts"
 import { RunnerPlayKind } from "./plays.ts"
+import type { Destination } from "./resolution.ts"
 
 /** The fielders who handled the ball on the part, in order. */
 const fielders = Schema.Array(FieldingPosition)
@@ -80,3 +81,52 @@ export const RunnerPlayPart = Schema.Union([
 
 /** One part of a runner play. */
 export type RunnerPlayPart = typeof RunnerPlayPart.Type
+
+/** The starting base and destination implied by a runner-play part. */
+export type Implication = readonly [Base, Destination]
+
+/** The base a runner stealing toward `target` began on. */
+const startOf: Readonly<Record<StealBase, Base>> = {
+  [StealBase.enums.Second]: Base.enums.First,
+  [StealBase.enums.Third]: Base.enums.Second,
+  [StealBase.enums.HomePlate]: Base.enums.Third,
+}
+
+/** The destination of a runner safe at the attempted base. */
+const safeAt: Readonly<Record<StealBase, Destination>> = {
+  [StealBase.enums.Second]: {
+    _tag: DestinationKind.enums.Reached, base: Base.enums.Second,
+  },
+  [StealBase.enums.Third]: {
+    _tag: DestinationKind.enums.Reached, base: Base.enums.Third,
+  },
+  [StealBase.enums.HomePlate]: { _tag: DestinationKind.enums.Home },
+}
+
+/**
+ * What one part implies (coordinator ruling R1, item 5). A steal makes the
+ * runner one base behind its target safe there or across the plate. A caught
+ * stealing or pickoff caught stealing puts that runner out at the target.
+ * A pickoff puts the runner out at his starting base. Other parts imply none.
+ */
+export const implicationOf = (
+  part: RunnerPlayPart,
+): Option.Option<Implication> =>
+  Match.value(part).pipe(
+    Match.tag(RunnerPlayKind.enums.StolenBase, ({ base }) =>
+      Option.some<Implication>([startOf[base], safeAt[base]]),
+    ),
+    Match.tag(
+      RunnerPlayKind.enums.CaughtStealing,
+      RunnerPlayKind.enums.PickoffCaughtStealing,
+      ({ base }) => Option.some<Implication>([
+        startOf[base], { _tag: DestinationKind.enums.Out, at: base },
+      ]),
+    ),
+    Match.tag(RunnerPlayKind.enums.Pickoff, ({ base }) =>
+      Option.some<Implication>([
+        base, { _tag: DestinationKind.enums.Out, at: base },
+      ]),
+    ),
+    Match.orElse(() => Option.none()),
+  )

@@ -46,8 +46,9 @@ declare const process: { cwd: () => string }
  * T09a adds 43 exports for the export records, pitch items, Retrosheet
  * writer and its refusals.
  * The T09a correction adds four refusals for unrepresentable event fields.
+ * The T09b correction adds the shared implication type and batter-out rule.
  */
-const exportsAddedByT02 = 547
+const exportsAddedByT02 = 557
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

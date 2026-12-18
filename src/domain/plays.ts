@@ -116,6 +116,11 @@ export type RunnerPlayTiming = typeof RunnerPlayTiming.Type
 /** One batter's result. */
 export type BatterResult = typeof BatterResult.Type
 
+/** Whether the batter's result implies an out at first (section 7.7). */
+export const batterDefaultsToOut = (result: BatterResult): boolean =>
+  result === BatterResult.enums.FieldedOut ||
+  result === BatterResult.enums.Strikeout
+
 /** One type of batted ball. */
 export type BattedBallType = typeof BattedBallType.Type
 
