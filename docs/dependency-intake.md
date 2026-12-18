@@ -159,6 +159,29 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   change here.
 - License: MIT.
 
+## Chadwick 0.12.0 (a separate program, for local checks)
+
+- Why: the owner approved, on 2026-12-17, a check that replays real games from
+  `cwevent`'s columns and compares the state with Chadwick's after every play,
+  before fourth-out reads Retrosheet text itself (T08a). Chadwick is the standard
+  reader of Retrosheet event files.
+- Alternatives considered: waiting for heald's parser before any check against
+  real games; writing a Retrosheet parser here, which would duplicate heald.
+- Footprint: the `cwevent` binary, installed with Homebrew on the coordinator's
+  machine. Nothing in `package.json`, nothing in CI, and nothing in the repository
+  links to it or copies it.
+- Fit: a package script runs it as a separate program over files in the ignored
+  `data/retrosheet/` and writes CSV to the ignored `data/cwevent/`. The checker
+  reads that CSV. It only reads files and writes CSV.
+- Release cycle: Chadwick Baseball Bureau. The owner approved 0.11.0; Homebrew's
+  bottle on 2026-12-17 was 0.12.0, which the owner approved in its place on 2026-12-17.
+  The report records the version it ran with.
+- License: GPL-2.0-or-later. Its ideas only, never its code (AGENTS.md); running
+  it as a separate program is fine.
+- Data: Retrosheet's event files for 2023 and the 2010s, downloaded on
+  2026-12-16 and kept in `~/Desktop/fourth-out-checks/references/`. They are
+  never committed, and Retrosheet's notice goes with anything built from them.
+
 ## Considered and declined
 
 | Candidate | License | Why declined | Reopen if |
