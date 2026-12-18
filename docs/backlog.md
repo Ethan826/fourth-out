@@ -588,8 +588,9 @@ What the audit cannot yet do, and what it waits on:
    unmarked one is still refused, and import sets the mark only where the file's
    own comment documents the departure. The 28 documented cases are 12 walks on
    three balls, 12 at-bats that went on after ball four, 2 count fields that say
-   so, 1 strikeout on two strikes and 1 improper re-entry. Next: a design change
-   for the owner's approval, then a task.
+   so, 1 strikeout on two strikes and 1 improper re-entry. The design change,
+   `docs/plans/2026-12-18-rule-divergences-design.md`, was approved on
+   2026-12-18; a task builds it next.
 4. Earlier rules. The step plays the 2026 rules, so the 2,122 extra-inning games
    before 2020 and the 2016 tie stop at their first difference. Rules by season
    need a design (which seasons, which rules) and tasks.
@@ -734,8 +735,10 @@ with a letter, is answered in the reference: never, over all 2,402,116 lines.
 heald asks, for its test input (its T10): the event field as productions with
 prefixes left unfactored; the 122 forms with counts and examples; must-accept
 and must-reject lines by layer, each reject with its character position; and
-the notice for any sample string. Whether and when fourth-out makes these is the
-owner's decision. No API or timing is committed by either side.
+the notice for any sample string. The owner approved making them on 2026-12-18
+("Approve all pending requests and recommendations"). The owner's choice about
+writing fourth-out's grammars against heald's API early is still open; no API or
+timing is committed by either side.
 
 ## Suggestions from the grammar and the state, an idea for the raw editor
 
