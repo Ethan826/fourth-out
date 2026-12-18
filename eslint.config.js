@@ -17,6 +17,8 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    { constant: "LeftOutReason", module: "src/domain/export.ts", names: ["reimportRefused", "reimportStateDiffers", "notInSubset"] },
+    { constant: "ExportResultKind", module: "src/domain/export.ts", names: ["exportComplete", "exportIncomplete"] },
     { constant: "PitchMarker", module: "src/domain/export.ts", names: ["runnerPlayMarker"] },
     { constant: "ExportRecordKind", module: "src/domain/export.ts", names: ["gameIdRecord", "versionRecord", "infoRecord", "startRecord", "subRecord", "playRecord", "commentRecord", "runnerPlacedRecord", "responsibilityOverrideRecord"] },
     {

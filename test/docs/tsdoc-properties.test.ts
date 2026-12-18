@@ -21,7 +21,7 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * The covered properties through T07b, including handoff refusals.
  * T09a adds 21 covered properties for export records and writer refusals.
  */
-const propertyMinimum = 403
+const propertyMinimum = 432
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 25)

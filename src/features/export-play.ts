@@ -1,0 +1,126 @@
+import {
+  Array as Arr, Match, Option, Record as Rec, Result, Schema, Struct,
+} from "effect"
+import { Base, DestinationKind, RunnerOrigin } from "../domain/bases.ts"
+import type { EventRef } from "../domain/effective.ts"
+import { GameEventKind } from "../domain/events.ts"
+import {
+  ExportPlay, LeftOutReason, PlayRecord,
+} from "../domain/export.ts"
+import type { RunnerOutcome } from "../domain/outcomes.ts"
+import { batterDefaultsToOut } from "../domain/plays.ts"
+import { decodeRawPlayLine, decodeStatedPlay } from "../domain/raw-line.ts"
+import type { ResolvedOutcomes, Resolution } from "../domain/resolution.ts"
+import { implicationOf, type RunnerPlayPart } from "../domain/runner-parts.ts"
+import type { GameState } from "../domain/state.ts"
+import { sameExportState } from "./export-state.ts"
+import { normalizePlay } from "./line.ts"
+import { step } from "./step.ts"
+
+const reasons = LeftOutReason.enums
+const encodePlay = Schema.encodeResult(ExportPlay)
+const encodeLine = Schema.encodeResult(PlayRecord)
+
+const counted = (outcomes: ResolvedOutcomes, origin: RunnerOrigin) =>
+  !Option.exists(outcomes[origin], ({ destination }) =>
+    Match.value(destination).pipe(
+      Match.tag(DestinationKind.enums.Home, (home) => !home.counted),
+      Match.orElse(() => false),
+    ))
+
+/** Remove stated crossings that did not score (ruling 8). */
+export const writtenPlay = (
+  play: ExportPlay, resolution: Option.Option<Resolution>,
+): ExportPlay => Option.match(resolution, {
+  onNone: () => play,
+  onSome: ({ play: { outcomes } }) => filterCrossings(play, outcomes),
+})
+
+const filterCrossings = (
+  play: ExportPlay, outcomes: ResolvedOutcomes,
+): ExportPlay => {
+  const keep = (outcome: Option.Option<RunnerOutcome>, origin: RunnerOrigin) =>
+    Option.filter(outcome, () => counted(outcomes, origin))
+  return Match.valueTags(play, {
+    [GameEventKind.enums.BatterPlay]: (each) =>
+      ({ ...each, runners: Rec.map(each.runners, keep) }),
+    [GameEventKind.enums.RunnerPlay]: (each) =>
+      ({ ...each, runners: Rec.map(each.runners, keep) }),
+  })
+}
+
+const partsOrigins = (parts: ReadonlyArray<RunnerPlayPart>) =>
+  Arr.getSomes(Arr.map(parts, (part) =>
+    Option.map(implicationOf(part), ([origin]) => origin)))
+
+const impliedOrigins = (play: ExportPlay): ReadonlyArray<RunnerOrigin> =>
+  Match.valueTags(play, {
+    [GameEventKind.enums.RunnerPlay]: ({ parts }) => partsOrigins(parts),
+    [GameEventKind.enums.BatterPlay]: ({ result, alongside }) =>
+      batterDefaultsToOut(result)
+        ? Arr.prepend(partsOrigins(alongside), RunnerOrigin.enums.Batter)
+        : partsOrigins(alongside),
+  })
+
+/** Origins in order of their first mention in the written play (ruling 9). */
+const listed = (play: ExportPlay): ReadonlyArray<RunnerOrigin> => {
+  const outcomes = { [RunnerOrigin.enums.Batter]: Option.none(),
+    ...play.runners }
+  const origins = [
+    Base.enums.Third, Base.enums.Second, Base.enums.First,
+    RunnerOrigin.enums.Batter,
+  ]
+  return Arr.dedupe(Arr.appendAll(impliedOrigins(play),
+    Arr.filter(origins, (origin) => Option.isSome(outcomes[origin]))))
+}
+
+const withoutOrder = (outcome: Option.Option<RunnerOutcome>) =>
+  Option.map(outcome, (each) => Match.value(each).pipe(
+    Match.tag(DestinationKind.enums.Home, (home) =>
+      ({ ...home, order: Option.none() })),
+    Match.tag(DestinationKind.enums.Out, (out) => ({
+      ...out, order: Option.none(), forceRemovedAtOut: Option.none(),
+    })),
+    Match.orElse((each) => each),
+  ))
+
+const withoutOrders = (play: ExportPlay): ExportPlay =>
+  Match.valueTags(play, {
+    [GameEventKind.enums.BatterPlay]: (each) =>
+      ({ ...each, runners: Rec.map(each.runners, withoutOrder) }),
+    [GameEventKind.enums.RunnerPlay]: (each) =>
+      ({ ...each, runners: Rec.map(each.runners, withoutOrder) }),
+  })
+
+const statedInput = (play: ExportPlay) =>
+  Result.map(encodePlay(withoutOrders(play)), (encoded) =>
+    Match.valueTags(encoded, {
+      [GameEventKind.enums.BatterPlay]: (each) =>
+        ({ ...Struct.omit(each, ["assertedBatter"]), listed: listed(play) }),
+      [GameEventKind.enums.RunnerPlay]: (each) =>
+        ({ ...each, listed: listed(play) }),
+    }))
+
+/** Validate the line's decoded facts using the normalizer and step (10). */
+export const checkPlay = (
+  record: typeof PlayRecord.Type, play: ExportPlay,
+  before: GameState, after: GameState, ref: EventRef,
+): Option.Option<LeftOutReason> => {
+  const checked = Result.gen(function* () {
+    const input = yield* statedInput(play)
+    const stated = yield* decodeStatedPlay(input)
+    const encoded = yield* encodeLine(record)
+    const raw = yield* decodeRawPlayLine({
+      inning: encoded.inning, side: encoded.team, batter: encoded.batterId,
+      ...Struct.pick(encoded, ["count", "pitches"]), play: input,
+    })
+    const event = yield* normalizePlay(before, stated, raw)
+    return yield* step(before, { ref, event, versions: [ref.version] })
+  })
+  return Result.match(checked, {
+    onFailure: () => Option.some(reasons.ReimportRefused),
+    onSuccess: (applied) => sameExportState(after, applied.after)
+      ? Option.none()
+      : Option.some(reasons.ReimportStateDiffers),
+  })
+}
