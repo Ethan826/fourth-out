@@ -60,6 +60,10 @@ Read this first in a new session, then "Delegation" and the skill
   promises 2 to 4) and T09c (the round trip over the real games); the
   coordinator split the first part again on 2026-12-18 to keep each session
   small.
+- Done on 2026-12-18: T09b, `normalizePlay` and `StatedPlay` (session
+  `mxtcqzm7-uwb3g8`, `0b512d9`), built ahead of import because export needs them. Export is
+  now four tasks: T09a the writer, T09b `normalizePlay`, T09c the projection,
+  T09d the `cwevent` round trip.
 - Done on 2026-12-18: T09a, the Retrosheet writer (`298bfdd`, session
   `mxt45ms2-9oi711`). For T09b: `cwevent` drops a game with no `info,date` and
   warns with no `info,number`, so the projection must supply both.
@@ -689,6 +693,18 @@ From session `mxs9odnt-rfn73m`, overruled as minor after the second review.
 - `F4`: the hand-written game ends by an inferred call; a generated game tests a
   regulation ending.
 - `F5`: six lines are exactly 80 columns, which the lint allows.
+
+## Left by T09b
+
+From session `mxtcqzm7-uwb3g8`, overruled as minor after the second review
+(`mxtdjs6j-q8ozoo`). Neither changes a result.
+
+- `F1`: `normalizePlay` refuses a third-out play with a listed crossing when an
+  implied out (the batter's `K` or `63`, or a `CS` or `PO` part's runner) is not
+  in `listed`. That is the only coherent answer, and a Retrosheet line always
+  writes that out, but no comment says so and no test covers it.
+- `F2`: `src/domain/raw-line.ts` picks `RunnerOutcome`'s members by their place
+  in the union. Picking them by tag would survive a reordering.
 
 ## Left by T08a2
 
