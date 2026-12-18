@@ -185,6 +185,7 @@ it("counts each out-location inference by name, twice", () => {
     batterOutAtFirst: 10, outAfterHit: 2, forceOutBase: 2,
     stealOutBase: 2, pickoffOutBase: 2, runnerOutAtNextBase: 2,
     forceRemovedAtOutFalse: 20,
+    "readFallback:location": 20,
   })
 })
 

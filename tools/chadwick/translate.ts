@@ -1,31 +1,25 @@
-import { Result } from "effect"
+import { Predicate, Result } from "effect"
 import { decodeGameEvent, GameEventKind, type GameEvent } from
   "../../src/domain/events.ts"
-import { BatterResult, BattedBallType, PlayMark, RunnerPlayKind,
+import { BatterResult, PlayMark, RunnerPlayKind,
   RunnerPlayTiming } from "../../src/domain/plays.ts"
-import { positionCodes, runnerColumns } from "./columns.ts"
+import { batterCodes, battedBallCodes, positionCodes, runnerColumns } from
+  "./columns.ts"
+import { advances, interference, pickoffCaught, pickoffCaughtCode } from
+  "./event-text.ts"
 import type { Row } from "./input.ts"
 import { outcomesFor } from "./outcomes.ts"
-import { count, type Counts, Untranslated } from "./problem.ts"
+import { addCounts, count, type Counts, Untranslated } from "./problem.ts"
 
 const batter = BatterResult.enums
 const runner = RunnerPlayKind.enums
-const batterCodes: Readonly<Record<string, BatterResult>> = {
-  "2": batter.FieldedOut, "3": batter.Strikeout,
-  "13": batter.FoulFlyError, "14": batter.Walk,
-  "15": batter.IntentionalWalk, "16": batter.HitByPitch,
-  "17": batter.CatchersInterference, "18": batter.ReachedOnError,
-  "19": batter.FieldersChoice, "20": batter.Single, "21": batter.Double,
-  "22": batter.Triple, "23": batter.HomeRun,
-}
+const groundRuleDoubleCode = "DGR"
+const advanceCodes = { wildPitch: "WP", passedBall: "PB" }
+const advancePattern = /^[123][-X][123H]/u
 const runnerCodes: Readonly<Record<string, string>> = {
   "4": runner.StolenBase, "5": runner.DefensiveIndifference,
   "6": runner.CaughtStealing, "8": runner.Pickoff, "9": runner.WildPitch,
   "10": runner.PassedBall, "11": runner.Balk, "12": runner.OtherAdvance,
-}
-const types: Readonly<Record<string, string>> = {
-  G: BattedBallType.enums.Ground, F: BattedBallType.enums.Fly,
-  L: BattedBallType.enums.Line, P: BattedBallType.enums.Pop,
 }
 const marks: Readonly<Record<string, string>> = {
   SH_FL: PlayMark.enums.SacrificeHit, SF_FL: PlayMark.enums.SacrificeFly,
@@ -40,7 +34,7 @@ export const isRunnerRow = (row: Row): boolean =>
 /** Maps a Chadwick batter code and the two approved text readings. */
 export const batterResult = (row: Row, text: string) => {
   const result = batterCodes[row.EVENT_CD ?? ""]
-  if (result === batter.Double && text.startsWith("DGR")) {
+  if (result === batter.Double && text.startsWith(groundRuleDoubleCode)) {
     return batter.GroundRuleDouble
   }
   if (result === batter.IntentionalWalk && row.PITCH_SEQ_TX?.endsWith("V")) {
@@ -51,11 +45,19 @@ export const batterResult = (row: Row, text: string) => {
 
 const part = (kind: string) => ({ _tag: kind, fielders: [] })
 
+const isFlagKind = (kind: string): boolean =>
+  [runner.StolenBase, runner.CaughtStealing, runner.Pickoff]
+    .some((each) => each === kind)
+
 const flaggedParts = (row: Row, text: string) => runnerColumns.flatMap(
   (columns) => {
+    if (pickoffCaught(text, columns.next) &&
+        (row[columns.pickoff] === "T" || row[columns.caught] === "T")) {
+      return [{ ...part(runner.PickoffCaughtStealing), base: columns.next }]
+    }
     if (row[columns.pickoff] === "T" ||
-      (text.startsWith("POCS") && row[columns.caught] === "T")) {
-      return [text.startsWith("POCS") ?
+      (text.startsWith(pickoffCaughtCode) && row[columns.caught] === "T")) {
+      return [text.startsWith(pickoffCaughtCode) ?
         { ...part(runner.PickoffCaughtStealing), base: columns.next } :
         { ...part(runner.Pickoff), base: columns.origin }]
     }
@@ -74,7 +76,7 @@ const alongside = (row: Row, text: string) => [
   ...(row.PB_FL === "T" ? [part(runner.PassedBall)] : []),
 ]
 
-/** Translates a row into a checked event using only approved columns. */
+/** Translates a row using the approved columns and event-text readings. */
 export const translate = (
   row: Row, text: string, onPitch: boolean, counts: Counts,
 ): Result.Result<GameEvent, Untranslated> => {
@@ -82,7 +84,7 @@ export const translate = (
   const kind = runnerCodes[row.EVENT_CD ?? ""]
   const flags = flaggedParts(row, text)
   if (result === batter.GroundRuleDouble) count(counts, "read:DGR")
-  if (kind === runner.Pickoff && text.startsWith("POCS")) {
+  if (kind === runner.Pickoff && text.startsWith(pickoffCaughtCode)) {
     count(counts, "read:POCS")
   }
   if (result === undefined && kind === undefined) {
@@ -93,12 +95,8 @@ export const translate = (
   if (kind === runner.Balk && row.BAT_EVENT_FL === "T") {
     return Result.fail(new Untranslated({ detail: "balkAlongside" }))
   }
-  if (kind !== undefined) {
-    const flagKind = [runner.StolenBase, runner.CaughtStealing, runner.Pickoff]
-      .some((each) => each === kind)
-    if (flagKind !== (flags.length > 0)) {
-      return Result.fail(new Untranslated({ detail: "runnerPartFlags" }))
-    }
+  if (kind !== undefined && isFlagKind(kind) && flags.length === 0) {
+    return Result.fail(new Untranslated({ detail: "runnerPartFlags" }))
   }
   if (result === batter.HomeRun && row.BAT_DEST_ID === "0") {
     return Result.fail(new Untranslated({ detail: "batterOutAfterHomeRun" }))
@@ -106,12 +104,15 @@ export const translate = (
   if (row.WP_FL === "T" && row.PB_FL === "T") {
     return Result.fail(new Untranslated({ detail: "wildPitchAndPassedBall" }))
   }
-  if (kind !== undefined &&
-      ((row.WP_FL === "T" && kind !== runner.WildPitch) ||
-       (row.PB_FL === "T" && kind !== runner.PassedBall))) {
+  const mixed = mixedPart(row, text, kind, flags.length > 0, counts)
+  if (Result.isFailure(mixed)) {
     return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
   }
-  if (row.BATTEDBALL_CD && types[row.BATTEDBALL_CD] === undefined) {
+  if (kind !== undefined && mixed.success === undefined &&
+      isFlagKind(kind) !== (flags.length > 0)) {
+    return Result.fail(new Untranslated({ detail: "runnerPartFlags" }))
+  }
+  if (row.BATTEDBALL_CD && battedBallCodes[row.BATTEDBALL_CD] === undefined) {
     return Result.fail(new Untranslated({ detail: "battedBallCode" }))
   }
   if (row.FLD_CD && row.FLD_CD !== "0" &&
@@ -122,10 +123,16 @@ export const translate = (
     result !== undefined && result !== batter.FoulFlyError, counts)
   if (Result.isFailure(outcomes)) return Result.fail(outcomes.failure)
   if (result !== undefined) {
+    if (interference(text)) count(counts, "read:interference")
+    if (text.includes("+" + pickoffCaughtCode) && flags.some((each) =>
+      Predicate.isTagged(each, runner.PickoffCaughtStealing))) {
+      count(counts, "read:POCS")
+    }
     return checked(batterEvent(row, text, result, outcomes.success))
   }
   if (kind !== undefined) {
-    return checked(runnerEvent(row, text, kind, onPitch, outcomes.success))
+    return checked(runnerEvent(row, text, kind, onPitch, outcomes.success,
+      mixed.success))
   }
   return Result.fail(new Untranslated({ detail: "unknownPlay" }))
 }
@@ -133,7 +140,7 @@ export const translate = (
 const batterEvent = (
   row: Row, text: string, result: BatterResult, runners: object,
 ) => {
-  const type = types[row.BATTEDBALL_CD ?? ""]
+  const type = battedBallCodes[row.BATTEDBALL_CD ?? ""]
   const fielder = positionCodes[row.FLD_CD ?? ""]
   return {
     _tag: GameEventKind.enums.BatterPlay, result, runners,
@@ -142,20 +149,67 @@ const batterEvent = (
     alongside: alongside(row, text),
     ...(type === undefined ? {} : { battedBall: { type } }),
     marks: Object.entries(marks).filter(([flag]) => row[flag] === "T")
-      .map(([, mark]) => mark),
+      .map(([, mark]) => mark)
+      .concat(interference(text) ? [PlayMark.enums.Interference] : []),
   }
 }
 
 const runnerEvent = (
   row: Row, text: string, kind: string, onPitch: boolean, runners: object,
+  mixed: string | undefined,
 ) => ({
   _tag: GameEventKind.enums.RunnerPlay, runners,
   timing: onPitch ? RunnerPlayTiming.enums.OnPitch :
     RunnerPlayTiming.enums.BetweenPitches,
-  parts: [runner.StolenBase, runner.CaughtStealing, runner.Pickoff]
-    .some((flaggedKind) => flaggedKind === kind) ?
-    flaggedParts(row, text) : [part(kind)],
+  parts: isFlagKind(kind) || mixed !== undefined ?
+    [...flaggedParts(row, text), ...(mixed === undefined ? [] : [part(mixed)])]
+    : [part(kind)],
 })
+
+/** Ruling 5 permits a WP/PB advance by a different, unflagged runner. */
+const mixedPart = (
+  row: Row, text: string, kind: string | undefined, hasFlags: boolean,
+  counts: Counts,
+): Result.Result<string | undefined, Untranslated> => {
+  if (kind === undefined) return Result.succeed(undefined)
+  const clauses = advances(text)
+  const wild = kind === runner.WildPitch || row.WP_FL === "T" ||
+    clauses.some((advance) => hasAdvanceCode(advance, advanceCodes.wildPitch))
+  const passed = kind === runner.PassedBall || row.PB_FL === "T" ||
+    clauses.some((advance) => hasAdvanceCode(advance, advanceCodes.passedBall))
+  if (wild && passed) {
+    return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
+  }
+  const extra = wild ? advanceCodes.wildPitch :
+    passed ? advanceCodes.passedBall : undefined
+  if (extra === undefined) return Result.succeed(undefined)
+  const extraKind = extra === advanceCodes.wildPitch ?
+    runner.WildPitch : runner.PassedBall
+  if (!hasFlags && kind === extraKind) return Result.succeed(undefined)
+  const marked = clauses.filter((advance) => hasAdvanceCode(advance, extra))
+  const valid = marked.length > 0 && mixedAdvancesMatch(row, marked)
+  if (!hasFlags || !(isFlagKind(kind) || kind === extraKind) || !valid) {
+    return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
+  }
+  addCounts(counts, { ["read:advance:" + extra]: marked.length })
+  return Result.succeed(extraKind)
+}
+
+/** A WP or PB token must occur in its own parenthesized advance group. */
+const hasAdvanceCode = (advance: string, code: string): boolean =>
+  advance.includes(`(${code})`)
+
+/** Every marked advance belongs to an unflagged runner who moved. */
+const mixedAdvancesMatch = (
+  row: Row, marked: ReadonlyArray<string>,
+): boolean => marked.every((advance) =>
+  runnerColumns.some((columns, index) =>
+    advancePattern.test(advance) &&
+    advance.startsWith(String(index + 1)) &&
+    Boolean(row[columns.player]) &&
+    row[columns.destination] !== String(index + 1) &&
+    row[columns.steal] !== "T" &&
+    row[columns.caught] !== "T" && row[columns.pickoff] !== "T"))
 
 /** Decodes an event without throwing, naming a malformed event. */
 export const checked = (

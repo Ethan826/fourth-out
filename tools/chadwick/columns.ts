@@ -1,5 +1,25 @@
 import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
+import { BatterResult, BattedBallType } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
+
+/** Chadwick's batter-event codes. */
+export const batterCodes: Readonly<Record<string, BatterResult>> = {
+  "2": BatterResult.enums.FieldedOut, "3": BatterResult.enums.Strikeout,
+  "13": BatterResult.enums.FoulFlyError, "14": BatterResult.enums.Walk,
+  "15": BatterResult.enums.IntentionalWalk,
+  "16": BatterResult.enums.HitByPitch,
+  "17": BatterResult.enums.CatchersInterference,
+  "18": BatterResult.enums.ReachedOnError,
+  "19": BatterResult.enums.FieldersChoice, "20": BatterResult.enums.Single,
+  "21": BatterResult.enums.Double, "22": BatterResult.enums.Triple,
+  "23": BatterResult.enums.HomeRun,
+}
+
+/** Chadwick's batted-ball type codes. */
+export const battedBallCodes: Readonly<Record<string, BattedBallType>> = {
+  G: BattedBallType.enums.Ground, F: BattedBallType.enums.Fly,
+  L: BattedBallType.enums.Line, P: BattedBallType.enums.Pop,
+}
 
 /** Indexed runner columns, in order from first through third. */
 export const runnerColumns = [

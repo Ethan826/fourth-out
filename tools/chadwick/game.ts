@@ -14,6 +14,12 @@ import { recordEvents, setupOf } from "./records.ts"
 import { beginReplay, type Replay } from "./replay.ts"
 import { gameResult, type GameResult } from "./result.ts"
 
+const textReadings = new Set([
+  "read:advanceOut", "read:mainOut", "read:outOrder", "read:batterOutOrder",
+  "read:alongsideOutOrder", "read:POCSOut", "read:advanceError",
+  "read:interference", "read:advance:WP", "read:advance:PB",
+])
+
 /** Checks one game and retains its first result. */
 export const checkGame = (
   game: GameRecords, rows: ReadonlyArray<Row>, year: number,
@@ -70,9 +76,9 @@ const checkRecords = (
     const kind = checkRecord(record, row, year, replay, cursor, readings)
     addCounts(counts, readings)
     if (row !== undefined) {
-      const detail = Object.entries(readings).filter(([name]) =>
-        !name.startsWith("read:")).map(([name, amount]) =>
-        name + "=" + String(amount)).join(", ")
+      const detail = Object.entries(readings)
+        .filter(([name]) => !name.startsWith("read:") || textReadings.has(name))
+        .map(([name, amount]) => name + "=" + String(amount)).join(", ")
       if (detail !== "") uses.push(String(row.EVENT_ID) + "/" +
         String(record.lineNumber) + " " + detail)
     }
@@ -148,7 +154,7 @@ const finish = (replay: Replay, row: Row | undefined, counts: Counts) => {
   }
   const difference = firstDifference(finalFields(replay.state, row))
   if (difference !== undefined) return "differs:" + difference.field
-  return (counts.order ?? 0) > 0 ? "agreesWithInferredOrder" : "agrees"
+  return (counts.crossingOrder ?? 0) > 0 ? "agreesWithInferredOrder" : "agrees"
 }
 
 /**

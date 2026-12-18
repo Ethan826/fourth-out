@@ -2,7 +2,7 @@ import { Result } from "effect"
 import { Base } from "../../src/domain/bases.ts"
 import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
-import { Untranslated } from "./problem.ts"
+import { count, type Counts, Untranslated } from "./problem.ts"
 
 const outcomes = PitchOutcome.enums
 const letters: Readonly<Record<string, PitchOutcome>> = {
@@ -33,24 +33,30 @@ const bases: Readonly<Record<string, Base>> = {
 
 /** Decodes only the additional pitch items in a growing sequence (R8). */
 export const newPitches = (
-  previous: string, current: string,
+  previous: string, current: string, counts: Counts = {},
 ): Result.Result<Array<GameEvent>, Untranslated> => {
-  if (current === "") return Result.succeed([])
-  if (!current.startsWith(previous)) {
+  const before = previous.replaceAll(".", "")
+  const after = current.replaceAll(".", "")
+  if (after === "") return Result.succeed([])
+  if (!after.startsWith(before)) {
     return Result.fail(new Untranslated({ detail: "pitchPrefix" }))
   }
-  return pitchItems(current.slice(previous.length))
+  return pitchItems(after.slice(before.length), counts)
 }
 
 /** Decodes pitches and their preceding markers (design 7.2 and 7.3). */
 export const pitchItems = (
-  sequence: string,
+  sequence: string, counts: Counts = {},
 ): Result.Result<Array<GameEvent>, Untranslated> => {
   const events: Array<GameEvent> = []
   let catcherBlocked = false
   let runnerGoing = false
   let byCatcher = false
-  for (const character of sequence) {
+  const cleaned = sequence.replace(/>(?=\+?[123])/gu, () => {
+    count(counts, "runnerGoingBeforeThrow")
+    return ""
+  })
+  for (const character of cleaned) {
     const outcome = letters[character]
     const base = bases[character]
     if (outcome !== undefined) {

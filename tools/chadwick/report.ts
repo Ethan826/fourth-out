@@ -74,8 +74,13 @@ export const report = (
     "# Chadwick differential check",
     "Runner destinations come from Chadwick. Section 7.7 defaults are " +
       "checked only where the step refuses a stated outcome.",
+    "A runner left on his base in a third-out collision is stated at the " +
+      "next base under ruling 4.",
+    "Out locations and the order of outs come from event text where " +
+      "it gives them. Missing or conflicting readings use named inferences.",
     "agreesWithInferredOrder takes part of its score from Chadwick. " +
-      "Outcome credits are left empty. Credits are not checked.",
+      "Standalone advance errors supply outcome credits. " +
+      "Credits are not checked.",
     `Chadwick ${version}. Seasons ${seasons}. Files downloaded 2026-12-16.`,
     "The information used here was obtained free of charge from and is " +
       "copyrighted by Retrosheet. Interested parties may contact " +
@@ -91,7 +96,7 @@ export const report = (
     ...results.map((result) =>
       `- ${result.game}: ${result.kind} (event ${String(result.eventId)}, ` +
       `line ${String(result.lineNumber)})`),
-    "## Plays using inferences (EVENT_ID/file line)",
+    "## Plays using readings and inferences (EVENT_ID/file line)",
     ...results.filter((result) => result.uses.length > 0).map((result) =>
       `- ${result.game}: ${result.uses.join(" | ")}`),
   ].join("\n\n") + "\n"

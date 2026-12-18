@@ -37,6 +37,26 @@ it("replays a complete synthetic event file and CSV to an early call", () => {
     counts: { "read:NP": 1, "read:sub": 1, inferredGameCalled: 1 } }])
 })
 
+it("keeps tallies for a plain play without adding a per-play line", () => {
+  const game = fixture()
+  const results = checkFile(game.events, game.csv, 2023)
+  const result = results[0]
+  assert(result !== undefined)
+  expect(result.counts).toMatchObject({ "read:play": 32,
+    "read:eventCode:20": 2, "read:pitchExtension": 2,
+    "read:pitchItem:X": 1 })
+  expect(result.uses.some((use) => use.startsWith("1/"))).toBe(false)
+  expect(result.uses.some((use) => use.includes("read:mainOut=1")))
+    .toBe(true)
+  expect(result.uses.some((use) => use.includes("forceRemovedAtOutFalse=1")))
+    .toBe(true)
+  const rendered = report(results, "2023", "0.12.0")
+  expect(rendered).toContain("read:eventCode:20: 2")
+  const detail = rendered.split("## Plays using readings and inferences")[1]
+  expect(detail).toContain("read:mainOut=1")
+  expect(detail).not.toMatch(/read:(?:play|eventCode:|pitch|emptyPitches)/u)
+})
+
 it("skips and counts a pitcher handedness adjustment", () => {
   const game = fixture()
   const events = game.events.replace("play,1,0,v1,10,BX,S",
@@ -72,8 +92,20 @@ it("detects a changed destination on the last play by the final score", () => {
 
 it("reports agreement with inferred order separately", () => {
   const game = fixture(true)
-  expect(checkFile(game.events, game.csv, 2023)).toMatchObject([
-    { kind: "agreesWithInferredOrder", counts: { order: 1 } },
+  const results = checkFile(game.events, game.csv, 2023)
+  expect(results).toMatchObject([
+    { kind: "agreesWithInferredOrder",
+      counts: { crossingOrder: 1, "read:outOrder": 1 } },
+  ])
+  expect(results[0]?.counts.order).toBeUndefined()
+  expect(results[0]?.uses.some((use) => use.includes("read:outOrder=1")))
+    .toBe(true)
+  expect(report(results, "2023", "0.12.0")).toContain("read:outOrder=1")
+  const fallback = game.events.replace("play,1,0,v4,??,,8",
+    "play,1,0,v4,??,,")
+  expect(checkFile(fallback, game.csv, 2023)).toMatchObject([
+    { kind: "agreesWithInferredOrder", counts: { order: 1,
+      "readFallback:order": 1, crossingOrder: 1 } },
   ])
 })
 
