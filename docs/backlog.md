@@ -4,10 +4,36 @@ The ordered work queue and the follow-ups nobody has filed yet. The
 repository is github.com/Ethan826/fourth-out (public). Move an item to an
 issue there once the owner authorizes filing.
 
-## Checkpoint, 2026-12-17
+## Checkpoint, 2026-12-18
 
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
+
+Where to start (owner, 2026-12-18): the next unit of work is T09c, the export
+projection. Nothing is open: no tarlatan session, main pushed at `ac904bf`, and
+the supervisor worktree clean at main.
+
+- T09c: draft the task from section 11.5 and section 15's first test cases. It
+  builds `ExportProjection` and `projectForExport` in Features: the records of
+  `src/domain/export.ts` from a replay, `leftOut` with its reasons, promises 2 to
+  4, and `info,date` and `info,number`, which `cwevent` needs. It decides whether
+  a play can be written in three steps: it turns the play into the
+  `StatedPlay` its line gives (the writer's text order is `listed`), runs
+  `normalizePlay` (T09b) on it, and replays the result from the state before. It also chooses each
+  play line's count field and the `.` markers (T09a's rulings 2 and 3). Then the
+  task review, the owner's approval, and the loop.
+- Approved to follow, in this order: T09d, the `cwevent` round trip over the
+  real games; the divergence-mark task
+  (`docs/plans/2026-12-18-rule-divergences-design.md`); the audit checker task
+  (roadmap items 1 and 2, `/OBS`, a runner who steals and goes on to the next
+  base on the wild pitch, and the notice wording in `tools/chadwick/report.ts`);
+  heald's T10 test input, which the coordinator writes without a session.
+- Waiting on the owner: rules by season (roadmap item 4) needs a design
+  conversation; whether fourth-out writes its grammars against heald's API early
+  is still open.
+- The single Retrosheet report waits for roadmap items 1 to 5. The prover is at
+  github.com/Ethan826/issue-repros, `retrosheet-event-file-errors/`; the owner's
+  own Codex run has local, uncommitted changes in that clone.
 
 - Built, in tarlatan sessions that are closed: T02 (the ledger and its
   fold), T03 (the typed events and lineup cards), T04 (the step for
