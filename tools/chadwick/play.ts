@@ -24,7 +24,7 @@ export interface PitchCursor {
 /** Applies additional pitches, checking the count at the supplied position. */
 export const applyPitches = (
   replay: Replay, cursor: PitchCursor, sequence: string, row?: Row,
-  counts: Counts = {}, interferenceDropped = false,
+  counts: Counts = {},
 ): string | undefined => {
   const normalized = sequence.replaceAll(".", "")
   const previous = cursor.sequence.replaceAll(".", "")
@@ -43,7 +43,7 @@ export const applyPitches = (
   const events = result.success
   const terminal = row === undefined ? undefined : batterResult(row,
     row.EVENT_TX ?? "")
-  const beforeLast = !interferenceDropped && terminal !== undefined &&
+  const beforeLast = terminal !== undefined &&
     terminal !== BatterResult.enums.IntentionalWalkSignaled
   const checkpoint = beforeLast ? events.map((event) =>
     Predicate.isTagged(event, GameEventKind.enums.Pitch)).lastIndexOf(true) :
@@ -109,15 +109,9 @@ export const applyPlay = (
       !sequence.endsWith("V".repeat(award)))) {
     return "rowNotTranslated:intentionalWalkSignal"
   }
-  const interferenceDropped = batterResult(row, text) ===
-    BatterResult.enums.CatchersInterference &&
-    /^C\/E2(?:\/|\.|$)/u.test(text) && /X[.!?#+-]*$/u.test(sequence)
-  const pitches = signaled ? sequence.slice(0, -award) :
-    interferenceDropped ? sequence.replace(/X[.!?#+-]*$/u, "") : sequence
+  const pitches = signaled ? sequence.slice(0, -award) : sequence
   if (signaled) count(counts, "intentionalWalkSignal")
-  if (interferenceDropped) count(counts, "interferencePitchDropped")
-  const trouble = applyPitches(replay, cursor, pitches, row, counts,
-    interferenceDropped)
+  const trouble = applyPitches(replay, cursor, pitches, row, counts)
   if (trouble !== undefined) return trouble
   return completePlay(replay, cursor, row, text, counts)
 }

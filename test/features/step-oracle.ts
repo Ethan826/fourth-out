@@ -77,6 +77,7 @@ const admits: Readonly<Record<Exclude<Ended, "">, ReadonlyArray<string>>> = {
     R.GroundRuleDouble,
     R.ReachedOnError,
     R.FieldersChoice,
+    R.CatchersInterference,
   ],
   plunked: [R.HitByPitch],
 }

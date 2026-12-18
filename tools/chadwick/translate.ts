@@ -141,7 +141,9 @@ const batterEvent = (
   row: Row, text: string, result: BatterResult, runners: object,
 ) => {
   const type = battedBallCodes[row.BATTEDBALL_CD ?? ""]
-  const fielder = positionCodes[row.FLD_CD ?? ""]
+  const fieldingCode = result === batter.CatchersInterference ?
+    row.ERR1_FLD_CD : row.FLD_CD
+  const fielder = positionCodes[fieldingCode ?? ""]
   return {
     _tag: GameEventKind.enums.BatterPlay, result, runners,
     assertedBatter: row.BAT_ID,

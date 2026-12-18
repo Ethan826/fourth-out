@@ -53,6 +53,7 @@ const admitted: Readonly<Record<PendingResult, ReadonlyArray<BatterResult>>> = {
     BatterResult.enums.GroundRuleDouble,
     BatterResult.enums.ReachedOnError,
     BatterResult.enums.FieldersChoice,
+    BatterResult.enums.CatchersInterference,
   ],
   [PendingResult.enums.PitchHitBatter]: [BatterResult.enums.HitByPitch],
 }

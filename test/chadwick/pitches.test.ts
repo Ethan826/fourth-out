@@ -5,6 +5,7 @@ import { GameEventKind } from "../../src/domain/events.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { BatterResult, RunnerPlayKind, RunnerPlayTiming } from
   "../../src/domain/plays.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 import { newPitches, pitchItems } from "../../tools/chadwick/pitches.ts"
 import { applyPitches, applyPlay, type PitchCursor } from
   "../../tools/chadwick/play.ts"
@@ -147,16 +148,17 @@ it("resets pitches after a third out on the bases mid-count", () => {
   expect(cursor.sequence).toBe("")
 })
 
-it("compares the count after dropping the interference pitch", () => {
+it("compares the count before retaining the interference pitch", () => {
   const replay = replayForTest()
   const cursor = { sequence: "" }
   const counts: Counts = {}
   const input = row({ EVENT_CD: "17", BAT_DEST_ID: "1",
-    PITCH_SEQ_TX: "CCBX", COUNT_TX: "12" })
+    PITCH_SEQ_TX: "CCBX", COUNT_TX: "12", ERR1_FLD_CD: "2" })
   expectEvent(input, "C/E2", {
     _tag: GameEventKind.enums.BatterPlay,
     result: BatterResult.enums.CatchersInterference,
-    assertedBatter: "v1", fielders: [], alongside: [], marks: [],
+    assertedBatter: "v1", fielders: [FieldingPosition.enums.Catcher],
+    alongside: [], marks: [],
     runners: { [RunnerOrigin.enums.Batter]: {
       _tag: DestinationKind.enums.Reached, base: Base.enums.First,
       credits: [],
@@ -164,14 +166,13 @@ it("compares the count after dropping the interference pitch", () => {
   }, counts)
   expect(counts).toEqual({})
   expect(applyPlay(replay, cursor, input, "C/E2", counts)).toBeUndefined()
-  expect(counts).toEqual({ interferencePitchDropped: 1,
-    "read:pitchExtension": 1, "read:pitchItem:C": 2,
-    "read:pitchItem:B": 1 })
-  expect(replay.events.slice(0, 3)).toEqual([
+  expect(counts).toEqual({ "read:pitchExtension": 1, "read:pitchItem:C": 2,
+    "read:pitchItem:B": 1, "read:pitchItem:X": 1 })
+  expect(replay.events.slice(0, 4)).toEqual([
     pitch(outcomes.CalledStrike), pitch(outcomes.CalledStrike),
-    pitch(outcomes.Ball),
+    pitch(outcomes.Ball), pitch(outcomes.InPlay),
   ])
-  expect(replay.events).toHaveLength(4)
+  expect(replay.events).toHaveLength(5)
   expect(replay.state.bases[Base.enums.First]).toMatchObject({
     value: { player: "v1" },
   })
