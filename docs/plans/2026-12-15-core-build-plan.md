@@ -19,6 +19,7 @@ inside out (design ruling 9).
 | T07a | A game's own identifier, and receiving a ledger from another device | 5.2, 8.10 | Two games begun on one device are told apart, and section 13.3 crosses devices |
 | T07b | The handoff file, as JSON Lines | 5.6, 11.3 | A game saved on one device reopens on another, and a damaged file is refused |
 | T08a | Real games through the step, checked against Chadwick's columns | 11.4 | Every game of the chosen seasons agrees or is reported with its first difference |
+| T08a2 | The checker reads where outs were made, and in what order, from the event text | 11.2, 11.4 | The games T08a stopped at a guess run on, and each new reading is counted |
 | T08b | Retrosheet import, with heald as the parser | 8.8, 8.11, 11.2 | Each distinct difference from `cwevent` over the chosen seasons is explained |
 | T09 | Retrosheet export | 11.5 | The four promises hold over the same games |
 

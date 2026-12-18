@@ -32,7 +32,14 @@ Read this first in a new session, then "Delegation" and the skill
   run outputs are in `~/Desktop/fourth-out-checks/runs/T08a/`, and `report-2.md`
   is the last full report. Its five overruled findings are under "Left by T08a".
 - Sorted on 2026-12-17: T08a's 1,623 other endings, under "T08a's differences,
-  sorted". No rule mistake found. The owner has not yet chosen what comes next.
+  sorted". No rule mistake found.
+- Done on 2026-12-17: T08a2, the checker reads where outs were made from the
+  event text (`f41feeb`, session `mxscwkpa-yr1kvn`). 155 games still end otherwise;
+  `~/Desktop/fourth-out-checks/runs/T08a2/report-2.md` is the last full report.
+  Its three overruled findings are under "Left by T08a2".
+- Next: sort those 155 games for the owner, as T08a's were sorted. Then the
+  catcher's interference design change, and the order agreed for the first
+  release.
 - First release (owner, 2026-12-17): "a rudimentary app we can serve locally
   that will allow typing in a linear scorecard possibly with clicking. This could
   be a mobile web app too, but not yet a mobile app." It is the linear scorecard
@@ -523,6 +530,19 @@ From session `mxs9odnt-rfn73m`, overruled as minor after the second review.
 - `F4`: the hand-written game ends by an inferred call; a generated game tests a
   regulation ending.
 - `F5`: six lines are exactly 80 columns, which the lint allows.
+
+## Left by T08a2
+
+From session `mxscwkpa-yr1kvn`, overruled as minor after the second review
+(`mxse2itz-mcfzu0`). None changes a game's result.
+
+- `F1`: `+POCS` alongside a batter play is counted as `read:POCS`, the same name as
+  `POCS` at the start of the text, and does not show in the per-play list.
+- `F2`: a `>` dropped before a pickoff throw is counted both as
+  `read:pitchItem:>` and as `runnerGoingBeforeThrow`, 28 times in the run.
+- `F3`: `applyPitches` takes a boolean that moves the count's checkpoint on
+  catcher's interference, where AGENTS.md asks for no behavior flags. The caller
+  could pass the checkpoint instead.
 
 ## heald, agreed with its coordinator on 2026-12-17
 

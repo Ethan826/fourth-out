@@ -2711,6 +2711,15 @@ and compares the state before every play and at the end of each game. It
 infers some facts the columns leave out under named rules and counts each
 use, and it tallies the count on a runner play rather than comparing it
 (section 11.2). Its results are in `docs/plans/2026-12-17-T08a-session-record.md`.
+T08a2 then read the base and the order of outs from the event text, where the
+columns give neither, and 155 of 26,727 games still end in a refusal or a
+difference (`docs/plans/2026-12-17-T08a2-session-record.md`). The text's order of
+outs, which section 11.2 left unverified, agrees with Chadwick's run count on
+nearly every third-out play. Two kinds of line still differ: a run Retrosheet
+counts after a runner out at the base he was forced to, as `S7.2-H;1X2(74)`,
+which only a removed force explains (`forceRemovedAtOut`), and an order written
+runner first, as `36(1)3/GDP/G3S.3-H(NR)`, where the counted run says the batter
+was out first.
 
 The check below is T09's (`docs/prior-art.md`, Chadwick item 8;
 `vision.md`, "Portable text"). It runs `cwevent`, as a separate
