@@ -58,28 +58,42 @@ change.
    `interferencePitchDropped` and the `interferenceDropped` parameter of
    `applyPitches`. The count of a catcher's interference row is then compared
    before its last pitch, as for any batter play.
+4. **The interfering fielder.** On every interference row (Chadwick's event code
+   17) `FLD_CD` is 0 and the fielder is in `ERR1_FLD_CD`: 2 on all 434 `C/E2`
+   rows, 1 on the 6 `C/E1`, 3 on the 1 `C/E3`. For code 17 only, the checker takes
+   `fielders` from `ERR1_FLD_CD`.
+5. **The count's checkpoints.** 1-2 in the tests below is the count just before
+   the interference batter play. After it the plate appearance is closed and the
+   next batter is due at 0-0.
 
 ## Tests
 
 | Fact | Counterexample that would pass without it |
 | --- | --- |
-| After `C`, `C`, `B`, in play, catcher's interference is applied: batter to first, the count 1-2 | refused with `PlayInconsistentWithPitch { pending: ballInPlay }` |
-| With a runner on first, the same play forces him to second | the award not applied after a pitch |
+| After `C`, `C`, `B`, in play, catcher's interference is applied with the count 1-2 just before it; the batter is on first and the next batter is due at 0-0 | refused with `PlayInconsistentWithPitch { pending: ballInPlay }` |
+| After an in-play pitchout, the same | only in play admitting it |
+| After an in-play pitch at an unknown count, the same | the change tied to a known count |
+| With a runner on first and his outcome unstated, the award forces him to second | the award not applied after a pitch |
+| With the bases loaded and outcomes unstated, every runner is forced one base and one run scores | the forced chain not applied after a pitch |
+| With a runner on second only and his outcome unstated, he stays | an unforced runner moved |
 | Catcher's interference with no pitch is still applied | `open` no longer admitting it |
-| After four balls, three strikes or a hit batter it is still refused with `PlayInconsistentWithPitch` and that pending result | every pending result admitting it |
+| After four balls, after three strikes and after a hit batter, each separately: `PlayInconsistentWithPitch` with that pending result and `catchersInterference` | every pending result admitting it |
 | After an in-play pitch, a signaled intentional walk and a foul-fly error are still refused | the change made to every result `open` alone admits |
-| The oracle and the step agree on random games that include catcher's interference after an in-play pitch | the oracle's table left as it was |
+| A deterministic generated game with catcher's interference applied after an in-play pitch, checked against the oracle; generator scripts `[144, 71]` give one with no change to `test/support/` | the oracle's table left as it was, unseen by the random sweep |
 | Checker: `C/E2` after `CCBX` with count `12` keeps the `X`, compares 1-2, and counts no `interferencePitchDropped` | the `X` still dropped |
-| Checker: `C/E2.1-2` after `1BB>X` replays, with the `>` on the `X` | a dangling marker |
-| Checker: `C/E1/OBS/G34S` after `X` replays, with the pitcher in `fielders` | refused, or the fielder lost |
+| Checker: the same row with count `02` is `differs:count` before the `X` is applied | the count compared after the `X`, or not at all |
+| Checker: `C/E2.1-2` after `1BB>X` replays with `runnerGoing` on the `X` and the runner on second | a dangling marker |
+| Checker: rows written as Chadwick writes them, `FLD_CD` 0, for `C/E2` (`ERR1_FLD_CD` 2), `C/E1/OBS/G34S` (1) and `C/E3/OBS/G3S-` (3) replay with that fielder in `fielders` | the fielder read from `FLD_CD` and lost |
 
-Change the existing tests that assert the refusal after an in-play pitch or the
-dropped `X`, and say which in the handoff. Keep every other test.
+Change the existing test `compares the count after dropping the interference
+pitch` in `test/chadwick/pitches.test.ts`, and any other that asserts the refusal
+or the dropped `X`, and say which in the handoff. Put new checker tests in a new
+file, since `pitches.test.ts` is near the 250-line limit. Keep every other test.
 
 Before the handoff, break the code three ways, one at a time, and record the
-assertion that fails: the `ballInPlay` entry left out of the step's table; the
-oracle's table left as it was; catcher's interference added to every pending
-result.
+assertion that fails: `CatchersInterference` left out of the `ballInPlay` list in
+the step's table (the entry stays); the oracle's table left as it was; catcher's
+interference added to every pending result.
 
 ## Rules
 
@@ -98,3 +112,10 @@ result.
 - `bun run check` and `bun run test` pass. The coordinator runs `bun run engine`
   and `bun run chadwick`, and the 19 games stuck on a `>` and the 6 with another
   fielder run past that play.
+
+## Task review
+
+Codex reviewed this task on 2026-12-18 (`mxt1vfbv-je7g30`), with seven findings,
+all accepted. F1 became ruling 4, which the coordinator confirmed in the CSV. F2
+became ruling 5. F3 is the coordinator's at landing: sections 7.5, 8.3's prose
+and 15 change too. F4 to F7 became the tests and the mutants.
