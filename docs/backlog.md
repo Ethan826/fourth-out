@@ -742,6 +742,10 @@ section 8.8 at its landing. T08b settles how import aligns the `NP` marks.
   award's `V`s, so it would read `30,VVVV,IW` as three thrown automatic balls
   and a walk at 3-0. On a real line, a thrown `V` just before the award cannot
   be told from an awarded one.
+- A foul-fly error's place is marked with `.` in the next line for the batter
+  from 2019 on (all 79 lines in 2019 and 2023); from 2010 to 2018, 375 of 377
+  lines have no dot. Export writes the current convention, and import must read
+  both.
 - A runner play's count field is the count before its last pitch on 5,466 of
   6,183 lines with pitches in 2023, after it on 402, and both on 304. Section
   8.8 puts the checkpoint after it, and section 11.2 already says import does
