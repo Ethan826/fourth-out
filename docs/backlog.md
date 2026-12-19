@@ -9,14 +9,14 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-18, late evening): T08a3, the checker's
-fielding credits, is done and pushed (session `mxtowz5h-huqi3x`, `b22d429`;
-its session record has the counts). Nothing is open: no tarlatan session, main
-pushed, and the supervisor worktree to be reset to main before the next task
-review. The next task is "Found by T09d", item 2, the writer's outs: the export
-now agrees on 4,981 games (was 331), and the writer refuses 18,311 for a force
-out with no batter fielder (`36(1)`) and 948 for an error-canceled part out.
-Then item 3, every moving runner stated.
+Where to start (checkpoint of 2026-12-18, night): T09e, the writer's outs, is
+done and pushed (session `mxtsty7o-vhvdvw`, `c399113`; its session record has
+the counts). Nothing is open: no tarlatan session, main pushed, and the
+supervisor worktree to be reset to main before the next task review. The export
+now agrees on 22,664 games of 26,727 (was 4,981). The next task is "Found by
+T09d", item 3, every moving runner stated: the differences the newly written
+games show (675 in outs, 196 in `RUN1_DEST_ID`) are runner moves the file does
+not state. "Found by T09e" holds two smaller follow-ups.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -31,6 +31,7 @@ since fourth-out's existing instances would fail it.
   `b87c274`), and T09d, the round trip (session `mxtjohxu-b5t1hh`, `5738771`).
   T09d's session record has the counts; its report is rewritten by each run.
   T08a3, the checker's fielding credits (session `mxtowz5h-huqi3x`, `b22d429`).
+  T09e, the writer's outs (session `mxtsty7o-vhvdvw`, `c399113`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -786,7 +787,7 @@ invalid, so each is a task.
    caught stealing or pickoff exported from a real game has no fielder and the
    writer refuses it (10,192 games), and every out advance is written without
    its group. Read the credits from the event text, as T08a2 reads the outs.
-2. **The writer's outs.** An out advance needs its fielder group: none of the
+2. **The writer's outs.** Done by T09e (`c399113`). An out advance needs its fielder group: none of the
    17,919 real ones lacks it, and `cwevent` does not count one without it. A
    runner put out in a force or a double play is written in the event field, as
    `64(1)3/GDP` and `64(1)/FO` are, where the writer now writes `6.1X2;BX1` and
@@ -797,6 +798,25 @@ invalid, so each is a task.
    scorer stated and leaves defaults implicit (T09c ruling 8). The files state
    every runner who moves, and `cwevent` does not infer them: section 13.6's
    walk-off `HR` in the tenth scores one run where the replay scores two.
+
+## Found by T09e
+
+From session `mxtsty7o-vhvdvw` (2026-12-18); the counts are in T09e's session
+record.
+
+1. **A test for the order the check lists.** T09e ruling 6 lists a chained
+   runner before the batter, and no test fails under the old order: the
+   projection tests start with one out and add two, and the third-out test is
+   refused under both orders. Add a projection test whose result depends on
+   the order, such as runners on second and third with one out, the runner
+   from second out at third and the batter out at first, with a run stated.
+   Overruled as minor in the fifth review (ruling R15).
+2. **The checker's unread forms leave outs without credits.** All 593 games
+   the writer refuses with `MissingOutFielders` contain a form T08a3 counts as
+   unread: a throw to a named base (`B-2(TH3)`, `throwTarget`, 6,294 rows) or
+   an error in the main part (`34E1`, 757). Those plays keep T08a's
+   translation, so their outs have no credits, and the owner's ruling refuses
+   them. Reading the two forms in the checker would let the export write them.
 
 ## Follow-up for export: writer refusals
 
