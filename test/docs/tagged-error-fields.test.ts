@@ -20,7 +20,7 @@ const taggedErrorMinimum = 76
 
 it("checks tagged error payloads throughout tools/chadwick", () => {
   const errors = taggedErrorsIn(sourcesUnder("tools/chadwick"))
-  expect(errors.length).toBeGreaterThanOrEqual(1)
+  expect(errors.length).toBeGreaterThanOrEqual(4)
   expect(reservedFindings(errors)).toEqual([])
 })
 

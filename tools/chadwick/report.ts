@@ -1,12 +1,24 @@
-import { matchedPlay, readGames, readRows } from "./input.ts"
+import { matchedPlay, readGames, readRows, type GameRecords, type Row } from "./input.ts"
 import { checkGame } from "./game.ts"
 import type { GameResult } from "./result.ts"
 import type { Counts } from "./problem.ts"
+import type { Replay } from "./replay.ts"
 
 /** Checks every game of an event file against its associated CSV. */
-export const checkFile = (events: string, csv: string, year: number) => {
+export const checkFile = (
+  events: string, csv: string, year: number,
+  observe?: (game: string, replay: Replay) => void,
+) => {
   const games = readGames(events)
   const rows = readRows(csv)
+  return rowsForGames(games, rows).map(({ game, rows }) =>
+    checkGame(game, rows, year, (replay) => observe?.(game.id, replay)))
+}
+
+/** Partition rows in file order, retaining mismatches in their game. */
+export const rowsForGames = (
+  games: ReadonlyArray<GameRecords>, rows: ReadonlyArray<Row>,
+) => {
   const remaining = new Set(games.map((game) => game.id))
   let index = 0
   return games.map((game) => {
@@ -24,7 +36,7 @@ export const checkFile = (events: string, csv: string, year: number) => {
       }
       index++
     }
-    return checkGame(game, rows.slice(start, index), year)
+    return { game, rows: rows.slice(start, index) }
   })
 }
 

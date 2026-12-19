@@ -23,6 +23,7 @@ const textReadings = new Set([
 /** Checks one game and retains its first result. */
 export const checkGame = (
   game: GameRecords, rows: ReadonlyArray<Row>, year: number,
+  observe?: (replay: Replay) => void,
 ): GameResult => {
   const counts: Counts = {}
   for (const { fields } of game.records) {
@@ -59,7 +60,9 @@ export const checkGame = (
     return gameResult(game.id, "stepRefused:" + started.failure.detail,
       counts, rows.length, game.records[0])
   }
-  return checkRecords(game, rows, year, counts, started.success)
+  const result = checkRecords(game, rows, year, counts, started.success)
+  observe?.(started.success)
+  return result
 }
 
 const checkRecords = (
@@ -118,7 +121,11 @@ const checkRecord = (
     if (year < 2020 && Number(row.INN_CT) > 9) {
       return "noPlacedRunnerBefore2020"
     }
-    return applyPlay(replay, cursor, row, fields[6] ?? "", counts)
+    const problem = applyPlay(replay, cursor, row, fields[6] ?? "", counts)
+    if (problem === undefined) {
+      replay.originals.set(replay.events.length - 1, { record, row })
+    }
+    return problem
   }
   if (kind === "play") {
     count(counts, "read:NP")

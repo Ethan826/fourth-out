@@ -24,3 +24,5 @@ site/
 # commit synthetic fixtures and counts, never the downloaded corpus.
 data/retrosheet/
 data/cwevent/
+data/export/
+data/export-cwevent/
