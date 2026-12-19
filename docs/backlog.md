@@ -790,8 +790,9 @@ invalid, so each is a task.
    17,919 real ones lacks it, and `cwevent` does not count one without it. A
    runner put out in a force or a double play is written in the event field, as
    `64(1)3/GDP` and `64(1)/FO` are, where the writer now writes `6.1X2;BX1` and
-   `6.1X2;B-1`. Decide what the writer does with an out the scorer recorded
-   without credits; that may be the owner's.
+   `6.1X2;B-1`. An out the scorer recorded without the fielders who made it is
+   refused by name, never written without them (owner, 2026-12-18: "As
+   recommended."), since no real file has one and `cwevent` counts no out for it.
 3. **Every moving runner stated.** The export writes only the outcomes the
    scorer stated and leaves defaults implicit (T09c ruling 8). The files state
    every runner who moves, and `cwevent` does not infer them: section 13.6's
