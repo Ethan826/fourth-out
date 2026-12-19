@@ -53,7 +53,7 @@ moved from `agrees`, and the two runs after corrections equal the implementer's.
 The 277 and 19 left are plays the rules do not spell by design: a scorer's
 credits on the batter's outcome (277), a part whose runner is out (16), and a
 part with no error group (3). Every one of the 593 `MissingOutFielders` games
-has a form the checker does not read, so its outs carry no credits ("Found by
+has a form the checker does not read, so its outs have no credits ("Found by
 T09e", item 2). The new differences come from games the writer could not write
 before; their examples are runner moves the file does not state, the next
 task's.
