@@ -756,7 +756,9 @@ The owner's rule of 2026-12-18 (AGENTS.md, "Identity values") came after T09a
 wrote the Retrosheet writer, which has about ten bare `""` identities:
 `Arr.join(xs, "")` in `digits.ts`, `pitches.ts`, `event.ts`, `advances.ts` and
 `index.ts`; `() => ""` fallbacks in `event.ts:132` and `advances.ts:126-131`;
-and `cond ? "" : prefix + x` in `event.ts:78` and `advances.ts:46`. A small task
+`cond ? "" : prefix + x` in `event.ts:78` and `advances.ts:46`; and
+`flag ? "*" : ""` in `pitches.ts:36`, `37` and `39` and `advances.ts:118` and
+`122`, which the owner found on 2026-12-18 and which take `Boolean.match`. A small task
 rewrites every instance in `src/` and `tools/` (T09c's new files included, if any remain after
 its session, and the two in `tools/chadwick` that T09d's last review found:
 `checkExport`'s and `pairPlays`'s `offset = 0` defaults), with tests unchanged. A lint rule that catches them is a change

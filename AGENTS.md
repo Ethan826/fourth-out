@@ -106,7 +106,8 @@ A bare identity value is a magic constant (owner, 2026-12-18): `""`, `[]`,
 an any. Take it from the module that names it, such as `String.empty` or
 `Arr.empty()`, or from the `initialValue` of its `Reducer`. Write a
 concatenation as `String.ReducerConcat.combineAll` over its pieces, and an
-optional piece as a fold over `Arr.getSomes`. A join with a real separator, such
+optional piece as a fold over `Arr.getSomes`, or with `Boolean.match` and
+`String.empty` when a flag decides it (`cond ? "*" : ""` is the bare form). A join with a real separator, such
 as `";"`, stays `Arr.join`.
 
 ## Vendored code
