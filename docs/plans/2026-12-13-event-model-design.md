@@ -1080,6 +1080,15 @@ stays, the step refuses the play: a bare `S8` with a runner on first is
 first }`. Both name the runner whose outcome the scorer must state. A
 bare `T8` with a runner on third is `RunnersOnOneBase` at third.
 
+One exception (owner, 2026-12-19, choosing option B for T08a5): on a play
+whose outs end the half-inning, an unstated runner who stays by default is
+not refused for sharing a base. The half is over, so the runners'
+places no longer matter (OBR rule 5.08 counts no run on a third-out force,
+and no rule places the other runners), and the event files leave such a
+runner unwritten on 141 of 865 third-out force plays (`5(2)/FO/G56` with no
+`1-2`). A collision the scorer states, such as `1-1` beside the batter's
+`B-1`, is still `RunnersOnOneBase`.
+
 Replays with occupied bases, each a test of claim R9 (section 14):
 
 | Before | Play as stated | Resolved | Runs |
