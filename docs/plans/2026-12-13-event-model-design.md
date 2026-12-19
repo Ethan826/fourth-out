@@ -1087,7 +1087,12 @@ places no longer matter (OBR rule 5.08 counts no run on a third-out force,
 and no rule places the other runners), and the event files leave such a
 runner unwritten on 141 of 865 third-out force plays (`5(2)/FO/G56` with no
 `1-2`). A collision the scorer states, such as `1-1` beside the batter's
-`B-1`, is still `RunnersOnOneBase`.
+`B-1`, is still `RunnersOnOneBase`, and so is any base where two runners end
+by a stated outcome or a default arrival, whatever a third runner does (owner,
+2026-12-19). When such a play also ends the game, the final bases of section
+8.5 hold, on the shared base, the runner who moved onto it; the unstated
+runner who stayed is left off, since nothing follows the end of the game
+(owner, 2026-12-19).
 
 Replays with occupied bases, each a test of claim R9 (section 14):
 
