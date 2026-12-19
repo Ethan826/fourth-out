@@ -9,14 +9,14 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-19): T08a4, the checker reads a throw's
-target base, is done and pushed (session `mxulxd68-bx8lil`, `75975a3`; its session
-record has the counts). tarlatan is v0.3.13 (owner's OK). Live role draws have
-resumed (period 2, Codex share 1/2); the next session's roles come from a draw.
-The export agrees on 23,146 games of 26,727. The next task is T09f, an error in
-the main part, read and written (`docs/plans/2026-12-19-T09f-main-errors-task.md`,
-drafted, not yet task-reviewed); its ruling 5 also fixes "Found by T09e",
-item 3. "What the newly written games show" lists what remains.
+Where to start (checkpoint of 2026-12-19, afternoon): T09f, an error in the
+main part, is done and pushed (session `mxunogkl-gso6n5`, `496b278`; its session
+record has the counts and the draw study's outcomes). tarlatan is v0.3.13. Live
+role draws are on (period 2, Codex share 1/2): each code task is drawn after
+its task review. The export agrees on 24,172 games of 26,727. Next: "Found by
+T09f" (the six exposed games, chiefly an advance's wild-pitch cause split into
+its own part, the 35 batter refusals, the test timeouts) and the third-out
+force in "What the newly written games show".
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -33,6 +33,7 @@ since fourth-out's existing instances would fail it.
   T08a3, the checker's fielding credits (session `mxtowz5h-huqi3x`, `b22d429`).
   T09e, the writer's outs (session `mxtsty7o-vhvdvw`, `c399113`).
   T08a4, throw targets (session `mxulxd68-bx8lil`, `75975a3`).
+  T09f, main-part errors (session `mxunogkl-gso6n5`, `496b278`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -658,6 +659,18 @@ What the audit cannot yet do, and what it waits on:
    Retrosheet data. A corpus check is evidence and not a proof, and no test
    proves a grammar unambiguous. Ask Retrosheet first whether they want it, and
    see first whether heald's grammar can be converted instead of written anew.
+   Heald's coordinator answered on 2026-12-19: a checked heald grammar is LL(1)
+   and its choice is context-free alternation, so an ABNF export would give the
+   same language, for grammars over code points only. Actions and values have
+   no ABNF form and are dropped, and labels become comments. Strings must be
+   written as `%x` or `%s` (RFC 7405), since ABNF's quoted strings ignore case.
+   Rule names need a mapping with a collision check, and counts such as `3*5`
+   come out expanded. It is not on heald's roadmap; adding it is heald's owner's
+   call, after `check` (T04e) and the text facade (T09). Its claim, that the
+   exported language equals heald's, could be tested with heald's span oracle
+   (T04f1) against an independent ABNF parser. The claim that a PEG generator
+   reads an LL(1) grammar as the same language needs a source before it is
+   relied on.
 
 Items 1, 2 and 4 can start before heald. Item 3 needs the owner first. Item 5
 waits for heald, and item 6 for its own design.
@@ -836,7 +849,7 @@ record.
    is not a putout credit. T09e's session record called its 277 such refusals
    "by design" from the implementer's audit label without checking them; after
    T08a4, 303 of 393 are this form. Fixed by T09f ruling 5 (coordinator,
-   2026-12-19).
+   2026-12-19). Done by T09f (`496b278`).
 
 ## What the newly written games show (coordinator, 2026-12-19)
 
@@ -860,6 +873,33 @@ against `cwevent`'s output for the original file:
 - "Found by T09d", item 3, does not fit the real games: the checker states every
   runner, including those who stay (`K.3-3;2-2;1-1;BX1`). Its one case is the
   synthetic walk-off home run (`BAL202306280`).
+
+## Found by T09f
+
+1. **Property tests time out under load.** In session `mxunogkl-gso6n5`
+   (2026-12-19) the implementer reported two property-test timeouts in a
+   `bun run test` run made while a corpus command ran in parallel; the next full
+   run passed with the existing timeouts. A check that fails and then passes
+   has failed. The handoff does not name the tests: find them, measure their
+   time alone and under load, and make them deterministic or bound their
+   input, without raising a timeout.
+2. **35 batter outs still refused.** After T09f, the export refuses 35 games
+   with `MissingBatterFielder`: a fielded out with empty `fielders` whose
+   batter's stated `out` outcome holds a clean group (`BX2(…)` 22, `BX1(…)` 11,
+   two with an error group too). They are outside T09f's rulings.
+3. **Six games newly exposed** (review `mxuows47-e1oc17`, F3; the coordinator
+   found each game's first differing `cwevent` row):
+   - `ARI201510040`, `NYA201608070`, `COL201808240` (`differsFromReplay:after:battingScore`):
+     a stolen base with another runner's advance caused by a wild pitch or
+     passed ball, `SB2.3-H(WP)(NR)`, is exported as two parts, `SB2;WP.3-H`, and
+     `cwevent` then scores the run otherwise. The advance's cause becomes a
+     separate part somewhere between the checker's translation and the writer.
+   - `HOU201905090`, `NYN202305190` (`differsFromOriginal:RUN1_DEST_ID`): the
+     third-out force with the runner left on first, already listed under "What
+     the newly written games show".
+   - `CHN201006150` (`agreesIncomplete:reimportRefused`): every written row
+     agrees, but 6 of 86 events are left out on re-import; the cause is not yet
+     found.
 
 ## Follow-up for export: writer refusals
 
