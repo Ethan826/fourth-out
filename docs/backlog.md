@@ -9,14 +9,12 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-19, afternoon): T09f, an error in the
-main part, is done and pushed (session `mxunogkl-gso6n5`, `496b278`; its session
-record has the counts and the draw study's outcomes). tarlatan is v0.3.13. Live
-role draws are on (period 2, Codex share 1/2): each code task is drawn after
-its task review. The export agrees on 24,172 games of 26,727. Next: "Found by
-T09f" (the six exposed games, chiefly an advance's wild-pitch cause split into
-its own part, the 35 batter refusals, the test timeouts) and the third-out
-force in "What the newly written games show".
+Where to start (checkpoint of 2026-12-19, evening): T08a5, a runner left on
+base by the third out, is done and pushed (session `mxut5op9-6hxe2n`, `3dd9920`).
+The step now accepts it (owner, option B; design section 7.7). tarlatan is
+v0.3.13 and Bun is 1.5.0. Live role draws are on (period 2, Codex share 1/2).
+The export agrees on 24,371 games of 26,727. Next: "Found by T09f" (an advance's wild-pitch cause split into its
+own part, the 35 batter refusals, the test timeouts, CI's Bun).
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -34,6 +32,7 @@ since fourth-out's existing instances would fail it.
   T09e, the writer's outs (session `mxtsty7o-vhvdvw`, `c399113`).
   T08a4, throw targets (session `mxulxd68-bx8lil`, `75975a3`).
   T09f, main-part errors (session `mxunogkl-gso6n5`, `496b278`).
+  T08a5, the third-out force (session `mxut5op9-6hxe2n`, `3dd9920`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -883,6 +882,17 @@ against `cwevent`'s output for the original file:
    has failed. The handoff does not name the tests: find them, measure their
    time alone and under load, and make them deterministic or bound their
    input, without raising a timeout.
+   A possible cause: Bun 1.4.5's FTL JIT miscompiled Effect's `pipeArguments`
+   under load (oven-sh/bun#50400). The Mac's Bun is 1.5.0 since 2026-12-19,
+   and `bun run verify` and `bun run engine` pass on it. Check whether the
+   timeouts recur before changing any test.
+   It recurred in T08a5 (session `mxut5op9-6hxe2n`, 2026-12-19):
+   `test/features/export-properties.test.ts`, "P16 partitions every effective
+   event…", timed out at 5000 ms once, then passed five runs. That launch may
+   have started before the Bun upgrade.
+4. **CI runs another Bun.** `.github/workflows/engine.yml` pins Bun 1.3.6;
+   local development runs 1.5.0 (1.4.5 before 2026-12-19). Bring them together,
+   with the owner's OK for a CI change.
 2. **35 batter outs still refused.** After T09f, the export refuses 35 games
    with `MissingBatterFielder`: a fielded out with empty `fielders` whose
    batter's stated `out` outcome holds a clean group (`BX2(…)` 22, `BX1(…)` 11,
