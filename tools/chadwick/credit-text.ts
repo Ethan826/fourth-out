@@ -51,15 +51,29 @@ const partToken = /^(CS|POCS|PO)([123H])\(([^()]*)\)$/u
 const noCredit = /^(?:W|IW|HP|C|BK|DI|OA|WP|PB|SB[23H](?:\((?:UR|TUR)\))?)$/u
 const groupPattern = /^([1-9]*)(?:E([1-9]))?(\/TH)?$/u
 const nonCreditGroup = /^(?:UR|TUR|NR|RBI|WP|PB|TH|SB[23H])$/u
-const targetThrow = /(?:\/|\()TH[123H]/u
+const throwToken = /(?<=[/(])TH[^/().;]*/gu
+const validThrowToken = /^TH[123H]?$/u
 const runnerToken = /^(?:BK|DI|OA|WP|PB|SB[23H](?:\((?:UR|TUR)\))?)$/u
 const alongsidePrefix = /^(?:K[1-9]*|W|IW)$/u
 
 /** Reads supported credits or names the form requiring the old translation. */
 export const readCredits = (
   text: string,
+): Result.Result<CreditText, CreditsUnread> =>
+  Result.flatMap(dropThrowTargets(text), readPlainCredits)
+
+/** T08a4 drops a whole target token and refuses a malformed one by name. */
+const dropThrowTargets = (text: string): Result.Result<string, CreditsUnread> => {
+  const tokens = Array.from(String.matchAll(text, throwToken))
+  if (Arr.some(tokens, (token) => !validThrowToken.test(token[0]))) {
+    return unread("throwTargetForm")
+  }
+  return Result.succeed(String.replace(text, throwToken, "TH"))
+}
+
+const readPlainCredits = (
+  text: string,
 ): Result.Result<CreditText, CreditsUnread> => {
-  if (targetThrow.test(text)) return unread("throwTarget")
   const main = text.split(".")[0] ?? String.empty
   const normalized = main.replace(/^C\/E/u, "C~E")
   const [tokens = String.empty, ...modifiers] =

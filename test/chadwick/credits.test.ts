@@ -211,9 +211,6 @@ it.each([
 
 it.each([
   { text: "34E1/G34.2-3", reason: "main:$E$" },
-  { text: "E6/TH2.2-H(E9/THH)", reason: "throwTarget" },
-  { text: "E6.2-3(E9/THH)", reason: "throwTarget" },
-  { text: "E6/TH2.2-3(E9)", reason: "throwTarget" },
 ])("keeps the complete legacy translation of $text", (item) => {
   const input = row({ EVENT_CD: "18", BAT_DEST_ID: "1",
     BASE2_RUN_ID: "v9", RUN2_DEST_ID: "3", FLD_CD: "3" })
