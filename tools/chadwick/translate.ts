@@ -10,6 +10,7 @@ import { advances, interference, pickoffCaught, pickoffCaughtCode } from
 import type { Row } from "./input.ts"
 import { outcomesFor } from "./outcomes.ts"
 import { addCounts, count, type Counts, Untranslated } from "./problem.ts"
+import { auditCredits, creditPlay, type CreditExamples } from "./credit-check.ts"
 
 const batter = BatterResult.enums
 const runner = RunnerPlayKind.enums
@@ -76,8 +77,21 @@ const alongside = (row: Row, text: string) => [
   ...(row.PB_FL === "T" ? [part(runner.PassedBall)] : []),
 ]
 
-/** Translates a row using the approved columns and event-text readings. */
+/** Translates a row and audits the credits before replay (T08a3). */
 export const translate = (
+  row: Row, text: string, onPitch: boolean, counts: Counts,
+  examples?: CreditExamples,
+): Result.Result<GameEvent, Untranslated> => {
+  const translated = translateLegacy(row, text, onPitch, counts)
+  return Result.map(translated, (event) => {
+    const credited = creditPlay(event, text)
+    auditCredits(credited, row, text, counts, examples)
+    return credited.event
+  })
+}
+
+/** T08a2's column translation, retained in full when credits are unread. */
+export const translateLegacy = (
   row: Row, text: string, onPitch: boolean, counts: Counts,
 ): Result.Result<GameEvent, Untranslated> => {
   const result = batterResult(row, text)

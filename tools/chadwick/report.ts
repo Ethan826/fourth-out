@@ -1,8 +1,10 @@
+import { Array as Arr, Number as Num, String as Str } from "effect"
 import { matchedPlay, readGames, readRows, type GameRecords, type Row } from "./input.ts"
 import { checkGame } from "./game.ts"
 import type { GameResult } from "./result.ts"
 import type { Counts } from "./problem.ts"
 import type { Replay } from "./replay.ts"
+import { creditExampleLimit } from "./credit-check.ts"
 
 /** Checks every game of an event file against its associated CSV. */
 export const checkFile = (
@@ -53,8 +55,16 @@ const grouped = <A, K>(items: ReadonlyArray<A>, keyOf: (item: A) => K) => {
 
 const sumCounts = (results: ReadonlyArray<GameResult>) => {
   const counts: Counts = {
-    "read:runnerCount:before": 0, "read:runnerCount:after": 0,
-    "read:runnerCount:both": 0, "read:runnerCount:neither": 0,
+    "read:runnerCount:before": Num.ReducerSum.initialValue,
+    "read:runnerCount:after": Num.ReducerSum.initialValue,
+    "read:runnerCount:both": Num.ReducerSum.initialValue,
+    "read:runnerCount:neither": Num.ReducerSum.initialValue,
+    creditsAgree: Num.ReducerSum.initialValue,
+    creditsDiffer: Num.ReducerSum.initialValue,
+    creditsNotRead: Num.ReducerSum.initialValue,
+    putouts: Num.ReducerSum.initialValue,
+    assists: Num.ReducerSum.initialValue,
+    errors: Num.ReducerSum.initialValue,
   }
   for (const result of results) {
     for (const [name, amount] of Object.entries(result.counts)) {
@@ -90,13 +100,15 @@ export const report = (
       "next base under ruling 4.",
     "Out locations and the order of outs come from event text where " +
       "it gives them. Missing or conflicting readings use named inferences.",
-    "agreesWithInferredOrder takes part of its score from Chadwick. " +
-      "Standalone advance errors supply outcome credits. " +
-      "Credits are not checked.",
+    Str.ReducerConcat.combineAll([
+      "agreesWithInferredOrder takes part of its score from Chadwick. ",
+      "Fielding credits read from the event text are compared with ",
+      "Chadwick's putouts, assists and errors.",
+    ]),
     `Chadwick ${version}. Seasons ${seasons}. Files downloaded 2026-12-16.`,
     "The information used here was obtained free of charge from and is " +
       "copyrighted by Retrosheet. Interested parties may contact " +
-      "Retrosheet at www.retrosheet.org.",
+      "Retrosheet at 20 Sunset Rd., Newark, DE 19711.",
     `Games read: ${String(results.length)}`,
     ...sections,
     "## Readings, skips, refusals and inferences",
@@ -104,6 +116,8 @@ export const report = (
       `- ${name}: ${String(amount)}`),
     `Rows left unexamined: ${String(results.reduce((total, result) =>
       total + result.unexamined, 0))}`,
+    "## Fielding credit examples",
+    ...creditEvidence(results),
     "## All games",
     ...results.map((result) =>
       `- ${result.game}: ${result.kind} (event ${String(result.eventId)}, ` +
@@ -112,4 +126,17 @@ export const report = (
     ...results.filter((result) => result.uses.length > 0).map((result) =>
       `- ${result.game}: ${result.uses.join(" | ")}`),
   ].join("\n\n") + "\n"
+}
+
+const creditEvidence = (results: ReadonlyArray<GameResult>) => {
+  const examples = new Map<string, Array<string>>()
+  for (const result of results) {
+    for (const [kind, rows] of Object.entries(result.creditExamples)) {
+      const existing = examples.get(kind) ?? Arr.empty()
+      examples.set(kind, [...existing, ...rows].slice(0, creditExampleLimit))
+    }
+  }
+  return Array.from(examples, ([kind, rows]) =>
+    [`### ${kind}`, ...rows.map((row) =>
+      Str.ReducerConcat.combineAll(["- ", row]))].join("\n\n"))
 }

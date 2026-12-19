@@ -167,7 +167,7 @@ it("compares the count before retaining the interference pitch", () => {
   expect(counts).toEqual({})
   expect(applyPlay(replay, cursor, input, "C/E2", counts)).toBeUndefined()
   expect(counts).toEqual({ "read:pitchExtension": 1, "read:pitchItem:C": 2,
-    "read:pitchItem:B": 1, "read:pitchItem:X": 1 })
+    "read:pitchItem:B": 1, "read:pitchItem:X": 1, creditsAgree: 1 })
   expect(replay.events.slice(0, 4)).toEqual([
     pitch(outcomes.CalledStrike), pitch(outcomes.CalledStrike),
     pitch(outcomes.Ball), pitch(outcomes.InPlay),
@@ -207,7 +207,8 @@ it("drops and counts a runner-going marker before a pickoff throw", () => {
     _tag: GameEventKind.enums.RunnerPlay,
     timing: RunnerPlayTiming.enums.BetweenPitches,
     parts: [{ _tag: RunnerPlayKind.enums.PickoffCaughtStealing,
-      base: Base.enums.Second, fielders: [] }],
+      base: Base.enums.Second, fielders: [FieldingPosition.enums.Pitcher,
+        FieldingPosition.enums.FirstBase, FieldingPosition.enums.SecondBase] }],
     runners: { [RunnerOrigin.enums.First]: {
       _tag: DestinationKind.enums.Out, at: Base.enums.Second, credits: [],
     } },

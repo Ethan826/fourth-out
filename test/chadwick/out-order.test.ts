@@ -10,6 +10,7 @@ import { outcomesFor } from "../../tools/chadwick/outcomes.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
 import type { Counts } from "../../tools/chadwick/problem.ts"
 import { expectEvent, row } from "./fixtures.ts"
+import { positionCodes } from "../../tools/chadwick/columns.ts"
 import { withRunners } from "./text-fixtures.ts"
 
 const bases = PlateBase.enums
@@ -21,6 +22,12 @@ const out = (at: PlateBase, order: number) =>
   ({ _tag: kind.Out, at, order, credits: [] })
 const cross = (order: number) => ({ _tag: kind.Home, order, credits: [] })
 const reached = (base: string) => ({ _tag: kind.Reached, base, credits: [] })
+const fielders = (digits: string) => Array.from(digits, (digit) =>
+  positionCodes[digit])
+const handled = (digits: string) => ({
+  handlers: fielders(digits).map((position) => ({ position, madeError: false })),
+  throwingError: false,
+})
 
 it("reads a tag at third rather than a force at second", () => {
   const { replay, cursor, before } = withRunners([2, 1], 2)
@@ -31,9 +38,11 @@ it("reads a tag at third rather than a force at second", () => {
   const counts: Counts = {}
   expectEvent(input, text, {
     _tag: GameEventKind.enums.BatterPlay, result: bat.Single,
-    assertedBatter: before.BAT_ID, fielders: [], marks: [], alongside: [],
+    assertedBatter: before.BAT_ID, fielders: fielders("7"),
+    marks: [], alongside: [],
     runners: { [origins.Batter]: reached(bases.First),
-      [origins.First]: out(bases.Third, 2), [origins.Second]: cross(1) },
+      [origins.First]: { ...out(bases.Third, 2), credits: [handled("75")] },
+      [origins.Second]: cross(1) },
   }, counts)
   expect(counts).toEqual({ "read:advanceOut": 1, crossingOrder: 1,
     "read:outOrder": 1, forceRemovedAtOutFalse: 1 })
@@ -43,16 +52,19 @@ it("reads a tag at third rather than a force at second", () => {
 
 const doublePlays = [
   { text: "8/SF/DP.3-H;1X2(86)", balls: "F",
+    batterFielders: "8", runnerFielders: "86",
     first: origins.Batter, runs: 1,
     marks: [mark.DoublePlay, mark.SacrificeFly],
     flags: { SF_FL: "T", DP_FL: "T" },
     counts: { "read:mainOut": 1, "read:advanceOut": 1 } },
   { text: "43(B)6(1)/GDP/G4S.3-H(NR)", balls: "G",
+    batterFielders: "43", runnerFielders: "36",
     first: origins.Batter, runs: 1,
     marks: [mark.DoublePlay, mark.GroundedIntoDoublePlay],
     flags: { DP_FL: "T", GDP_FL: "T" },
     counts: { "read:mainOut": 2 } },
   { text: "64(1)3/GDP/G6.3-H", balls: "G",
+    batterFielders: "43", runnerFielders: "64",
     first: origins.First, runs: 0,
     marks: [mark.DoublePlay, mark.GroundedIntoDoublePlay],
     flags: { DP_FL: "T", GDP_FL: "T" },
@@ -68,13 +80,15 @@ it.each(doublePlays)("reads the written order of $text", (item) => {
   const counts: Counts = {}
   expectEvent(input, item.text, {
     _tag: GameEventKind.enums.BatterPlay, result: bat.FieldedOut,
-    assertedBatter: before.BAT_ID, fielders: [], alongside: [],
+    assertedBatter: before.BAT_ID, fielders: fielders(item.batterFielders),
+    alongside: [],
     battedBall: { type: item.balls === "F" ? BattedBallType.enums.Fly :
       BattedBallType.enums.Ground },
     marks: item.marks,
     runners: {
       [origins.Batter]: out(bases.First, 2),
-      [origins.First]: out(bases.Second, batterFirst ? 3 : 1),
+      [origins.First]: { ...out(bases.Second, batterFirst ? 3 : 1),
+        credits: [handled(item.runnerFielders)] },
       [origins.Third]: cross(item.runs === 1 ? 1 : 3),
     },
   }, counts)
@@ -95,7 +109,7 @@ it("orders a strikeout before the alongside caught stealing", () => {
     _tag: GameEventKind.enums.BatterPlay, result: bat.Strikeout,
     assertedBatter: before.BAT_ID, fielders: [], marks: [mark.DoublePlay],
     alongside: [{ _tag: RunnerPlayKind.enums.CaughtStealing,
-      base: bases.Second, fielders: [] }],
+      base: bases.Second, fielders: fielders("243") }],
     runners: { [origins.Batter]: out(bases.First, 2),
       [origins.First]: out(bases.Second, 3), [origins.Third]: cross(1) },
   }, counts)

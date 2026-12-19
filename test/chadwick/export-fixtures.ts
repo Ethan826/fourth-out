@@ -10,7 +10,7 @@ import type { Replay } from "../../tools/chadwick/replay.ts"
 import { header } from "../support/export.ts"
 import { gameOf } from "../support/step-rows.ts"
 import { fixture } from "./game-fixture.ts"
-import { row } from "./fixtures.ts"
+import { emptyCreditColumns, row } from "./fixtures.ts"
 
 /** The decoded first game of a fixture. */
 export const recordsOf = (text: string) => {
@@ -63,9 +63,10 @@ export const originalFixture = () => {
   const original = fixture()
   const events = original.events.replace("info,usedh,false",
     "info,usedh,false\ninfo,date,2023/06/27\ninfo,number,0")
-  const rows = original.rows.map((each) => ({ ...each,
+  const rows = original.rows.map((each) => ({ ...emptyCreditColumns(), ...each,
     EVENT_OUTS_CT: each.EVENT_CD === "2" ? "1" : "0",
     FLD_CD: each.EVENT_CD === "2" ? "8" : "0",
+    PO1_FLD_CD: each.EVENT_CD === "2" ? "8" : "0",
   }))
   return { events, rows }
 }

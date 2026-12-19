@@ -1,4 +1,5 @@
-import { Predicate, Result } from "effect"
+import { Predicate, Record as Rec, Result, String as Str } from "effect"
+import { isCreditCount, type CreditExamples } from "./credit-check.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import { CallReason, Half, Team } from "../../src/domain/game.ts"
 import { GameStatusTag } from "../../src/domain/game-status.ts"
@@ -69,7 +70,8 @@ const checkRecords = (
   game: GameRecords, rows: ReadonlyArray<Row>, year: number,
   counts: Counts, replay: Replay,
 ): GameResult => {
-  const cursor: PitchCursor = { sequence: "" }
+  const creditExamples: CreditExamples = Rec.empty()
+  const cursor: PitchCursor = { sequence: Str.empty, creditExamples }
   const uses: Array<string> = []
   let index = 0
   let lastRecord: FileRecord | undefined
@@ -80,7 +82,8 @@ const checkRecords = (
     addCounts(counts, readings)
     if (row !== undefined) {
       const detail = Object.entries(readings)
-        .filter(([name]) => !name.startsWith("read:") || textReadings.has(name))
+        .filter(([name]) => !isCreditCount(name) &&
+          (!name.startsWith("read:") || textReadings.has(name)))
         .map(([name, amount]) => name + "=" + String(amount)).join(", ")
       if (detail !== "") uses.push(String(row.EVENT_ID) + "/" +
         String(record.lineNumber) + " " + detail)
@@ -90,13 +93,13 @@ const checkRecords = (
       count(counts, kind)
       return gameResult(game.id, foldedKind(replay, kind, counts), counts,
         rows.length - index, record, row ?? rows[index],
-        cursor.mismatchState ?? replay.state, uses)
+        cursor.mismatchState ?? replay.state, uses, creditExamples)
     }
   }
   const last = rows.at(-1)
   const kind = finish(replay, last, counts)
   return gameResult(game.id, foldedKind(replay, kind, counts), counts, 0,
-    lastRecord, last, replay.state, uses)
+    lastRecord, last, replay.state, uses, creditExamples)
 }
 
 /** Folds once after the last applied event, retaining the first result. */

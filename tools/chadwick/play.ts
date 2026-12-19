@@ -3,6 +3,7 @@ import { GameEventKind } from "../../src/domain/events.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { beforeFields, countFields, firstDifference } from "./compare.ts"
+import type { CreditExamples } from "./credit-check.ts"
 import type { Row } from "./input.ts"
 import { newPitches } from "./pitches.ts"
 import { count, type Counts } from "./problem.ts"
@@ -11,6 +12,8 @@ import { batterResult, isRunnerRow, translate } from "./translate.ts"
 
 /** Replay cursor for the growing pitch sequence of an open appearance. */
 export interface PitchCursor {
+  /** Bounded credit evidence for the current game, when collecting a report. */
+  creditExamples?: CreditExamples
   /** Most recent nonempty cumulative pitch string, or empty at a new PA. */
   sequence: string
   /** State immediately before the most recent pitch of this appearance. */
@@ -121,7 +124,7 @@ const completePlay = (
 ): string | undefined => {
   const before = replay.state
   const translated = translate(row, text, before.plateAppearance.afterPitch,
-    counts)
+    counts, cursor.creditExamples)
   if (Result.isFailure(translated)) {
     return "rowNotTranslated:" + translated.failure.detail
   }

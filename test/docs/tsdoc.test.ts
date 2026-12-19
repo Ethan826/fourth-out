@@ -104,9 +104,9 @@ describe("the TSDoc gate over src/", () => {
 })
 
 it("documents the checker exports", () => {
-  const result = checkSources(sourcesUnder("tools/chadwick"), 90)
+  const result = checkSources(sourcesUnder("tools/chadwick"), 108)
   expect(result.findings).toEqual([])
-  expect(result.exported).toBeGreaterThanOrEqual(89)
+  expect(result.exported).toBeGreaterThanOrEqual(108)
 })
 
 describe("the gate fails", () => {

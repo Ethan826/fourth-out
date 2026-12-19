@@ -10,6 +10,7 @@ import { applyPlay } from "../../tools/chadwick/play.ts"
 import type { Counts } from "../../tools/chadwick/problem.ts"
 import { translate } from "../../tools/chadwick/translate.ts"
 import { expectEvent, row } from "./fixtures.ts"
+import { positionCodes } from "../../tools/chadwick/columns.ts"
 import { withRunners } from "./text-fixtures.ts"
 
 const bases = PlateBase.enums
@@ -30,6 +31,12 @@ const part = (tag: RunnerPlayKind) => ({ _tag: tag, fielders: [] })
 const throwing = (position: FieldingPosition) => ({
   handlers: [{ position, madeError: true }], throwingError: true,
 })
+const fielders = (digits: string) => Array.from(digits, (digit) =>
+  positionCodes[digit])
+const handled = (digits: string) => ({
+  handlers: fielders(digits).map((position) => ({ position, madeError: false })),
+  throwingError: false,
+})
 
 it("keeps an out at third with a separate throwing error group", () => {
   const { replay, cursor, before } = withRunners([], 0)
@@ -38,8 +45,9 @@ it("keeps an out at third with a separate throwing error group", () => {
   const text = "S7.BX3(56)(E9/TH)"
   expectEvent(input, text, {
     ...batterPlay(before.BAT_ID, bat.Single),
+    fielders: fielders("7"),
     runners: { [origins.Batter]: { ...out(bases.Third),
-      credits: [throwing(FieldingPosition.enums.RightField)] } },
+      credits: [handled("56"), throwing(FieldingPosition.enums.RightField)] } },
   }, counts)
   expect(counts).toEqual({ "read:advanceOut": 1, "read:advanceError": 1,
     forceRemovedAtOutFalse: 1 })
@@ -55,7 +63,12 @@ it("keeps a safe attempt when the error is within the fielders' group", () => {
   const text = "S7.BX2(7E4)"
   expectEvent(input, text, {
     ...batterPlay(before.BAT_ID, bat.Single),
-    runners: { [origins.Batter]: reached(bases.Second) },
+    fielders: fielders("7"),
+    runners: { [origins.Batter]: { ...reached(bases.Second), credits: [{
+      handlers: [{ position: FieldingPosition.enums.LeftField, madeError: false },
+        { position: FieldingPosition.enums.SecondBase, madeError: true }],
+      throwingError: false,
+    }] } },
   }, counts)
   expect(counts).toEqual({})
   expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
@@ -79,7 +92,8 @@ it.each([
   expectEvent(input, item.text, {
     ...batterPlay(before.BAT_ID, bat.Strikeout),
     marks: [PlayMark.enums.DoublePlay],
-    alongside: [{ ...part(runner.PickoffCaughtStealing), base: item.target }],
+    alongside: [{ ...part(runner.PickoffCaughtStealing), base: item.target,
+      fielders: fielders(item.base === 1 ? "2343" : "2512") }],
     runners: { [origins.Batter]: out(bases.First),
       [origin]: out(item.target) },
   }, counts)
@@ -104,7 +118,7 @@ it.each([
     battedBall: { type: BattedBallType.enums.Ground },
     runners: { [origins.Batter]: reached(bases.First),
       [origins.First]: reached(bases.Second),
-      [origins.Second]: out(bases.Third) },
+      [origins.Second]: { ...out(bases.Third), credits: [handled("5")] } },
   }, counts)
   expect(counts).toEqual({ "read:mainOut": 1, forceRemovedAtOutFalse: 1,
     ...(item.inference === undefined ? {} :
@@ -169,6 +183,7 @@ it.each([
   const counts: Counts = {}
   expectEvent(row({ EVENT_CD: "20", BAT_DEST_ID: "1" }), item.text, {
     ...batterPlay("v1", bat.Single),
+    fielders: fielders("8"),
     marks: item.marked ? [PlayMark.enums.Interference] : [],
     runners: { [origins.Batter]: reached(bases.First) },
   }, counts)

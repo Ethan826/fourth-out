@@ -5,6 +5,7 @@ import { GameEventKind } from "../../src/domain/events.ts"
 import { BatterResult, RunnerPlayKind } from "../../src/domain/plays.ts"
 import { translate } from "../../tools/chadwick/translate.ts"
 import { expectEvent, row } from "./fixtures.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 
 const runner = RunnerPlayKind.enums
 const batter = BatterResult.enums
@@ -32,7 +33,8 @@ it("translates K+CS2(24)", () => {
   expectEvent(row({ EVENT_CD: "3", BASE1_RUN_ID: "v9",
     RUN1_CS_FL: "T" }), "K+CS2(24)", {
     ...strikeout, alongside: [{ _tag: runner.CaughtStealing,
-      base: Base.enums.Second, fielders: [] }],
+      base: Base.enums.Second, fielders: [FieldingPosition.enums.Catcher,
+        FieldingPosition.enums.SecondBase] }],
     runners: { [origins.Batter]: out(PlateBase.enums.First),
       [origins.First]: out(PlateBase.enums.Second) },
   })

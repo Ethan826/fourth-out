@@ -13,6 +13,7 @@
     "diagram": "bun run --silent diagram:render > docs/diagrams/onion.svg",
     "test": "bun --bun vitest run --dir test",
     "chadwick": "sh tools/chadwick/run.sh",
+    "chadwick:check": "bun tools/chadwick/main.ts",
     "chadwick:export": "bun tools/chadwick/export-main.ts",
     "engine": "tsc --noEmit -p tsconfig.engine.json && eslint --max-warnings 0 --no-error-on-unmatched-pattern src/domain src/features src/format test/domain test/features test/format test/lint && bun --bun vitest run test/domain test/features test/format test/lint",
     "verify": "bun run check && bun run test"

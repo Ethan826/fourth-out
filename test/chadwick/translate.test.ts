@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Result } from "effect"
+import { Array as Arr, Result } from "effect"
 import { Base, DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
@@ -22,6 +22,8 @@ const crossed = { _tag: destinations.Home, credits: [] }
 
 const batterCases = [
   { code: "2", text: "63", result: bat.FieldedOut, dest: "0",
+    fielders: [FieldingPosition.enums.Shortstop,
+      FieldingPosition.enums.FirstBase],
     outcome: outAt(PlateBase.enums.First) },
   { code: "3", text: "K", result: bat.Strikeout, dest: "0",
     outcome: outAt(PlateBase.enums.First) },
@@ -54,7 +56,8 @@ const batterCases = [
 it.each(batterCases)("translates batter code $code $text", (item) => {
   expectEvent(row({ EVENT_CD: item.code, BAT_DEST_ID: item.dest }), item.text, {
     _tag: GameEventKind.enums.BatterPlay, result: item.result,
-    assertedBatter: "v1", fielders: [], alongside: [], marks: [],
+    assertedBatter: "v1", fielders: item.fielders ?? Arr.empty(),
+    alongside: [], marks: [],
     runners: item.outcome === undefined ? {} :
       { [origins.Batter]: item.outcome },
   })
@@ -101,7 +104,7 @@ it("reads the signaled walk and the full batter play description", () => {
     BAT_DEST_ID: "1", FLD_CD: "2", BATTEDBALL_CD: "G",
     WP_FL: "T", SF_FL: "T", DP_FL: "T", TP_FL: "T", SH_FL: "T" }), "IW", {
     _tag: GameEventKind.enums.BatterPlay, result: bat.IntentionalWalkSignaled,
-    assertedBatter: "v1", fielders: [FieldingPosition.enums.Catcher],
+    assertedBatter: "v1", fielders: [],
     battedBall: { type: BattedBallType.enums.Ground },
     alongside: [{ _tag: runner.WildPitch, fielders: [] }],
     marks: [PlayMark.enums.DoublePlay, PlayMark.enums.TriplePlay,
