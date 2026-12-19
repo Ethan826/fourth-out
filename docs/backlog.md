@@ -645,6 +645,18 @@ What the audit cannot yet do, and what it waits on:
    tasks, then a comparison with Retrosheet's box scores.
 7. The whole archive. Older seasons have no pitch strings, and other leagues and
    the postseason are not read yet.
+8. A grammar to offer back (owner, 2026-12-19: "Yes roadmap"). Write the event
+   field's syntax as ABNF (RFC 5234), which any parser tool can read, and the rules
+   that need game state (credit chaining, a force's third out, unstated moves)
+   as a separate numbered list with the line counts behind each. Generate two
+   parsers from the ABNF with unrelated generators, such as ANTLR 4 and a PEG
+   tool, parse every line with both, and treat any line on which they disagree
+   as a finding; check the parse against `cwevent`'s columns as
+   `tools/chadwick` does. Ship the grammar, the rules, a synthetic conformance
+   set (lines that must parse and lines that must fail) and the counts, with no
+   Retrosheet data. A corpus check is evidence and not a proof, and no test
+   proves a grammar unambiguous. Ask Retrosheet first whether they want it, and
+   see first whether heald's grammar can be converted instead of written anew.
 
 Items 1, 2 and 4 can start before heald. Item 3 needs the owner first. Item 5
 waits for heald, and item 6 for its own design.
@@ -817,6 +829,29 @@ record.
    an error in the main part (`34E1`, 757). Those plays keep T08a's
    translation, so their outs have no credits, and the owner's ruling refuses
    them. Reading the two forms in the checker would let the export write them.
+
+## What the newly written games show (coordinator, 2026-12-19)
+
+After T09e, 935 real games differ. The first difference in each was classified
+against `cwevent`'s output for the original file:
+
+- 669 of the 675 that differ in outs, and all 593 refused `MissingOutFielders`,
+  hold a form the checker does not read. 579 games have only a throw to a named
+  base (`B-2(TH3)`, `(E6/TH1)`; 6,464 lines in all), 563 only an error in the
+  main part (`34E1/G34`; 777 lines), and 120 both. The unread play keeps T08a's
+  translation, so `34E1/G34.2-3` is exported as `3/G.2-3;B-1`, an out that was an
+  error. These are two tasks, one per form. The throw target is T08a4
+  (`docs/plans/2026-12-19-T08a4-throw-targets-task.md`): the checker reads the
+  target and drops it, as it does a plain `(TH)` (owner, 2026-12-19,
+  "Approved", on the coordinator's recommendation). Keeping the target in the
+  model so the writer can reproduce `TH3` is roadmap work beside item 8.
+- All 196 that differ in `RUN1_DEST_ID` are one case: a force out for the third
+  out with the runner from first left on his base, as the files write it
+  (`5(2)/FO/G5`), exported with `1-2` because the model moves the forced runner
+  (`docs/references/retrosheet-grammar.md`, on `5(2)/FO/G56`).
+- "Found by T09d", item 3, does not fit the real games: the checker states every
+  runner, including those who stay (`K.3-3;2-2;1-1;BX1`). Its one case is the
+  synthetic walk-off home run (`BAL202306280`).
 
 ## Follow-up for export: writer refusals
 
