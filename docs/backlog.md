@@ -9,13 +9,31 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start: T09d is done (2026-12-18). Its check shows the export does not
-yet round-trip the real files (331 of 24,474 games agree), so the next work is
-the three fixes under "Found by T09d", in this order (coordinator's
-recommendation, 2026-12-18): the checker's credits, the writer's outs, every
-moving runner stated. Rerun `bun run chadwick:export` after each. Nothing is
-open: no tarlatan session, main pushed at T09d's landing, and the supervisor
-worktree to be reset to main before the next task review.
+Where to start (checkpoint of 2026-12-18, evening): T08a3, the checker's
+fielding credits, is open as tarlatan session `mxtowz5h-huqi3x`, after one
+correction (one round left). Next in it: read the owner's check (verify, engine,
+`bun run chadwick:check` against `data/cwevent/report-before-T08a3.md` in the
+worktree), record it as a ruling, then `tl review --waive --attest`. Its
+results so far: 2,048,148 rows agree with Chadwick's putouts, assists and
+errors, none differ, 7,055 unread forms are counted by name, and no game's
+result changed. `bun run chadwick:export` then agrees on 4,981 games (was 331);
+the writer refuses 18,311 for a force out with no batter fielder (`36(1)`) and
+948 for an error-canceled part out, which are the next task's: "Found by T09d",
+item 2, the writer's outs. Then item 3, every moving runner stated.
+
+Main is pushed with this checkpoint, including `636d8e4` and `138b184`
+(T08a3's task and its review answers, the AGENTS.md identity rule) and
+`da422bb` (skills v3.0.0 vendored, the v4 baseline block). The supervisor
+worktree holds T08a3's uncommitted work.
+
+Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
+v3.0.0 added the baseline bullet "ask why a defect got through"; both are
+pushed and tagged, with behavioral tests. The owner is passing a lint for bare
+identity values and a rule that a regression test must exercise the code it
+guards to Codex there; the coordinator's spec is
+`~/Desktop/fourth-out-checks/runs/T08a3/codex-lint-spec.md`.
+When that lint ships, vendor it and land the identity sweep in the same change,
+since fourth-out's existing instances would fail it.
 
 - Done on 2026-12-18: T09c, the export projection (session `mxth78ic-sn9hu3`,
   `b87c274`), and T09d, the round trip (session `mxtjohxu-b5t1hh`, `5738771`).
