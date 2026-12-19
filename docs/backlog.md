@@ -9,14 +9,14 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-18, night): T09e, the writer's outs, is
-done and pushed (session `mxtsty7o-vhvdvw`, `c399113`; its session record has
-the counts). Nothing is open: no tarlatan session, main pushed, and the
-supervisor worktree to be reset to main before the next task review. The export
-now agrees on 22,664 games of 26,727 (was 4,981). The next task is "Found by
-T09d", item 3, every moving runner stated: the differences the newly written
-games show (675 in outs, 196 in `RUN1_DEST_ID`) are runner moves the file does
-not state. "Found by T09e" holds two smaller follow-ups.
+Where to start (checkpoint of 2026-12-19): T08a4, the checker reads a throw's
+target base, is done and pushed (session `mxulxd68-bx8lil`, `75975a3`; its session
+record has the counts). tarlatan is v0.3.13 (owner's OK). Live role draws have
+resumed (period 2, Codex share 1/2); the next session's roles come from a draw.
+The export agrees on 23,146 games of 26,727. The next task is T09f, an error in
+the main part, read and written (`docs/plans/2026-12-19-T09f-main-errors-task.md`,
+drafted, not yet task-reviewed); its ruling 5 also fixes "Found by T09e",
+item 3. "What the newly written games show" lists what remains.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -32,6 +32,7 @@ since fourth-out's existing instances would fail it.
   T09d's session record has the counts; its report is rewritten by each run.
   T08a3, the checker's fielding credits (session `mxtowz5h-huqi3x`, `b22d429`).
   T09e, the writer's outs (session `mxtsty7o-vhvdvw`, `c399113`).
+  T08a4, throw targets (session `mxulxd68-bx8lil`, `75975a3`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -829,6 +830,13 @@ record.
    an error in the main part (`34E1`, 757). Those plays keep T08a's
    translation, so their outs have no credits, and the owner's ruling refuses
    them. Reading the two forms in the checker would let the export write them.
+3. **The chain refuses a batter who advanced on an error.** T09e ruling 1
+   turns the chain off when the batter's outcome holds any credit group, so
+   `36(1)/FO/G34S.B-2(E6/TH1)` is refused `MissingBatterFielder`. An error group
+   is not a putout credit. T09e's session record called its 277 such refusals
+   "by design" from the implementer's audit label without checking them; after
+   T08a4, 303 of 393 are this form. Fixed by T09f ruling 5 (coordinator,
+   2026-12-19).
 
 ## What the newly written games show (coordinator, 2026-12-19)
 

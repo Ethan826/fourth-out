@@ -50,9 +50,12 @@ moved from `agrees`, and the two runs after corrections equal the implementer's.
 | `differsFromOriginal:RUN1_DEST_ID` | none | 196 |
 | `noPlacedRunnerBefore2020` | 2,122 | 2,122 |
 
-The 277 and 19 left are plays the rules do not spell by design: a scorer's
-credits on the batter's outcome (277), a part whose runner is out (16), and a
-part with no error group (3). Every one of the 593 `MissingOutFielders` games
+The 277 and 19 left are plays the rules do not spell: credits on the batter's
+outcome (277), a part whose runner is out (16), and a part with no error group
+(3). Correction, 2026-12-19: the 277 are not by design, as this record first
+said. Most are a force out with the batter advancing on an error
+(`36(1)/FO/G34S.B-2(E6/TH1)`), which ruling 1 refuses because an error group sits
+on the batter's outcome ("Found by T09e", item 3). Every one of the 593 `MissingOutFielders` games
 has a form the checker does not read, so its outs have no credits ("Found by
 T09e", item 2). The new differences come from games the writer could not write
 before; their examples are runner moves the file does not state, the next
