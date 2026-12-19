@@ -890,9 +890,10 @@ against `cwevent`'s output for the original file:
    `test/features/export-properties.test.ts`, "P16 partitions every effective
    event…", timed out at 5000 ms once, then passed five runs. That launch may
    have started before the Bun upgrade.
-4. **CI runs another Bun.** `.github/workflows/engine.yml` pins Bun 1.3.6;
-   local development runs 1.5.0 (1.4.5 before 2026-12-19). Bring them together,
-   with the owner's OK for a CI change.
+4. **CI runs another Bun.** `.github/workflows/engine.yml` pinned Bun 1.3.6,
+   which also has oven-sh/bun#50400 (Skills measured 56 failures in 240 runs
+   on it). Moved to 1.5.0 on 2026-12-19 with the owner's OK, relayed by the
+   Tarlatan coordinator; local checks on 1.5.0 pass.
 2. **35 batter outs still refused.** After T09f, the export refuses 35 games
    with `MissingBatterFielder`: a fielded out with empty `fielders` whose
    batter's stated `out` outcome holds a clean group (`BX2(…)` 22, `BX1(…)` 11,

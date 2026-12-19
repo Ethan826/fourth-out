@@ -14,7 +14,7 @@ The game is a ledger of what the scorer did; outs, score, bases and the batter d
 
 ## Working on it
 
-Requires bun 1.3.6 and Python 3 (for the prose gate).
+Requires bun 1.5.0 and Python 3 (for the prose gate).
 
 ```
 bun install
