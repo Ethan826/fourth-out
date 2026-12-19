@@ -16,7 +16,7 @@ const reservedFields = Object.keys({
 })
 
 /** The number of Data.TaggedError classes in src/ when the gate was added. */
-const taggedErrorMinimum = 76
+const taggedErrorMinimum = 77
 
 it("checks tagged error payloads throughout tools/chadwick", () => {
   const errors = taggedErrorsIn(sourcesUnder("tools/chadwick"))

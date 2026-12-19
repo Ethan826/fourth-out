@@ -1,12 +1,17 @@
 import {
-  Array as Arr, HashSet, Match, Option, Record as Rec, Result,
+  Array as Arr, Boolean, HashSet, Match, Option, Predicate, Record as Rec,
+  Result, String,
 } from "effect"
+import { DestinationKind, RunnerOrigin, type Base } from "../../domain/bases.ts"
 import { GameEventKind, type BatterPlay } from "../../domain/events.ts"
 import type { ExportPlay } from "../../domain/export.ts"
+import { mainOutOrigins } from "../../domain/out-chain.ts"
+import type { BatterPlayOutcomes } from "../../domain/outcomes.ts"
 import { BattedBallType, BatterResult, PlayMark } from "../../domain/plays.ts"
 import type { BattedBall } from "../../domain/play-records.ts"
 import { writeAdvances } from "./advances.ts"
-import { digitsOf } from "./digits.ts"
+import { writeChain } from "./chain.ts"
+import { creditOrder } from "./credits.ts"
 import {
   InterferenceFielderCount, InvalidBattedBallLocation, MissingBatterFielder,
   MultipleErrorFielders, UnexpectedBatterFielders, refuse, writeText,
@@ -16,7 +21,7 @@ import { writeParts } from "./parts.ts"
 
 const results = BatterResult.enums
 const tokens: Readonly<Record<BatterResult, string>> = {
-  [results.FieldedOut]: "",
+  [results.FieldedOut]: String.empty,
   [results.Strikeout]: "K",
   [results.Single]: "S",
   [results.Double]: "D",
@@ -58,24 +63,38 @@ const markTokens: Readonly<Record<PlayMark, string>> = {
 /** Encode a normalized play, without deriving any unstated outcomes. */
 export const encodeEventField = (
   play: ExportPlay, recordIndex = 0,
-): Written => Result.gen(function* () {
-  const text = yield* Match.valueTags(play, {
-    [GameEventKind.enums.BatterPlay]: (play) => writeBatter(play, recordIndex),
-    [GameEventKind.enums.RunnerPlay]: (play) =>
-      writeParts(play.parts, recordIndex, "play.parts"),
-  })
-  const advances = yield* writeAdvances(play.runners, recordIndex)
-  return text + advances
+): Written => Match.valueTags(play, {
+  [GameEventKind.enums.BatterPlay]: (play) => writeBatter(play, recordIndex),
+  [GameEventKind.enums.RunnerPlay]: (play) => Result.gen(function* () {
+    const [parts, remaining] = yield* writeParts(play.parts, recordIndex,
+      "play.parts", orderedOutcomes(play))
+    const advances = yield* writeAdvances(play, remaining, Arr.empty(),
+      recordIndex)
+    return String.ReducerConcat.combineAll([Arr.join(parts, ";"), advances])
+  }),
 })
+
+const orderedOutcomes = (play: ExportPlay): BatterPlayOutcomes =>
+  Rec.map({ [RunnerOrigin.enums.Batter]: Option.none(), ...play.runners },
+    (stated) => Option.map(stated, (outcome) =>
+      ({ ...outcome, credits: creditOrder(outcome.credits) })))
 
 const writeBatter = (
   play: typeof BatterPlay.Type, recordIndex: number,
 ): Written => Result.gen(function* () {
-  const result = yield* writeResult(play, recordIndex)
-  const alongside = yield* writeParts(play.alongside, recordIndex,
-    "play.alongside")
+  const chain = mainOutOrigins(play)
+  const result = yield* writeResult(play, chain, recordIndex)
+  const [parts, remaining] = yield* writeParts(play.alongside, recordIndex,
+    "play.alongside", orderedOutcomes(play))
   const modifiers = yield* writeModifiers(play, recordIndex)
-  return result + (alongside === "" ? "" : "+" + alongside) + modifiers
+  const advances = yield* writeAdvances(play, remaining, chain, recordIndex)
+  const alongside = Boolean.match(Arr.isReadonlyArrayNonEmpty(parts), {
+    onTrue: () => String.ReducerConcat.combineAll(["+", Arr.join(parts, ";")]),
+    onFalse: () => String.empty,
+  })
+  return String.ReducerConcat.combineAll([
+    result, alongside, modifiers, advances,
+  ])
 })
 
 const requiresFielder: ReadonlyArray<BatterResult> = [
@@ -88,9 +107,16 @@ const forbidsFielders: ReadonlyArray<BatterResult> = [
 const isError = (result: BatterResult) =>
   result === results.ReachedOnError || result === results.FoulFlyError
 
+/** A chain alone spells a fielded out only with a stated safe batter (R9). */
+const chainSpellsResult = (
+  play: typeof BatterPlay.Type, chain: ReadonlyArray<Base>,
+): boolean => Arr.isReadonlyArrayNonEmpty(chain) &&
+  Option.exists(play.runners[RunnerOrigin.enums.Batter], (outcome) =>
+    !Predicate.isTagged(outcome, DestinationKind.enums.Out))
+
 /** Refuse missing, excess or forbidden credits by batter result. */
 const writeResult = (
-  play: typeof BatterPlay.Type, recordIndex: number,
+  play: typeof BatterPlay.Type, chain: ReadonlyArray<Base>, recordIndex: number,
 ): Written => {
   const field = "play.fielders"
   const count = Arr.length(play.fielders)
@@ -98,7 +124,8 @@ const writeResult = (
     return refuse(InterferenceFielderCount, recordIndex, field,
       "Interference needs exactly one fielder")
   }
-  if (Arr.contains(requiresFielder, play.result) && count === 0) {
+  if (Arr.contains(requiresFielder, play.result) && count === 0 &&
+    !chainSpellsResult(play, chain)) {
     return refuse(MissingBatterFielder, recordIndex, field,
       "This batter result needs a fielder")
   }
@@ -110,29 +137,31 @@ const writeResult = (
     return refuse(UnexpectedBatterFielders, recordIndex, field,
       "This batter result has no fielder syntax")
   }
-  return Result.succeed(tokens[play.result] + digitsOf(play.fielders))
+  return Result.succeed(String.ReducerConcat.combineAll([
+    tokens[play.result], writeChain(play, chain),
+  ]))
 }
 
 const writeModifiers = (
   play: typeof BatterPlay.Type, recordIndex: number,
 ): Written => Result.gen(function* () {
   const ball = yield* Option.match(play.battedBall, {
-    onNone: () => Result.succeed(""),
+    onNone: () => Result.succeed(String.empty),
     onSome: (ball) => writeBall(ball, recordIndex),
   })
   const hasMark = (mark: PlayMark) => HashSet.has(play.marks, mark)
   const writeMark = (mark: PlayMark) => "/" + markTokens[mark]
   const marks = Arr.filter(Rec.values(PlayMark.enums), hasMark)
-  return ball + Arr.join(Arr.map(marks, writeMark), "")
+  return String.ReducerConcat.combineAll([ball, ...Arr.map(marks, writeMark)])
 })
 
 const writeBall = (ball: BattedBall, recordIndex: number): Written =>
   Result.gen(function* () {
     const type = Option.match(ball.type, {
-      onNone: () => "", onSome: (type) => ballTypes[type],
+      onNone: () => String.empty, onSome: (type) => ballTypes[type],
     })
     const location = yield* Option.match(ball.location, {
-      onNone: () => Result.succeed(""),
+      onNone: () => Result.succeed(String.empty),
       onSome: (location) => writeLocation(location, recordIndex),
     })
     return "/" + type + location

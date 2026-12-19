@@ -8,6 +8,7 @@ import {
   ExportPlay, LeftOutReason, PlayRecord,
 } from "../domain/export.ts"
 import type { RunnerOutcome } from "../domain/outcomes.ts"
+import { mainOutOrigins } from "../domain/out-chain.ts"
 import { batterDefaultsToOut } from "../domain/plays.ts"
 import { decodeRawPlayLine, decodeStatedPlay } from "../domain/raw-line.ts"
 import type { ResolvedOutcomes, Resolution } from "../domain/resolution.ts"
@@ -56,13 +57,23 @@ const partsOrigins = (parts: ReadonlyArray<RunnerPlayPart>) =>
 const impliedOrigins = (play: ExportPlay): ReadonlyArray<RunnerOrigin> =>
   Match.valueTags(play, {
     [GameEventKind.enums.RunnerPlay]: ({ parts }) => partsOrigins(parts),
-    [GameEventKind.enums.BatterPlay]: ({ result, alongside }) =>
-      batterDefaultsToOut(result)
-        ? Arr.prepend(partsOrigins(alongside), RunnerOrigin.enums.Batter)
-        : partsOrigins(alongside),
+    [GameEventKind.enums.BatterPlay]: (play) =>
+      Arr.appendAll<RunnerOrigin, RunnerOrigin>(
+        mainOutOrigins(play), batterAndParts(play)),
   })
 
-/** Origins in order of their first mention in the written play (ruling 9). */
+const batterAndParts = (
+  { result, alongside }: Extract<ExportPlay,
+    { _tag: typeof GameEventKind.enums.BatterPlay }>,
+): ReadonlyArray<RunnerOrigin> => batterDefaultsToOut(result)
+  ? Arr.prepend(partsOrigins(alongside), RunnerOrigin.enums.Batter)
+  : partsOrigins(alongside)
+
+/**
+ * Origins at their first mention (T09e ruling 6): chain, then the batter
+ * when his result defaults to an out, then parts, then stated outcomes
+ * in the writer's order.
+ */
 const listed = (play: ExportPlay): ReadonlyArray<RunnerOrigin> => {
   const outcomes = { [RunnerOrigin.enums.Batter]: Option.none(),
     ...play.runners }

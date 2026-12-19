@@ -49,6 +49,11 @@ export class MissingRunnerFielders extends Data.TaggedError(
   "MissingRunnerFielders",
 )<RefusalFields> {}
 
+/** A stated out has no fielding credits anywhere on the play (T09e R4). */
+export class MissingOutFielders extends Data.TaggedError(
+  "MissingOutFielders",
+)<RefusalFields> {}
+
 /** A safe outcome credits a clean out and has no erring handler. */
 export class SafeAdvanceWithOutCredit extends Data.TaggedError(
   "SafeAdvanceWithOutCredit",
@@ -88,6 +93,7 @@ export type RetrosheetRefusal =
   | InterferenceFielderCount
   | UnexpectedRunnerFielders
   | MissingRunnerFielders
+  | MissingOutFielders
   | SafeAdvanceWithOutCredit
   | OutAdvanceWithMixedCredit
   | InvalidBattedBallLocation

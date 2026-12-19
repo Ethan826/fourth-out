@@ -49,8 +49,13 @@ declare const process: { cwd: () => string }
  * The T09b correction adds the shared implication type and batter-out rule.
  * T09c adds 35 exports for the export domain types, the header, the two
  * refusals and the projection modules.
+ * Before T09e, the tree held 594 exports, two above the earlier minimum
+ * of 592. T09e adds nine exports (mainOutOrigins, writeChain, hasError,
+ * hasHandler, mixedCredit, creditOrder, writeCredit, checkOutCredits and
+ * MissingOutFielders), bringing the total to 603, and moves parenthetical
+ * into credits.ts.
  */
-const exportsAddedByT02 = 592
+const exportsAddedByT02 = 603
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

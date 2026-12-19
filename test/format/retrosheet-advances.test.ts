@@ -156,11 +156,12 @@ it("writes only stated outcomes, even when a result implies a default", () => {
 })
 
 it("writes the same text with or without order and removed force", () => {
-  const base = out(bases.Second)
-  const expected = Result.succeed("S.1X2")
+  const credits = [credit(positions.Shortstop, positions.SecondBase)]
+  const base = out(bases.Second, { credits })
+  const expected = Result.succeed("S.1X2(64)")
   expect(write({ [bases.First]: base })).toEqual(expected)
-  expect(write({ [bases.First]: out(bases.Second, { order: 1 }) }))
+  expect(write({ [bases.First]: out(bases.Second, { credits, order: 1 }) }))
     .toEqual(expected)
-  const removed = out(bases.Second, { forceRemovedAtOut: true })
+  const removed = out(bases.Second, { credits, forceRemovedAtOut: true })
   expect(write({ [bases.First]: removed })).toEqual(expected)
 })
