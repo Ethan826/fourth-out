@@ -40,9 +40,13 @@ const writeHandler = (handler: FieldHandler) =>
 
 /** Spell a credit group, preserving handler order and the throwing mark. */
 export const writeCredit = (credit: Group) =>
-  parenthetical(String.ReducerConcat.combineAll([
+  parenthetical(writeCreditBody(credit))
+
+/** Spell the ordered handlers and throwing flag without parentheses. */
+export const writeCreditBody = (credit: Group) =>
+  String.ReducerConcat.combineAll([
     ...Arr.map(credit.handlers, writeHandler),
     Boolean.match(credit.throwingError, {
       onTrue: () => "/TH", onFalse: () => String.empty,
     }),
-  ]))
+  ])

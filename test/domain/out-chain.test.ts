@@ -5,7 +5,8 @@ import { BatterPlay } from "../../src/domain/events.ts"
 import { mainOutOrigins } from "../../src/domain/out-chain.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
-import { batterPlay, credit, out } from "../support/encoded.ts"
+import { batterPlay, credit, out, reached, type EncodedOutcome }
+  from "../support/encoded.ts"
 import { decoded } from "../support/issues.ts"
 
 const { First, Second, Third } = Base.enums
@@ -39,4 +40,21 @@ it("keeps the scorer's credits on the batter's stated out", () => {
     }) },
   })
   expect(mainOutOrigins(decoded(decode(play)))).toEqual([])
+})
+
+const errorGroup: EncodedOutcome["credits"][number] = {
+  handlers: [{ position: Shortstop, madeError: true }], throwingError: true,
+}
+
+it.each([
+  { credits: [errorGroup], expected: [Third, Second, First] },
+  { credits: [credit(Shortstop), errorGroup], expected: [] },
+  { credits: [errorGroup, credit(Shortstop)], expected: [] },
+])("chains only when the batter has no clean credit group", (item) => {
+  const play = batterPlay(BatterResult.enums.FieldedOut, "d1", {
+    runners: { ...runners, [RunnerOrigin.enums.Batter]: {
+      ...reached(Second), credits: item.credits,
+    } },
+  })
+  expect(mainOutOrigins(decoded(decode(play)))).toEqual(item.expected)
 })

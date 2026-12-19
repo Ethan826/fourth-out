@@ -54,8 +54,9 @@ declare const process: { cwd: () => string }
  * hasHandler, mixedCredit, creditOrder, writeCredit, checkOutCredits and
  * MissingOutFielders), bringing the total to 603, and moves parenthetical
  * into credits.ts.
+ * T09f adds writeCreditBody, bringing the total to 604.
  */
-const exportsAddedByT02 = 603
+const exportsAddedByT02 = 604
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

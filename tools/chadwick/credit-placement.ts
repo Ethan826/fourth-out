@@ -39,6 +39,11 @@ export const placeCredits = (
   const parts = placedParts(event, reading)
   if (Result.isFailure(parts)) return Result.fail(parts.failure)
   if (Predicate.isTagged(event, GameEventKind.enums.BatterPlay)) {
+    if (reading.groups.some((credit) => credit.origin === batterOrigin &&
+      !credit.advance && hasError(credit.group)) &&
+      (event.result !== BatterResult.enums.FieldedOut ||
+        !Option.exists(event.runners[batterOrigin], (outcome) =>
+          !Predicate.isTagged(outcome, out)))) return unread("outcomePlacement")
     return Result.succeed({ ...event, runners: {
       ...runners.success, [batterOrigin]: batterOutcome(event, reading),
     }, fielders: batterFielders(event, reading), alongside: parts.success })
@@ -126,7 +131,8 @@ const placedOutcome = (event: Play, origin: RunnerOrigin,
   ({ ...outcome, credits: groupsFor(event, origin, reading) }))
 
 const mainBatterGroup = (reading: CreditText) =>
-  textGroups(batterOrigin, reading).find((credit) => !credit.advance)
+  textGroups(batterOrigin, reading).find((credit) =>
+    !credit.advance && !hasError(credit.group))
 
 const batterFielders = (event: typeof BatterPlay.Type, reading: CreditText) =>
   mainBatterGroup(reading)?.group.handlers.map((handler) => handler.position) ??
@@ -137,7 +143,8 @@ const batterFielders = (event: typeof BatterPlay.Type, reading: CreditText) =>
 const batterOutcome = (event: typeof BatterPlay.Type, reading: CreditText) =>
   Option.map(event.runners[batterOrigin], (outcome) => ({
     ...outcome, credits: textGroups(batterOrigin, reading)
-      .filter((credit) => credit.advance).map((credit) => credit.group),
+      .filter((credit) => credit.advance || hasError(credit.group))
+      .map((credit) => credit.group),
   }))
 
 const placedParts = (event: Play, reading: CreditText) => {

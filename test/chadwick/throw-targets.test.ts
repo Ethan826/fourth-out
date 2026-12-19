@@ -185,11 +185,11 @@ it.each(forms.flatMap((form) => ["4", "X", "12", "1X"].map((suffix) => ({
 })
 
 it("retains a legacy advance error when the main form is unread", () => {
-  const input = row({ EVENT_CD: "18", BAT_DEST_ID: "1", BASE2_RUN_ID: "v9",
+  const input = row({ EVENT_CD: "2", BAT_DEST_ID: "1", BASE2_RUN_ID: "v9",
     RUN2_DEST_ID: "3", FLD_CD: "3", ERR1_FLD_CD: "1", ERR2_FLD_CD: "9" })
-  const legacy = expectUnread(input, "34E1/G34.2-3(E9/THH)", "main:$E$")
+  const legacy = expectUnread(input, "34E1/TH/G34.2-3(E9/THH)", "main:$E$/TH")
   expect(Result.flatMap(legacy, encodeGameEvent)).toEqual(Result.succeed({
-    ...batterPlay(bat.ReachedOnError, "3"), runners: {
+    ...batterPlay(bat.FieldedOut, "3"), runners: {
       [origins.Batter]: reached(bases.First),
       [origins.Second]: { ...reached(bases.Third),
         credits: [errorGroup("9", true)] },

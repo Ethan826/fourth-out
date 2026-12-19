@@ -19,7 +19,7 @@ const next: Readonly<Record<Base, PlateBase>> = {
  */
 export const mainOutOrigins = (play: Play): ReadonlyArray<Base> => {
   if (play.result !== BatterResult.enums.FieldedOut ||
-    Option.exists(play.runners[RunnerOrigin.enums.Batter], hasCredits)) {
+    Option.exists(play.runners[RunnerOrigin.enums.Batter], hasOutCredits)) {
     return Arr.empty()
   }
   const origins = [Base.enums.Third, Base.enums.Second, Base.enums.First]
@@ -30,8 +30,9 @@ export const mainOutOrigins = (play: Play): ReadonlyArray<Base> => {
     : Arr.empty()
 }
 
-const hasCredits = (outcome: RunnerOutcome) =>
-  Arr.isReadonlyArrayNonEmpty(outcome.credits)
+const hasOutCredits = (outcome: RunnerOutcome) =>
+  Arr.some(outcome.credits, (group) =>
+    Arr.every(group.handlers, (handler) => !handler.madeError))
 
 const lastPutout = (links: ReadonlyArray<Link>) =>
   Option.flatMap(Arr.last(links), ([, fielders]) => Arr.last(fielders))

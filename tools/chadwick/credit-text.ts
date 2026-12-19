@@ -45,6 +45,7 @@ const origins: Readonly<Record<string, RunnerOrigin>> = {
 }
 const markers = /[!+-]/gu
 const mainOut = /^(?:[1-9]+\([B123]\))*[1-9]*$/u
+const mainError = /^[1-9]+E[1-9]$/u
 const outRun = /([1-9]+)(?:\(([B123])\)|$)/gu
 const batterToken = /^(?:K|S|D|T|HR|E|FC|FLE|C\/E|DGR)([1-9]*)$/u
 const partToken = /^(CS|POCS|PO)([123H])\(([^()]*)\)$/u
@@ -81,6 +82,8 @@ const readPlainCredits = (
   if (modifiers.some((modifier) => /^E[1-9]/u.test(modifier))) {
     return unread("modifierError")
   }
+  if (mainError.test(tokens.replace(markers, String.empty)) &&
+    modifiers.includes("TH")) return unread("main:$E$/TH")
   const read = readMain(tokens.replace("C~E", "C/E"), modifiers.includes("TH"))
   if (Result.isFailure(read)) return read
   const extra = readAdvances(text)
@@ -166,6 +169,10 @@ const emptyReading = (): CreditText => ({
 })
 
 const mainToken = (token: string): Result.Result<CreditText, CreditsUnread> => {
+  if (mainError.test(token)) return Result.map(readGroup(token), (group) => ({
+    ...emptyReading(), groups: [{ origin: RunnerOrigin.enums.Batter,
+      group, advance: false }],
+  }))
   if (token !== String.empty && mainOut.test(token)) return readOuts(token)
   const batter = batterToken.exec(token)
   if (batter !== null) return Result.succeed({

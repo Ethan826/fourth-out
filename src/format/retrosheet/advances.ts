@@ -1,10 +1,12 @@
-import { Array as Arr, Match, Option, Result, String, Struct } from "effect"
+import { Array as Arr, Match, Option, Predicate, Result, String, Struct }
+  from "effect"
 import { Base, DestinationKind, RunnerOrigin } from "../../domain/bases.ts"
+import { GameEventKind } from "../../domain/events.ts"
 import type { ExportPlay } from "../../domain/export.ts"
 import type {
   BatterPlayOutcomes, RunnerOutcome,
 } from "../../domain/outcomes.ts"
-import { RbiMark, RunMark } from "../../domain/plays.ts"
+import { BatterResult, RbiMark, RunMark } from "../../domain/plays.ts"
 import { baseDigits, originDigits } from "./digits.ts"
 import {
   OutAdvanceWithMixedCredit, refuse, SafeAdvanceWithOutCredit, type Written,
@@ -57,7 +59,7 @@ const writeAdvance = (
   const errorOnPlay = Option.exists(original[origin], (each) =>
     Arr.some(each.credits, hasError))
   const destination = yield* writeDestination(outcome, recordIndex, field,
-    errorOnPlay)
+    errorOnPlay, batterSafeInMain(play, origin))
   const credits = String.ReducerConcat.combineAll(
     Arr.map(outcome.credits, writeCredit))
   const annotation = writeRunMarks(outcome)
@@ -73,6 +75,17 @@ const writeAdvance = (
   ])
 })
 
+/**
+ * T09f: a fielded out with no out fielders, after a main-part error or on a
+ * chained play, leaves the batter safe, so a mixed group on his advance is
+ * written with `-`, not `X` (`3E1/G.B-3(E1/TH)(6E3)`, `36(1)/FO.B-2(6E1)`).
+ */
+const batterSafeInMain = (play: ExportPlay, origin: RunnerOrigin) =>
+  origin === RunnerOrigin.enums.Batter &&
+  Predicate.isTagged(play, GameEventKind.enums.BatterPlay) &&
+  play.result === BatterResult.enums.FieldedOut &&
+  Arr.isReadonlyArrayEmpty(play.fielders)
+
 /** An error within the same group as an out cancels that out (section 7.5). */
 const outDestination = (
   outcome: RunnerOutcome, base: string, recordIndex: number, field: string,
@@ -85,29 +98,30 @@ const outDestination = (
 /** A safe advance can use X only for a putout canceled by an error. */
 const safeDestination = (
   outcome: RunnerOutcome, base: string, recordIndex: number, field: string,
-  errorOnPlay: boolean,
+  errorOnPlay: boolean, safeInMain: boolean,
 ): Written => {
   const hasCleanHandler = Arr.some(outcome.credits, hasHandler)
   if (hasCleanHandler && !errorOnPlay) {
     return refuse(SafeAdvanceWithOutCredit, recordIndex, `${field}.credits`,
       "A safe outcome cannot credit a clean out without an error")
   }
-  const separator = Arr.some(outcome.credits, mixedCredit) ? "X" : "-"
+  const separator = !safeInMain && Arr.some(outcome.credits, mixedCredit)
+    ? "X" : "-"
   return Result.succeed(separator + base)
 }
 
 const writeDestination = (
   outcome: RunnerOutcome, recordIndex: number, field: string,
-  errorOnPlay: boolean,
+  errorOnPlay: boolean, safeInMain: boolean,
 ): Written => Match.valueTags(outcome, {
   [DestinationKind.enums.Out]: (outcome) =>
     outDestination(outcome, baseDigits[Struct.get(outcome, "at")],
       recordIndex, field),
   [DestinationKind.enums.Reached]: (outcome) =>
     safeDestination(outcome, baseDigits[outcome.base], recordIndex, field,
-      errorOnPlay),
+      errorOnPlay, safeInMain),
   [DestinationKind.enums.Home]: (outcome) =>
-    safeDestination(outcome, "H", recordIndex, field, errorOnPlay),
+    safeDestination(outcome, "H", recordIndex, field, errorOnPlay, safeInMain),
 })
 
 const writeRunMarks = (outcome: RunnerOutcome): string =>

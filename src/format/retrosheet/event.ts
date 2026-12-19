@@ -2,16 +2,17 @@ import {
   Array as Arr, Boolean, HashSet, Match, Option, Predicate, Record as Rec,
   Result, String,
 } from "effect"
-import { DestinationKind, RunnerOrigin, type Base } from "../../domain/bases.ts"
+import { Base, DestinationKind, RunnerOrigin } from "../../domain/bases.ts"
 import { GameEventKind, type BatterPlay } from "../../domain/events.ts"
 import type { ExportPlay } from "../../domain/export.ts"
 import { mainOutOrigins } from "../../domain/out-chain.ts"
-import type { BatterPlayOutcomes } from "../../domain/outcomes.ts"
+import type { BatterPlayOutcomes, CreditGroup, RunnerOutcome } from
+  "../../domain/outcomes.ts"
 import { BattedBallType, BatterResult, PlayMark } from "../../domain/plays.ts"
 import type { BattedBall } from "../../domain/play-records.ts"
 import { writeAdvances } from "./advances.ts"
 import { writeChain } from "./chain.ts"
-import { creditOrder } from "./credits.ts"
+import { creditOrder, hasError, writeCreditBody } from "./credits.ts"
 import {
   InterferenceFielderCount, InvalidBattedBallLocation, MissingBatterFielder,
   MultipleErrorFielders, UnexpectedBatterFielders, refuse, writeText,
@@ -83,9 +84,13 @@ const writeBatter = (
   play: typeof BatterPlay.Type, recordIndex: number,
 ): Written => Result.gen(function* () {
   const chain = mainOutOrigins(play)
-  const result = yield* writeResult(play, chain, recordIndex)
+  const error = mainErrorGroup(play, chain)
+  const result = yield* Option.match(error, {
+    onNone: () => writeResult(play, chain, recordIndex),
+    onSome: (group) => Result.succeed(writeCreditBody(group)),
+  })
   const [parts, remaining] = yield* writeParts(play.alongside, recordIndex,
-    "play.alongside", orderedOutcomes(play))
+    "play.alongside", batterAdvances(play, error, chain))
   const modifiers = yield* writeModifiers(play, recordIndex)
   const advances = yield* writeAdvances(play, remaining, chain, recordIndex)
   const alongside = Boolean.match(Arr.isReadonlyArrayNonEmpty(parts), {
@@ -96,6 +101,55 @@ const writeBatter = (
     result, alongside, modifiers, advances,
   ])
 })
+
+/** T09f task ruling 4: select the main error from the batter's stored credit order. */
+const mainErrorGroup = (
+  play: typeof BatterPlay.Type, chain: ReadonlyArray<Base>,
+) => {
+  if (play.result !== results.FieldedOut ||
+    Arr.isReadonlyArrayNonEmpty(play.fielders) ||
+    Arr.isReadonlyArrayNonEmpty(chain) ||
+    HashSet.has(play.marks, PlayMark.enums.Throw)) return Option.none<
+      typeof CreditGroup.Type>()
+  return Option.flatMap(play.runners[RunnerOrigin.enums.Batter], (outcome) =>
+    Predicate.isTagged(outcome, DestinationKind.enums.Out) ||
+    !Arr.every(Arr.drop(outcome.credits, 1), hasError)
+      ? Option.none()
+      : Option.filter(Arr.head(outcome.credits), mainErrorShape))
+}
+
+/** T09f task ruling 4: a nonthrowing error must follow at least one clean handler. */
+const mainErrorShape = (group: typeof CreditGroup.Type) => {
+  const clean = Arr.take(group.handlers, Arr.length(group.handlers) - 1)
+  return !group.throwingError && Arr.isReadonlyArrayNonEmpty(clean) &&
+    Arr.every(clean, (handler) => !handler.madeError) &&
+    Option.exists(Arr.last(group.handlers), (handler) => handler.madeError)
+}
+
+/**
+ * The batter's advance after the main part: past a main-part error, the
+ * groups after the first; on a chained play, every group in stored order,
+ * not `creditOrder`'s (T09f R9). With the batter safe the advance is
+ * written with `-`, so no `X` needs a mixed group first, and stored order is
+ * the order the checker's reader returns, which keeps the round trip exact.
+ */
+const batterAdvances = (play: typeof BatterPlay.Type,
+  error: Option.Option<typeof CreditGroup.Type>, chain: ReadonlyArray<Base>,
+): BatterPlayOutcomes => {
+  const outcomes = orderedOutcomes(play)
+  const origin = RunnerOrigin.enums.Batter
+  const outcome = play.runners[origin]
+  const remaining = Option.isSome(error)
+    ? Option.filter(Option.map(outcome, (each) => ({ ...each,
+      credits: Arr.drop(each.credits, 1) })), needsAdvance)
+    : Arr.isReadonlyArrayNonEmpty(chain) ? outcome : outcomes[origin]
+  return { ...outcomes, [origin]: remaining }
+}
+
+const needsAdvance = (outcome: RunnerOutcome) =>
+  !Predicate.isTagged(outcome, DestinationKind.enums.Reached) ||
+  outcome.base !== Base.enums.First || Option.isSome(outcome.cause) ||
+  Arr.isReadonlyArrayNonEmpty(outcome.credits)
 
 const requiresFielder: ReadonlyArray<BatterResult> = [
   results.FieldedOut, results.ReachedOnError, results.FoulFlyError,

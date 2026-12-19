@@ -1,6 +1,7 @@
 import { assert, expect, it } from "@effect/vitest"
 import { Result, String as Str } from "effect"
-import { RunnerOrigin } from "../../src/domain/bases.ts"
+import { Base, DestinationKind, RunnerOrigin } from
+  "../../src/domain/bases.ts"
 import { encodeGameEvent } from "../../src/domain/events.ts"
 import { positionCodes } from "../../tools/chadwick/columns.ts"
 import { auditCredits, creditPlay } from "../../tools/chadwick/credit-check.ts"
@@ -209,19 +210,14 @@ it.each([
     .toMatchObject({ fielders: positions(item.digits) })
 })
 
-it.each([
-  { text: "34E1/G34.2-3", reason: "main:$E$" },
-])("keeps the complete legacy translation of $text", (item) => {
-  const input = row({ EVENT_CD: "18", BAT_DEST_ID: "1",
-    BASE2_RUN_ID: "v9", RUN2_DEST_ID: "3", FLD_CD: "3" })
-  const old = translateLegacy(input, item.text, false, {})
-  assert(Result.isSuccess(old))
-  const play = creditPlay(old.success, item.text)
-  expect(play).toEqual({ event: old.success, unread: item.reason })
-  const counts = {}
-  auditCredits(play, input, item.text, counts)
-  expect(counts).toEqual({ creditsNotRead: 1,
-    [Str.ReducerConcat.combineAll(["creditsNotRead:", item.reason])]: 1 })
+it("reads the ordered handlers of a canceled batter out", () => {
+  expect(credited("34E1/G34.2-3", { EVENT_CD: "2", BAT_DEST_ID: "1",
+    BASE2_RUN_ID: "v9", RUN2_DEST_ID: "3", FLD_CD: "3",
+    ASS1_FLD_CD: "3", ASS2_FLD_CD: "4", ERR1_FLD_CD: "1",
+  })).toMatchObject({ fielders: [], runners: {
+    [origins.Batter]: { _tag: DestinationKind.enums.Reached,
+      base: Base.enums.First, credits: [group("34", "1")] },
+  } })
 })
 
 it("keeps repeated putouts and repeated assists across separate outs", () => {
