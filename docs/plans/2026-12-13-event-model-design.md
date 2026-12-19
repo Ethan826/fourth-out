@@ -2751,8 +2751,11 @@ program, over a file written from an `exportComplete` result
 3. A failure gives the `EventRef`s of the scorer's events that the
    record writes, so they are found at once.
 
-The export tranche decides how the file's records are matched with
-`cwevent`'s rows, and which records get a row (section 15).
+T09d settled the matching: each `play` line that is not `NP` gets one row, and
+nothing else does. It also compares each row with the original file's row for
+the same play, and checks the records an incomplete export writes, with a named
+rule for the end flag of a file that stops early
+(`docs/plans/2026-12-18-T09d-cwevent-round-trip-task.md`).
 
 It runs on synthetic fixtures committed to the repository and on real
 files in `data/retrosheet/` when present. It is a local check, outside
@@ -3937,7 +3940,8 @@ The owner answered these on 2026-12-15:
 - Question 6: (a). Every batter play keeps the batter it was entered
   with, the guided pad's included.
 - Question 7: (c), if the `cwevent` check shows that Retrosheet's tools do
-  not count such a run; otherwise (a).
+  not count such a run; otherwise (a). Settled as (a) on 2026-12-18: `cwevent` counts such
+  a run, and no real walk-off line from 2010 to 2023 writes one (T09d's task).
 - Called games: an export that leaves out only the call is complete, and
   it lists the call in `leftOut`. Section 11.5's fourth promise says
   otherwise today; the export tranche changes it.

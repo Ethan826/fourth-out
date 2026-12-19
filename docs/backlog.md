@@ -9,20 +9,22 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start: T09c is done (2026-12-18), so the next unit of work is T09d,
-the `cwevent` round trip, by the order the owner approved. Nothing is open: no
-tarlatan session, main pushed at T09c's landing, and the supervisor worktree to
-be reset to main before the next task review.
+Where to start: T09d is done (2026-12-18). Its check shows the export does not
+yet round-trip the real files (331 of 24,474 games agree), so the next work is
+the three fixes under "Found by T09d", in this order (coordinator's
+recommendation, 2026-12-18): the checker's credits, the writer's outs, every
+moving runner stated. Rerun `bun run chadwick:export` after each. Nothing is
+open: no tarlatan session, main pushed at T09d's landing, and the supervisor
+worktree to be reset to main before the next task review.
 
 - Done on 2026-12-18: T09c, the export projection (session `mxth78ic-sn9hu3`,
-  `b87c274`). `projectForExport` writes what the real files write, as the owner
-  ruled ("treat those as a source of truth, just like the rules"). Its session
-  record has the one landing change, the P16 property split in three.
-- Filed by T09c, not yet placed in the order: "Follow-up: bare identity values"
-  and "Follow-up for export: writer refusals", both below. T08b inherits the
-  import side of "Found while drafting T09c".
+  `b87c274`), and T09d, the round trip (session `mxtjohxu-b5t1hh`, `5738771`).
+  T09d's session record has the counts; its report is rewritten by each run.
+- Filed, not yet placed in the order: "Follow-up: bare identity values" and
+  "Follow-up for export: writer refusals", both below. T08b inherits the import
+  side of "Found while drafting T09c".
 - Approved to follow, in this order: T09d, the `cwevent` round trip over the
-  real games (next); the divergence-mark task
+  real games (done); the divergence-mark task
   (`docs/plans/2026-12-18-rule-divergences-design.md`); the audit checker task
   (roadmap items 1 and 2, `/OBS`, a runner who steals and goes on to the next
   base on the wild pitch, and the notice wording in `tools/chadwick/report.ts`);
@@ -755,9 +757,32 @@ wrote the Retrosheet writer, which has about ten bare `""` identities:
 `Arr.join(xs, "")` in `digits.ts`, `pitches.ts`, `event.ts`, `advances.ts` and
 `index.ts`; `() => ""` fallbacks in `event.ts:132` and `advances.ts:126-131`;
 and `cond ? "" : prefix + x` in `event.ts:78` and `advances.ts:46`. A small task
-rewrites every instance in `src/` (T09c's new files included, if any remain after
-its session), with tests unchanged. A lint rule that catches them is a change
+rewrites every instance in `src/` and `tools/` (T09c's new files included, if any remain after
+its session, and the two in `tools/chadwick` that T09d's last review found:
+`checkExport`'s and `pairPlays`'s `offset = 0` defaults), with tests unchanged. A lint rule that catches them is a change
 to the vendored rules in the skills repository and needs the owner's OK.
+
+## Found by T09d
+
+Each verified by the coordinator against the 2010 to 2023 event files; the
+counts are in `docs/plans/2026-12-18-T09d-session-record.md`. Together they make
+the export break the owner's rule that a round trip must not make the corpus
+invalid, so each is a task.
+
+1. **The checker's credits.** T08a's checker leaves fielding credits empty, so a
+   caught stealing or pickoff exported from a real game has no fielder and the
+   writer refuses it (10,192 games), and every out advance is written without
+   its group. Read the credits from the event text, as T08a2 reads the outs.
+2. **The writer's outs.** An out advance needs its fielder group: none of the
+   17,919 real ones lacks it, and `cwevent` does not count one without it. A
+   runner put out in a force or a double play is written in the event field, as
+   `64(1)3/GDP` and `64(1)/FO` are, where the writer now writes `6.1X2;BX1` and
+   `6.1X2;B-1`. Decide what the writer does with an out the scorer recorded
+   without credits; that may be the owner's.
+3. **Every moving runner stated.** The export writes only the outcomes the
+   scorer stated and leaves defaults implicit (T09c ruling 8). The files state
+   every runner who moves, and `cwevent` does not infer them: section 13.6's
+   walk-off `HR` in the tenth scores one run where the replay scores two.
 
 ## Follow-up for export: writer refusals
 
