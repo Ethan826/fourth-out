@@ -1,4 +1,4 @@
-import { Result } from "effect"
+import { Array as Arr, Result, String as Str } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { RunMark } from "../../src/domain/plays.ts"
@@ -102,10 +102,10 @@ export const outcomesFor = (
   }))
   const occupied = origins.filter((columns) => Boolean(row[columns.player]))
   const readings = outReadings(row, text)
-  const adjusted = forcedAdvances(row, occupied, counts)
+  const left = forcedRunnersLeft(row, occupied, counts)
   const outcomes: Record<string, object> = {}
-  for (const columns of occupied) {
-    const outcome = destination(adjusted, columns, counts, text, readings)
+  for (const columns of occupied.filter((each) => !left.includes(each))) {
+    const outcome = destination(row, columns, counts, text, readings)
     if (Result.isFailure(outcome)) return Result.fail(outcome.failure)
     outcomes[columns.origin] = outcome.success
   }
@@ -114,30 +114,40 @@ export const outcomesFor = (
       count(counts, "readFallback:location")
     }
   }
-  inferOrder(adjusted, occupied, outcomes, counts, readings)
+  inferOrder(row, occupied, outcomes, counts, readings)
   return Result.succeed(outcomes)
 }
 
-/** State the omitted advance when a third-out destination collides. */
-const forcedAdvances = (
+/**
+ * The runners a third-out play leaves on their bases unwritten, each
+ * counted as `forcedRunnerLeft`. Chadwick keeps such a runner on his base
+ * beside the runner forced onto it; the step accepts him there only with
+ * his outcome unstated (design section 7.7 as amended on 2026-12-19, T08a5
+ * ruling 3). A runner is left when a runner behind him ends on his base,
+ * or would have, had the runner on that base been moved on: so with the
+ * bases loaded and nothing written, the runners from first and second are
+ * both left.
+ */
+const forcedRunnersLeft = (
   row: Row, occupied: ReadonlyArray<OriginColumns>, counts: Counts,
-): Row => {
+): ReadonlyArray<OriginColumns> => {
   const outs = occupied.filter((each) => row[each.destination] === "0")
-  if (Number(row.OUTS_CT) + outs.length !== outsPerHalf) return row
-  const adjusted = { ...row }
+  if (Number(row.OUTS_CT) + outs.length !== outsPerHalf) return Arr.empty()
+  const ends = new Map(occupied.map((each) =>
+    [each, row[each.destination] ?? Str.empty] as const))
   const ordered = [batterColumn, ...runnerColumns]
+  const left = Arr.empty<OriginColumns>()
   for (const [index, runner] of runnerColumns.entries()) {
     const code = String(index + 1)
     const behind = ordered.slice(0, index + 1)
-    if (occupied.includes(runner) &&
-        adjusted[runner.destination] === code &&
-        behind.some((each) => occupied.includes(each) &&
-          adjusted[each.destination] === code)) {
-      adjusted[runner.destination] = String(Number(code) + 1)
-      count(counts, "forcedAdvanceOnThirdOut")
+    if (ends.get(runner) === code &&
+        behind.some((each) => ends.get(each) === code)) {
+      ends.set(runner, String(Number(code) + 1))
+      left.push(runner)
+      count(counts, "forcedRunnerLeft")
     }
   }
-  return adjusted
+  return left
 }
 
 /** Read the complete out order or retain the entire origin order. */

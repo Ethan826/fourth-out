@@ -22,7 +22,9 @@ import { statusAfterPlay } from "./game-ending.ts"
 import { placeRunner } from "./placed-runner.ts"
 import { afterThrowOrRunnerPlay, noted } from "./plate-appearance.ts"
 import { baseOf, originOrder } from "./places.ts"
-import { outsAfter, outsPerHalf, runsOf } from "./resolve.ts"
+import {
+  outsAfter, outsPerHalf, runsOf, staysUnstated,
+} from "./resolve.ts"
 import {
   battingTeam,
   plateAppearanceDue,
@@ -114,7 +116,10 @@ const runnerFrom = (
 
 /**
  * The bases after a play: each runner who ends safe on a base, with his
- * reach reference, his pitcher, his catcher and any override.
+ * reach reference, his pitcher, his catcher and any override. A base a
+ * third-out play leaves shared holds the runner who moved onto it, not
+ * the one who stayed unstated (design section 7.7, owner ruling of
+ * 2026-12-19); it matters only when the play ends the game (8.5).
  */
 const basesAfter = (
   state: GameState,
@@ -125,13 +130,16 @@ const basesAfter = (
   const runners = runnerFrom(state, ref, outcomes, battery)
   const isOn = (base: Base) => (each: ResolvedOutcome) =>
     Option.exists(baseOf(each.destination), (ended) => ended === base)
+  const movedOn = (base: Base) => (origin: RunnerOrigin) =>
+    Option.exists(outcomes[origin], (each) =>
+      isOn(base)(each) && !staysUnstated(origin, each))
+  const endedOn = (base: Base) => (origin: RunnerOrigin) =>
+    Option.exists(outcomes[origin], isOn(base))
+  const holderOf = (base: Base) =>
+    Option.orElse(Arr.findFirst(originOrder, movedOn(base)), () =>
+      Arr.findFirst(originOrder, endedOn(base)))
   const endsOn = (base: Base): Option.Option<RunnerOnBase> =>
-    Option.flatMap(
-      Arr.findFirst(originOrder, (origin) =>
-        Option.exists(outcomes[origin], isOn(base)),
-      ),
-      (origin) => runners[origin],
-    )
+    Option.flatMap(holderOf(base), (origin) => runners[origin])
   return {
     [Base.enums.First]: endsOn(Base.enums.First),
     [Base.enums.Second]: endsOn(Base.enums.Second),

@@ -95,9 +95,14 @@ export const report = (
   return [
     "# Chadwick differential check",
     "Runner destinations come from Chadwick. Section 7.7 defaults are " +
-      "checked only where the step refuses a stated outcome.",
-    "A runner left on his base in a third-out collision is stated at the " +
-      "next base under ruling 4.",
+      "checked for third-out stays and where the step refuses a stated " +
+      "outcome.",
+    Str.ReducerConcat.combineAll([
+      "A runner Chadwick leaves on his base beside a runner forced onto it ",
+      "by a third-out play is left unstated, counted as forcedRunnerLeft: ",
+      "the step keeps an unstated runner on his base when the play ends ",
+      "the half (design section 7.7, T08a5).",
+    ]),
     "Out locations and the order of outs come from event text where " +
       "it gives them. Missing or conflicting readings use named inferences.",
     Str.ReducerConcat.combineAll([

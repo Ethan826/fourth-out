@@ -3,7 +3,7 @@
  * runner's claim, or else his award, or else his default; and the checks
  * that read where every runner ends (design section 8.6).
  */
-import { Array as Arr, Match, Option, Order } from "effect"
+import { Array as Arr, Match, Option, Order, Predicate } from "effect"
 import {
   Base,
   DestinationKind,
@@ -84,10 +84,28 @@ export const resolveOutcomes = (
 }
 
 /**
+ * Whether a runner stays on his base by default: nothing states or implies
+ * an outcome for him and no award moves him (design section 7.7). No part
+ * implies a stay, so an unstated outcome that ends on its own base is one.
+ * The batter never stays.
+ */
+export const staysUnstated = (
+  origin: RunnerOrigin,
+  outcome: ResolvedOutcome,
+): boolean =>
+  Option.isNone(outcome.stated) &&
+  Option.exists(baseOf(outcome.destination), (base) => base === origin)
+
+/**
  * The first base two runners end on, with their origins in order
- * (design section 8.6, `RunnersOnOneBase`).
+ * (design section 8.6, `RunnersOnOneBase`). On a play whose outs bring
+ * the half to exactly three, a base shared by one runner who stays
+ * unstated and one other runner is no refusal (design section 7.7, owner
+ * ruling of 2026-12-19): the half is over, and the scorer left the stayer
+ * unwritten. Two other runners on that base are still refused.
  */
 export const runnersOnOneBase = (
+  state: GameState,
   ref: EventRef,
   outcomes: ResolvedOutcomes,
 ): Option.Option<RunnersOnOneBase> => {
@@ -96,12 +114,15 @@ export const runnersOnOneBase = (
     ([, destination]: Ended) =>
       Option.exists(baseOf(destination), (each) => each === base)
   const originOf = ([origin]: Ended) => origin
+  const endsHalf = outsAfter(state, outcomes) === outsPerHalf
   const sharedBy = (base: Base): Option.Option<RunnersOnOneBase> => {
     const origins = Arr.map(
       Arr.filter(destinationsOf(outcomes), endsOn(base)),
       originOf,
     )
-    return Arr.isReadonlyArrayNonEmpty(origins) && Arr.length(origins) > 1
+    return Arr.isReadonlyArrayNonEmpty(origins) &&
+      Arr.length(origins) > 1 &&
+      !(endsHalf && leftBeside(outcomes, origins))
       ? Option.some(new RunnersOnOneBase({ event: ref, base, origins }))
       : Option.none()
   }
@@ -186,6 +207,21 @@ const destinationsOf = (outcomes: ResolvedOutcomes): ReadonlyArray<Ended> => {
   const endedOf = (origin: RunnerOrigin) =>
     Option.map(outcomes[origin], (each): Ended => [origin, each.destination])
   return Arr.getSomes(Arr.map(originOrder, endedOf))
+}
+
+/**
+ * Whether the runners ending on one base are a runner who stays unstated
+ * and exactly one other (design section 7.7): one runner arriving by a
+ * stated outcome or a default arrival, never two.
+ */
+const leftBeside = (
+  outcomes: ResolvedOutcomes,
+  origins: ReadonlyArray<RunnerOrigin>,
+): boolean => {
+  const stays = (origin: RunnerOrigin) =>
+    Option.exists(outcomes[origin], (each) => staysUnstated(origin, each))
+  const arrivals = Arr.filter(origins, Predicate.not(stays))
+  return Arr.some(origins, stays) && Arr.length(arrivals) === 1
 }
 
 /** Whether a runner ends safe: on a base or across the plate. */

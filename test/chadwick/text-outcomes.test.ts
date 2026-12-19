@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest"
+import { Record as Rec } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
@@ -105,24 +106,25 @@ it.each([
 })
 
 it.each([
-  { outs: 2, text: "5(2)/FO/G56", dest: "1", inference: 1 },
-  { outs: 1, text: "5(2)/FO/G56.1-2", dest: "2", inference: undefined },
-])("states the forced runner's advance with $outs outs", (item) => {
+  { outs: 2, text: "5(2)/FO/G56", dest: "1", left: true },
+  { outs: 2, text: "5(2)/FO/G56.1-2", dest: "2", left: false },
+  { outs: 1, text: "5(2)/FO/G56.1-2", dest: "2", left: false },
+])("translates the forced runner of $text with $outs outs", (item) => {
   const { replay, cursor, before } = withRunners([2, 1], item.outs)
   const input = { ...before, EVENT_CD: "19", BAT_DEST_ID: "1",
     RUN1_DEST_ID: item.dest, RUN2_DEST_ID: "0", BATTEDBALL_CD: "G",
     PITCH_SEQ_TX: "X" }
   const counts: Counts = {}
+  const advanced = { [origins.First]: reached(bases.Second) }
   expectEvent(input, item.text, {
     ...batterPlay(before.BAT_ID, bat.FieldersChoice),
     battedBall: { type: BattedBallType.enums.Ground },
     runners: { [origins.Batter]: reached(bases.First),
-      [origins.First]: reached(bases.Second),
+      ...(item.left ? Rec.empty() : advanced),
       [origins.Second]: { ...out(bases.Third), credits: [handled("5")] } },
   }, counts)
   expect(counts).toEqual({ "read:mainOut": 1, forceRemovedAtOutFalse: 1,
-    ...(item.inference === undefined ? {} :
-      { forcedAdvanceOnThirdOut: item.inference }) })
+    ...(item.left ? { forcedRunnerLeft: 1 } : Rec.empty()) })
   expect(applyPlay(replay, cursor, input, item.text, {})).toBeUndefined()
   expect(replay.state.outs).toBe(item.outs === 2 ? 0 : 2)
 })

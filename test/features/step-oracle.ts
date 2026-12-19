@@ -135,7 +135,8 @@ const batterPlayed = (
     batterDefault(result),
     rule,
   )
-  if (places === undefined || !placesHold(state, places)) return undefined
+  if (places === undefined ||
+    !placesHold(state, places, stated, event.alongside)) return undefined
   const read = readOuts({
     places,
     stated,
@@ -187,7 +188,8 @@ const runnerPlayed = (
     ? { kind: "onBalk", runner: (origin) => origin + 1 }
     : noAward
   const places = placesAfter(state, stated, event.parts, undefined, rule)
-  if (places === undefined || !placesHold(state, places)) return undefined
+  if (places === undefined ||
+    !placesHold(state, places, stated, event.parts)) return undefined
   const read = readOuts({
     places,
     stated,

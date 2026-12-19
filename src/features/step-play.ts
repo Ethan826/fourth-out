@@ -38,7 +38,7 @@ const resolvePlay = (state: GameState, ref: EventRef, play: Play) =>
       Option.flatMap(award, (each) => conflictWithAward(ref, claims, each)),
     )
     const outcomes = resolveOutcomes(state, claims, play.batter, award)
-    yield* passing(runnersOnOneBase(ref, outcomes))
+    yield* passing(runnersOnOneBase(state, ref, outcomes))
     yield* passing(runnerPassed(ref, outcomes))
     yield* passing(tooManyOuts(state, ref, outcomes))
     const forces = forcesOf(state, outcomes, play.struckOut)

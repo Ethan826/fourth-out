@@ -1,9 +1,10 @@
 // Where the plain scorer (see ./step-oracle.ts) puts each runner after a
 // play, written from design section 7.7, task rulings 2 and 3 and
-// coordinator rulings 4, R1 (items 4 to 6) and R3 (item F2), not from
-// src/features. Places are numbers: 0 the batter, 1 to 3 the bases, 4
-// home; an out at a place is its negative.
-import { Predicate } from "effect"
+// coordinator rulings 4, R1 (items 4 to 6) and R3 (item F2), and the
+// owner's rulings of 2026-12-19 on a runner left on base by the third
+// out (T08a5 rulings 1 and 2), not from src/features. Places are numbers:
+// 0 the batter, 1 to 3 the bases, 4 home; an out at a place is its negative.
+import { Array as Arr, Predicate } from "effect"
 import { Base, DestinationKind, PlateBase } from "../../src/domain/bases.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
 import { RunnerPlayKind } from "../../src/domain/plays.ts"
@@ -144,29 +145,56 @@ export const placesAfter = (
   return places
 }
 
-/** Whether two safe runners end on one base, or one passes another. */
+/**
+ * Whether two safe runners end on one base, or one passes another. When
+ * the play makes the third out, a base may hold two runners if one of
+ * them is a runner on base the play says nothing about, still on his own
+ * base (design section 7.7 as amended on 2026-12-19); never three.
+ */
 const crowded = (
   safe: ReadonlyArray<readonly [number, number]>,
+  silent: ReadonlyArray<boolean>,
+  thirdOut: boolean,
 ): boolean => {
-  const onBases = safe.filter(([, at]) => at < 4).map(([, at]) => at)
-  if (new Set(onBases).size !== onBases.length) return true
+  const onBase = (base: number) => safe.filter(([, at]) => at === base)
+  const leftThere = (base: number) =>
+    onBase(base).some(([origin]) => origin === base && silent[origin])
+  const tooMany = (base: number) =>
+    onBase(base).length > 2 ||
+    (onBase(base).length === 2 && !(thirdOut && leftThere(base)))
+  if ([1, 2, 3].some(tooMany)) return true
   return safe.some(([behind, at]) =>
     safe.some(([ahead, there]) => ahead > behind && at > there),
   )
 }
 
-/** Whether a play's places break no rule of bases or outs. */
-export const placesHold = (state: Plain, places: Places): boolean => {
+/**
+ * Whether a play's places break no rule of bases or outs. `stated` holds
+ * each origin's stated outcome and `parts` the play's parts, which say
+ * who the play is silent about.
+ */
+export const placesHold = (
+  state: Plain,
+  places: Places,
+  stated: ReadonlyArray<RunnerOutcome | undefined>,
+  parts: ReadonlyArray<RunnerPlayPart>,
+): boolean => {
   const safe = places.flatMap((each, origin) =>
     each !== undefined && each > 0 ? [[origin, each] as const] : [],
   )
+  const named = parts.map(partSays).flatMap((each) =>
+    each === undefined ? Arr.empty() : [each[0]])
+  const silent = places.map((_, origin) =>
+    stated[origin] === undefined && !named.includes(origin))
   const outs = places.filter((each) => each !== undefined && each < 0).length
-  return !crowded(safe) && state.outs + outs <= 3
+  const total = state.outs + outs
+  return !crowded(safe, silent, total === 3) && total <= 3
 }
 
 /**
  * The state after a play's places, each crossing scoring a run only when
- * `counts` says so for its origin.
+ * `counts` says so for its origin. A base two runners end on holds the
+ * one who came from elsewhere (the owner's ruling of 2026-12-19).
  */
 export const played = (
   state: Plain,
@@ -185,7 +213,8 @@ export const played = (
   const runnerAt = (origin: number) =>
     origin === 0 ? atBat : state.bases[origin - 1]
   const occupant = (base: number) => {
-    const found = safe.find(([, each]) => each === base)
+    const there = safe.filter(([, each]) => each === base)
+    const found = there.find(([origin]) => origin !== base) ?? there[0]
     return found === undefined ? undefined : runnerAt(found[0])
   }
   const score: [number, number] = [state.score[0], state.score[1]]

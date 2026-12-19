@@ -55,8 +55,9 @@ declare const process: { cwd: () => string }
  * MissingOutFielders), bringing the total to 603, and moves parenthetical
  * into credits.ts.
  * T09f adds writeCreditBody, bringing the total to 604.
+ * T08a5 adds staysUnstated, bringing the total to 605.
  */
-const exportsAddedByT02 = 604
+const exportsAddedByT02 = 605
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>
