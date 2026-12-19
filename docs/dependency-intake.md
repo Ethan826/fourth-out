@@ -104,10 +104,19 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   supervised agent only as copies in the repository.
 - What: `decision-core-architecture`, `effect-v4`,
   `readable-functional-code` and `agent-baseline`, refreshed on
-  2026-12-16 to tag `v2.4.0` (commit
-  `00bf7bc0ed010a6489937ce9ad58dd507e35c0bd`). The prose linter in
-  `tools/prose/` and the ESLint fixtures in `lint-fixtures/` come from
-  the same commit.
+  2026-12-18 to tag `v3.0.0` (commit
+  `b2de7fbf1ca97975361b148814604c1d75eb8ee2`), from `v2.4.0` (commit
+  `00bf7bc`). The prose linter in `tools/prose/` and the ESLint fixtures
+  in `lint-fixtures/` come from the same commit; `lint-fixtures/` keeps its
+  own `eslint.config.js` (only the import path differs) and `prose/`.
+- What the refresh brought: v2.5.0 lets core code call `Object.freeze`
+  and restricts `Object.assign`; v2.6.0 judges array mutation by the
+  receiver's type, so a pure `push` is allowed and a mutating one inside
+  a class is flagged; v2.7.0 names identity values in effect-v4 and
+  readable-functional-code, tested with and without the new text (the
+  skills repository's `tests/effect-v4/identity-values/`); v3.0.0 adds the
+  baseline bullet that asks why a defect got through, so AGENTS.md has the
+  v4 block.
 - The reference lint config was checked against our exact ESLint package
   versions, and the Effect skill was checked against Effect 4.2.1.
 - We keep the vendored `tsdoc-gate.ts` for reference only. It needs

@@ -1,6 +1,6 @@
 ---
 name: effect-v4
-description: "How to write TypeScript with Effect v4 (the effect package, 4.x): the v3 names that no longer exist or changed meaning (Either, Context.Tag, Effect.catchAll, Schema.decode, Option.fromNullable and others), the combinator to use in place of each imperative pattern, tagged errors and no throwing in core code, lifting Option and Result into Effect, Schema decoding instead of type assertions, Match on tags, Combiner and Reducer instead of hand-written merges, the dual data-first and data-last convention, services as Context.Service behind Layers built once in a ManagedRuntime, tests that substitute a Layer rather than a global, and tests that enforce these rules. Use it in a project whose effect dependency is version 4: whenever you write, review or plan TypeScript there, when an Effect API name comes from memory, and when you add a service, a Layer, a runtime or a test double. Not for a project on effect 3, where its names are wrong. Checked against effect 4.2.1."
+description: "How to write TypeScript with Effect v4 (the effect package, 4.x): the v3 names that no longer exist or changed meaning (Either, Context.Tag, Effect.catchAll, Schema.decode, Option.fromNullable and others), the combinator to use in place of each imperative pattern, tagged errors and no throwing in core code, lifting Option and Result into Effect, Schema decoding instead of type assertions, Match on tags, Combiner and Reducer instead of hand-written merges, named identity values (String.empty, a Reducer's combineAll) instead of a bare empty string or a sum from 0, the dual data-first and data-last convention, services as Context.Service behind Layers built once in a ManagedRuntime, tests that substitute a Layer rather than a global, and tests that enforce these rules. Use it in a project whose effect dependency is version 4: whenever you write, review or plan TypeScript there, when an Effect API name comes from memory, and when you add a service, a Layer, a runtime or a test double. Not for a project on effect 3, where its names are wrong. Checked against effect 4.2.1."
 license: MIT
 ---
 
@@ -287,7 +287,7 @@ syntax, and the exception says how to gate it:
   cannot see a tag. Convert a library's thrown error into a tagged
   domain error at the boundary.
 - non-null assertions (`x!`) and type assertions other than `as const`.
-- loops, `.push`, `.length`, `array[0]`, `throw`, `try`, and `async`
+- loops, `.push` on an array, `.length`, `array[0]`, `throw`, `try`, and `async`
   away from a boundary. The table in "Reach for the combinator" gives
   the replacement for each.
 
@@ -511,6 +511,54 @@ the global `Number` in that file.
 `Option.makeReducer` skips `None` and combines the `Some` values.
 `Option.makeReducerFailFast` returns `None` as soon as one input is
 `None`. Pick the one whose rule you mean, and say which in the name.
+
+### Identity values have names
+
+An identity value written bare is a magic constant, like any other
+unnamed number: `""`, `[]`, `{}`, `0` at the start of a sum, `1` at the
+start of a product, and `true` or `false` at the start of an all or an
+any. Each is a `Reducer`'s `initialValue`, and `effect` names it:
+`String.empty`, `Arr.empty()`, `Record.empty()`, and the reducers
+`String.ReducerConcat`, `Number.ReducerSum`, `Number.ReducerMultiply`,
+`Boolean.ReducerAnd` and `Boolean.ReducerOr`.
+
+- A concatenation is `String.ReducerConcat.combineAll` over its pieces.
+  A chain of `+` that starts from `""` hides the identity.
+- An optional piece is an `Option`; drop the `None`s with `Arr.getSomes`
+  and fold what is left.
+- A piece a flag decides is `Boolean.match` with `String.empty` for the
+  false case, never `flag ? "*" : ""`.
+- A sum, product, all or any over a list is its reducer's `combineAll`,
+  never a reduce from a bare start.
+
+```ts
+import { Array as Arr, Boolean, Option, String } from "effect"
+
+interface Pitch {
+  readonly blocked: boolean
+  readonly letter: string
+}
+
+/** The marker when the flag is set, else nothing. */
+const markedIf = (flag: boolean, marker: string): string =>
+  Boolean.match(flag, { onFalse: () => String.empty, onTrue: () => marker })
+
+const writePitch = (pitch: Pitch): string =>
+  String.ReducerConcat.combineAll([markedIf(pitch.blocked, "*"), pitch.letter])
+
+const writeMarks = (marks: ReadonlyArray<Option.Option<string>>): string =>
+  String.ReducerConcat.combineAll(Arr.getSomes(marks))
+
+const noPitches: ReadonlyArray<Pitch> = Arr.empty()
+```
+
+`Boolean` and `String` here are Effect's modules, and they shadow the
+globals in that file; a file that also calls the global `String(...)`
+imports the module under another name (`String as Str`).
+
+A join with a real separator, such as `Arr.join(parts, ";")`, is not a
+concatenation and stays as it is. A `0` or `1` that is a count, an index
+or a bound is a number, which "Durations and named numbers" covers.
 
 ## Write effectful functions with Effect.fn
 
@@ -766,8 +814,20 @@ that a machine can check, add a test that fails the build:
   `==` or `!=` against `null` or `undefined`. ESLint's core
   `no-restricted-properties` rule (checked in ESLint 10.16.0) does the
   first with `allowObjects` set to the names of the Effect modules. It matches names and not types, so
-  a local variable named like a module escapes. `no-restricted-syntax`
-  does the second. A lint config copied from another project must be
+  a local variable named like a module escapes. The same rule bans the
+  native `Object` functions, with one exception: effect 4.2.1 has no
+  function that freezes a value, so core code may call `Object.freeze` on
+  a value it has just built. `no-restricted-syntax`
+  does the second.
+- Mutation: an assignment to a field or an element, and a mutating array
+  method such as `push` or `splice` on a value whose type is an array.
+  eslint-plugin-functional's `immutable-data` rule does this from the
+  receiver's type, so a pure operation that happens to share the name,
+  such as a persistent stack's `push`, which returns a new stack, is
+  allowed. Set `ignoreClasses: "fieldsOnly"`, so that a class may assign
+  its own fields but not mutate an array. A ban on the name `.push`
+  would refuse the pure operation too. The rule tests for the name
+  `Array`, so a mutable tuple type escapes. A lint config copied from another project must be
   checked against the table in "Reach for the combinator" row by row. One
   that bans only `array[0]`, `.push` and `.length` lets every native
   `.filter` and `.map` through.
