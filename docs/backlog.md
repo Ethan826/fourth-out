@@ -9,22 +9,14 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-18, evening): T08a3, the checker's
-fielding credits, is open as tarlatan session `mxtowz5h-huqi3x`, after one
-correction (one round left). Next in it: read the owner's check (verify, engine,
-`bun run chadwick:check` against `data/cwevent/report-before-T08a3.md` in the
-worktree), record it as a ruling, then `tl review --waive --attest`. Its
-results so far: 2,048,148 rows agree with Chadwick's putouts, assists and
-errors, none differ, 7,055 unread forms are counted by name, and no game's
-result changed. `bun run chadwick:export` then agrees on 4,981 games (was 331);
-the writer refuses 18,311 for a force out with no batter fielder (`36(1)`) and
-948 for an error-canceled part out, which are the next task's: "Found by T09d",
-item 2, the writer's outs. Then item 3, every moving runner stated.
-
-Main is pushed with this checkpoint, including `636d8e4` and `138b184`
-(T08a3's task and its review answers, the AGENTS.md identity rule) and
-`da422bb` (skills v3.0.0 vendored, the v4 baseline block). The supervisor
-worktree holds T08a3's uncommitted work.
+Where to start (checkpoint of 2026-12-18, late evening): T08a3, the checker's
+fielding credits, is done and pushed (session `mxtowz5h-huqi3x`, `b22d429`;
+its session record has the counts). Nothing is open: no tarlatan session, main
+pushed, and the supervisor worktree to be reset to main before the next task
+review. The next task is "Found by T09d", item 2, the writer's outs: the export
+now agrees on 4,981 games (was 331), and the writer refuses 18,311 for a force
+out with no batter fielder (`36(1)`) and 948 for an error-canceled part out.
+Then item 3, every moving runner stated.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -38,6 +30,7 @@ since fourth-out's existing instances would fail it.
 - Done on 2026-12-18: T09c, the export projection (session `mxth78ic-sn9hu3`,
   `b87c274`), and T09d, the round trip (session `mxtjohxu-b5t1hh`, `5738771`).
   T09d's session record has the counts; its report is rewritten by each run.
+  T08a3, the checker's fielding credits (session `mxtowz5h-huqi3x`, `b22d429`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -789,7 +782,7 @@ counts are in `docs/plans/2026-12-18-T09d-session-record.md`. Together they make
 the export break the owner's rule that a round trip must not make the corpus
 invalid, so each is a task.
 
-1. **The checker's credits.** T08a's checker leaves fielding credits empty, so a
+1. **The checker's credits.** Done by T08a3 (`b22d429`). T08a's checker leaves fielding credits empty, so a
    caught stealing or pickoff exported from a real game has no fielder and the
    writer refuses it (10,192 games), and every out advance is written without
    its group. Read the credits from the event text, as T08a2 reads the outs.
