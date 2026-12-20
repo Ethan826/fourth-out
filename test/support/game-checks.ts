@@ -1,5 +1,5 @@
 import { expect } from "@effect/vitest"
-import { Option, Predicate, Result } from "effect"
+import { Array as Arr, Option, Predicate, Result } from "effect"
 import {
   Base,
   DestinationKind,
@@ -11,10 +11,10 @@ import { GameStatusTag } from "../../src/domain/game-status.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import type { Resolution } from "../../src/domain/resolution.ts"
 import { ReachedOnTag, type GameState } from "../../src/domain/state.ts"
-import { oracleView } from "../features/step-oracle.ts"
 import type { Stepped } from "./games.ts"
-import { codesOf, thirdOutView } from "./resolved.ts"
-import { view } from "./step.ts"
+import { compareChecks, type Comparison } from "./row-comparisons.ts"
+
+export { checkOracle } from "./row-comparisons.ts"
 
 /** The destination kind of an out. */
 const Outs = DestinationKind.enums.Out
@@ -34,9 +34,8 @@ export const batting = (state: GameState) =>
 
 /** The players on base. */
 const onBase = (state: GameState) =>
-  [Base.enums.First, Base.enums.Second, Base.enums.Third].flatMap((base) =>
-    Option.toArray(state.bases[base]).map((each) => each.player),
-  )
+  Arr.getSomes([state.bases[Base.enums.First], state.bases[Base.enums.Second],
+    state.bases[Base.enums.Third]]).map((each) => each.player)
 
 /** Whether an event is a play: a batter play or a runner play. */
 const isPlay = (row: Stepped) =>
@@ -89,10 +88,10 @@ const outOrders = (resolution: Option.Option<Resolution>) =>
  */
 const checkThirdOut = (resolution: Option.Option<Resolution>) => {
   const thirdOut = Option.flatMap(resolution, (each) => each.thirdOut)
-  const orders = outOrders(resolution)
-  const ordered =
-    orders.length > 0 && orders.every(([, order]) => order !== undefined)
   Option.map(thirdOut, (each) => {
+    const orders = outOrders(resolution)
+    const ordered =
+      orders.length > 0 && orders.every(([, order]) => order !== undefined)
     const outs = outsOnPlay(resolution)
     expect(Option.isSome(each.origin)).toBe(outs === 1 || ordered)
     if (ordered) {
@@ -125,48 +124,24 @@ export const isFoulFlyError = (row: Stepped) =>
 
 /** Asserts P9, the runner property and the third out on every row. */
 export const checkRows = (rows: ReadonlyArray<Stepped>) => {
+  const checks = Arr.empty<Comparison>()
   for (const row of rows) {
-    expect(row.givenAfter).toBe(row.givenBefore)
+    checks.push([row.givenAfter, row.givenBefore])
     Result.match(row.result, {
       onFailure: (refusal) => {
-        expect(refusal.event).toEqual(row.event.ref)
+        checks.push([refusal.event, row.event.ref])
       },
       onSuccess: ({ after, resolution }) => {
-        expect(Option.isSome(resolution)).toBe(isPlay(row))
+        checks.push([Option.isSome(resolution), isPlay(row)])
         const players = onBase(after)
-        expect(new Set(players).size).toBe(players.length)
+        checks.push([new Set(players).size, players.length])
         const order: ReadonlyArray<string> = after.lineups[batting(after)].slots
-        for (const player of players) expect(order).toContain(player)
+        for (const player of players) checks.push([order.includes(player), true])
         checkThirdOut(resolution)
       },
     })
   }
-}
-
-/**
- * Asserts the plain scorer agrees with the step after every event: the
- * state's fields, and on a play each runner's resolved destination,
- * which crossings count, and the third out's runner and kind
- * (coordinator ruling R1, item 8).
- */
-export const checkOracle = (rows: ReadonlyArray<Stepped>) => {
-  for (const row of rows) {
-    expect([row.event.ref, Result.isSuccess(row.result)]).toEqual([
-      row.event.ref,
-      row.plainAfter !== undefined,
-    ])
-    if (Result.isSuccess(row.result) && row.plainAfter !== undefined) {
-      const applied = row.result.success
-      expect(applied.after.status).toEqual(row.plainAfter.status)
-      const orders = row.ordersBefore
-      expect(view(applied.after)).toEqual(oracleView(row.plainAfter, orders))
-      const play = Option.isSome(applied.resolution)
-        ? { codes: codesOf(applied), thirdOut: thirdOutView(applied) }
-        : undefined
-      const plain = row.plainAfter.play
-      expect([row.event.ref, play]).toEqual([row.event.ref, plain])
-    }
-  }
+  compareChecks(checks)
 }
 
 /** A half-inning's tally while it is open. */

@@ -10,16 +10,13 @@
 // ./step-properties.test.ts, each checked against the oracle, the
 // balance and the batting order.
 import { describe, expect, it } from "@effect/vitest"
-import { Match, Option, Predicate, Result } from "effect"
+import { Option, Predicate, Result, String } from "effect"
 import { Base, DestinationKind } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import type { RunnerOutcome } from "../../src/domain/outcomes.ts"
 import { PendingResult, PitchOutcome } from "../../src/domain/pitch.ts"
 import { BatterResult, ThirdOutKind } from "../../src/domain/plays.ts"
-import {
-  BatterMayNotRun,
-  type Inconsistency,
-} from "../../src/features/step.ts"
+import { BatterMayNotRun } from "../../src/features/step.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import {
   batting,
@@ -91,25 +88,22 @@ const tallySince = (row: Stepped, since: SincePlay, seen: Seen) => {
   const event = row.event.event
   if (!Result.isSuccess(row.result)) return
   const after = row.result.success.after
-  Match.value(event).pipe(
-    Match.tag(GameEventKind.enums.Pitch, ({ outcome }) => {
-      since.lastPitch = outcome
-      since.movedAfterInPlay = false
-    }),
-    Match.tag(GameEventKind.enums.RunnerPlay, () => {
-      const batted = inPlay.includes(since.lastPitch)
-      if (batted && moved(row, after)) since.movedAfterInPlay = true
-    }),
-    Match.tag(GameEventKind.enums.BatterPlay, ({ result }) => {
-      const split = since.movedAfterInPlay
-      if (result === BatterResult.enums.GroundRuleDouble && split) {
-        seen.groundRuleAfterMove += 1
-      }
-      since.lastPitch = ""
-      since.movedAfterInPlay = false
-    }),
-    Match.orElse(() => undefined),
-  )
+  if (Predicate.isTagged(event, GameEventKind.enums.Pitch)) {
+    since.lastPitch = event.outcome
+    since.movedAfterInPlay = false
+  }
+  if (Predicate.isTagged(event, GameEventKind.enums.RunnerPlay)) {
+    const batted = inPlay.includes(since.lastPitch)
+    if (batted && moved(row, after)) since.movedAfterInPlay = true
+  }
+  if (Predicate.isTagged(event, GameEventKind.enums.BatterPlay)) {
+    const split = since.movedAfterInPlay
+    if (event.result === BatterResult.enums.GroundRuleDouble && split) {
+      seen.groundRuleAfterMove += 1
+    }
+    since.lastPitch = String.empty
+    since.movedAfterInPlay = false
+  }
 }
 
 /** Whether a stated outcome is an out at first with no removed force. */
@@ -135,12 +129,7 @@ const statesStrikeoutRunner = (row: Stepped) => {
 const tallyStrikeout = (row: Stepped, since: SincePlay, seen: Seen) => {
   if (!statesStrikeoutRunner(row)) return
   if (Result.isSuccess(row.result)) seen.ranOnStrikeout += 1
-  const isMayNotRun = (failure: Inconsistency) =>
-    Match.value(failure).pipe(
-      Match.tag("BatterMayNotRun", () => true),
-      Match.orElse(() => false),
-    )
-  if (Result.isFailure(row.result) && isMayNotRun(row.result.failure)) {
+  if (Result.isFailure(row.result) && Predicate.isTagged(row.result.failure, "BatterMayNotRun")) {
     const refusal = new BatterMayNotRun({ event: row.event.ref })
     expect(row.result.failure).toEqual(refusal)
     seen.mayNotRun += 1

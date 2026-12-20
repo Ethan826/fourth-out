@@ -104,10 +104,10 @@ const walk = (node: ts.Node, visit: (node: ts.Node) => void): void => {
   ts.forEachChild(node, (child) => { walk(child, visit) })
 }
 
-/** Resolves local and imported types using only the supplied trees. */
-export const checkerFor = (
+/** Creates a compiler program using only the supplied trees. */
+export const programFor = (
   files: ReadonlyArray<ts.SourceFile>,
-): ts.TypeChecker => {
+): ts.Program => {
   const fromRoot = (path: string) => path.startsWith("/") ? path : `/${path}`
   const indexed = new Map(files.map((file) => [fromRoot(file.fileName), file]))
   const host: ts.CompilerHost = {
@@ -123,8 +123,11 @@ export const checkerFor = (
   }
   const options = { noLib: true, types: [], module: ts.ModuleKind.Preserve }
   return ts.createProgram(files.map((file) => file.fileName), options, host)
-    .getTypeChecker()
 }
+
+/** Resolves local and imported types using only the supplied trees. */
+export const checkerFor = (files: ReadonlyArray<ts.SourceFile>): ts.TypeChecker =>
+  programFor(files).getTypeChecker()
 
 /** Finds the record declarations used as fields by recognized schema calls. */
 export const fieldRecords = (

@@ -8,13 +8,13 @@ import type { Game, GameEntry } from "../../src/domain/game-ledger.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
-import { ReplayOutcome } from "../../src/domain/replay.ts"
+import { ReplayOutcome, ReplayResult } from "../../src/domain/replay.ts"
 import { foldLedger } from "../../src/features/fold.ts"
 import { modelGame } from "./decision-model.ts"
 import { opened, success } from "./decisions.ts"
 import { appended, setupEntry } from "./encoded.ts"
 import { parkMiller, playScript, type Stepped } from "./games.ts"
-import { commandFrom, runCommand } from "./generated-decisions.ts"
+import { commandFrom, runCommand, type CommandModel } from "./generated-decisions.ts"
 import { decoded } from "./issues.ts"
 import { lateGame } from "./late-games.ts"
 import { ball, comment, override, play, strike, strikeout, thrown } from "./plays.ts"
@@ -40,7 +40,7 @@ const signalGame = (script: ReadonlyArray<number>, known: boolean) => {
 }
 
 /** Keep generated scorer commands whose resulting ledgers still replay. */
-const decisionGame = (script: ReadonlyArray<number>): Game => {
+export const decisionGameReference = (script: ReadonlyArray<number>): Game => {
   let entries: ReadonlyArray<GameEntry> = [opened().entry]
   for (const draw of script) {
     const game = success(foldLedger(entries))
@@ -56,6 +56,27 @@ const decisionGame = (script: ReadonlyArray<number>): Game => {
       Predicate.isTagged(row, ReplayOutcome.enums.Applied))) entries = candidate
   }
   return success(foldLedger(entries))
+}
+
+/** Keep replayable decisions, reusing the replay the decision already computed. */
+export const decisionGame = (script: ReadonlyArray<number>): Game => {
+  const root = opened().entry
+  let model: CommandModel = success(modelGame([root]))
+  for (const draw of script) {
+    const { entries, setup } = model.game
+    const attempt = runCommand(entries, commandFrom(draw, model))
+    if (Result.isFailure(attempt)) continue
+    const { entry, replay: played } = attempt.success
+    if (!Predicate.isTagged(played, ReplayResult.enums.Replayed)) continue
+    const rows = played.rows
+    if (!rows.every(Predicate.isTagged(ReplayOutcome.enums.Applied))) continue
+    const last = rows.at(-1)
+    const state = Predicate.isTagged(last, ReplayOutcome.enums.Applied)
+      ? last.after : played.initial
+    model = { game: { entries: [...entries, entry], setup }, played, state,
+      firstError: undefined }
+  }
+  return success(foldLedger(model.game.entries))
 }
 
 /** Nine scoreless innings with each team's pitcher batting ninth. */

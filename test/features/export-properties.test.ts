@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Arbitrary, Equal, Option, Predicate, Schema } from "effect"
+import { Arbitrary, Array as Arr, Equal, Option, Predicate, Result, Schema } from "effect"
 import { Base } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import { ExportResultKind, type ExportResult } from "../../src/domain/export.ts"
@@ -11,8 +11,9 @@ import { projectForExport } from "../../src/features/export.ts"
 import { replay } from "../../src/features/replay.ts"
 import { success } from "../support/decisions.ts"
 import { header } from "../support/export.ts"
-import { exportGames } from "../support/export-games.ts"
-import { commands } from "../support/generated-decisions.ts"
+import { decisionGame, decisionGameReference, exportGames } from "../support/export-games.ts"
+import { commandFrom, commands, runCommand } from "../support/generated-decisions.ts"
+import { modelGame } from "../support/decision-model.ts"
 
 const kinds = GameEventKind.enums
 const seed = Arbitrary.schema(Schema.Int.check(Schema.isBetween({
@@ -44,13 +45,14 @@ const checkPartition = (game: Game, result: ExportResult) => {
   const omitted = result.projection.leftOut.map(({ event }) => event)
   const all = [...written, ...omitted]
   expect(all).toHaveLength(game.events.length)
+  const byCounter = Arr.groupBy(all, (ref) => String(ref.entry.counter))
   for (const { ref } of game.events) {
-    expect(all.filter((actual) => Equal.equals(actual, ref))).toEqual([ref])
+    const candidates = byCounter[String(ref.entry.counter)] ?? Arr.empty()
+    expect(candidates.filter((actual) => Equal.equals(actual, ref))).toEqual([ref])
   }
 }
 
-const checkCompleteness = (game: Game, result: ExportResult) => {
-  const rows = appliedRows(game)
+const checkCompleteness = (game: Game, result: ExportResult, rows: ReturnType<typeof appliedRows>) => {
   const changed = result.projection.leftOut.some(({ event }) => {
     const input = game.events.find(({ ref }) => Equal.equals(ref, event))
     const row = rows.find((row) => Equal.equals(row.event, event))
@@ -62,8 +64,7 @@ const checkCompleteness = (game: Game, result: ExportResult) => {
     ? ExportResultKind.enums.Incomplete : ExportResultKind.enums.Complete })
 }
 
-const coverage = (game: Game, result: ExportResult) => {
-  const rows = appliedRows(game)
+const coverage = (game: Game, result: ExportResult, rows: ReturnType<typeof appliedRows>) => {
   const seen = new Set<string>()
   game.events.forEach(({ event }, index) => {
     const row = rows[index]
@@ -99,9 +100,10 @@ const partitionsAndClassifies = (
   const seen = new Set<string>()
   for (const game of exportGames(number, script)) {
     const result = success(projectForExport(game, header))
+    const rows = appliedRows(game)
     checkPartition(game, result)
-    checkCompleteness(game, result)
-    for (const kind of coverage(game, result)) seen.add(kind)
+    checkCompleteness(game, result, rows)
+    for (const kind of coverage(game, result, rows)) seen.add(kind)
   }
   expect(seen).toEqual(new Set([
     "known", "unseen", "between pitches", "change", "call", "extra half",
@@ -109,15 +111,46 @@ const partitionsAndClassifies = (
   ]))
 }
 
-// Twelve runs in three tests of four, so each stays inside the default
-// timeout under a full parallel run (T09c landing, 2026-12-18).
-const fourRuns = { arbitrary: { runs: 4 } }
+// Each run checks the full coverage set. Twelve separate tests leave room
+// for load even when the first run initializes the scorer.
+for (let run = 1; run <= 12; run += 1) {
+  it.prop(`P16 partitions every effective event and classifies completeness (${String(run)} of 12)`,
+    [seed, commands], partitionsAndClassifies, { arbitrary: { runs: 1 } })
+}
 
-it.prop("P16 partitions every effective event and classifies completeness (1 of 3)",
-  [seed, commands], partitionsAndClassifies, fourRuns)
-
-it.prop("P16 partitions every effective event and classifies completeness (2 of 3)",
-  [seed, commands], partitionsAndClassifies, fourRuns)
-
-it.prop("P16 partitions every effective event and classifies completeness (3 of 3)",
-  [seed, commands], partitionsAndClassifies, fourRuns)
+it("generates the reference ledger through accepted edits and a refusal", () => {
+  const script = [
+    32, // A writes two comments at the end.
+    1048644, // A replaces that record with two other comments.
+    70, // A removes the original record.
+    7, // A takes back the removal.
+    0, // A writes before a missing entry, which is refused.
+  ]
+  const accepted = new Set<string>()
+  const checkDraw = (draw: number, index: number) => {
+    const before = decisionGameReference(script.slice(0, index))
+    const command = commandFrom(draw, success(modelGame(before.entries)))
+    const attempt = runCommand(before.entries, command)
+    const prefix = script.slice(0, index + 1)
+    const reference = decisionGameReference(prefix)
+    expect(decisionGame(prefix)).toEqual(reference)
+    if (reference.entries.length > before.entries.length) {
+      expect(Result.isSuccess(attempt)).toBe(true)
+      accepted.add(command.kind)
+    }
+    return attempt
+  }
+  const attempts = Arr.map(script, checkDraw)
+  expect(accepted).toEqual(new Set(["write", "replace", "remove", "takeBack"]))
+  expect(Arr.some(attempts, Result.isFailure)).toBe(true)
+  const strikeoutsAndEdits = [
+    0x1c020, // A writes a strikeout and a comment.
+    0x1c020, // A writes the second strikeout and a comment.
+    0x1c020, // A writes the third strikeout, ending the half, and a comment.
+    0x1c068, // B writes the next side's first strikeout and a comment.
+    0x200070, // A writes two comments at the end.
+    0x400004, // A attempts a setup replacement at a missing entry.
+    15, // B takes back its strikeout record.
+  ]
+  expect(decisionGame(strikeoutsAndEdits)).toEqual(decisionGameReference(strikeoutsAndEdits))
+})

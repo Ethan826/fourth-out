@@ -50,24 +50,26 @@ const seed = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 })),
 )
 
-it.prop("P10 and both oracle checks through generated endings",
-  [seed, Arbitrary.array(seed, { minLength: 2, maxLength: 6 })],
-  ([number, tail]) => {
-    const rows = lateGame(number, tail)
-    expect(rows.some(({ before }) => gameEnded(before.status))).toBe(true)
-    checkRows(rows)
-    checkBalance(rows)
-    checkOracle(rows)
-    for (const row of rows) {
-      checkEnding(row)
-      if (Result.isSuccess(row.result) && row.scoredAfter !== undefined) {
-        expect(actualState(row.result.success.after))
-          .toEqual(expectedState(row.scoredAfter))
+for (let run = 1; run <= 3; run += 1) {
+  it.prop(`P10 and both oracle checks through generated endings (${String(run)} of 3)`,
+    [seed, Arbitrary.array(seed, { minLength: 2, maxLength: 6 })],
+    ([number, tail]) => {
+      const rows = lateGame(number, tail)
+      expect(rows.some(({ before }) => gameEnded(before.status))).toBe(true)
+      checkRows(rows)
+      checkBalance(rows)
+      checkOracle(rows)
+      for (const row of rows) {
+        checkEnding(row)
+        if (Result.isSuccess(row.result) && row.scoredAfter !== undefined) {
+          expect(actualState(row.result.success.after))
+            .toEqual(expectedState(row.scoredAfter))
+        }
       }
-    }
-  },
-  { arbitrary: { runs: 18 } },
-)
+    },
+    { arbitrary: { runs: 6 } },
+  )
+}
 
 it("generates each ending, call refusal, and placed runner outcome", () => {
   const rows = [0, 1, 2, 3, 7].flatMap((seed) => lateGame(seed))

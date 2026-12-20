@@ -12,6 +12,7 @@ import ts from "typescript"
 import {
   checkFile,
   checkSources,
+  checkSourcesReference,
   isScanned,
   sourcesUnder,
   type FileSystem,
@@ -108,6 +109,18 @@ describe("the TSDoc gate over src/", () => {
     expect(result.findings).toEqual([])
     expect(result.exported).toBeGreaterThanOrEqual(exportsAddedByT02)
   })
+})
+
+it("matches the reference scan on documented, undocumented and invalid files", () => {
+  const sources = [...sourcesUnder("/src", inMemory),
+    { path: "/src/bad.ts", text: "export const = \n" },
+    { path: "/src/fields.ts", text: "export const fields = { value: Schema.String }\n" },
+    { path: "/src/reader.ts", text: "import { fields } from './fields.ts'\nexport const S = Schema.Struct(fields)\n" },
+    { path: "/src/exports.ts", text: "export { missing }\n" },
+    { path: "/src/empty.ts", text: "/** */\nexport const empty = 1\n" },
+    { path: "/src/line.ts", text: "/** A. */\n// note\nexport const a = 1\n" },
+  ]
+  expect(checkSources(sources, 10, 10)).toEqual(checkSourcesReference(sources, 10, 10))
 })
 
 it("documents the checker exports", () => {

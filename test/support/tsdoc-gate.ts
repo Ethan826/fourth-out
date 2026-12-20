@@ -19,8 +19,9 @@
 // property scan for the scope of its checks.
 import { lstatSync, readdirSync, readFileSync } from "node:fs"
 import ts from "typescript"
+import { parseReference } from "./tsdoc-parse-reference.ts"
 import {
-  fieldRecords, visitProperties, type SchemaRecords,
+  fieldRecords, programFor, visitProperties, type SchemaRecords,
 } from "./tsdoc-properties.ts"
 
 /** A source file's path and text. */
@@ -143,19 +144,6 @@ const checkParsed = (
 export const checkFile = (file: ts.SourceFile, path: string): GateResult =>
   checkParsed(file, path, fieldRecords([file]))
 
-/** Parses a source or reports a syntax error that prevents checking it. */
-const parse = ({ text, path }: Source): ts.SourceFile | Finding => {
-  const { diagnostics = [] } = ts.transpileModule(text, {
-    fileName: path, reportDiagnostics: true,
-    compilerOptions: { noResolve: true, noLib: true },
-  })
-  if (diagnostics.length === 0) {
-    return ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
-  }
-  const message = "does not parse; the gate cannot check it"
-  return { file: path, line: 0, message }
-}
-
 const isParsed = (source: ts.SourceFile | Finding): source is ts.SourceFile =>
   "fileName" in source
 
@@ -165,15 +153,15 @@ const below = (count: number, unit: string, minimum: number): Finding => ({
     `fewer than the minimum ${String(minimum)}`,
 })
 
-/** Checks every source and enforces the scan minimums. */
-export const checkSources = (
+const checkSourcesWith = (
+  read: (sources: ReadonlyArray<Source>) => ReadonlyArray<ts.SourceFile | Finding>,
   sources: ReadonlyArray<Source>, minimum: number, minimumProperties = 0,
 ): GateResult => {
   if (sources.length === 0) return {
     findings: [{ file: "", line: 0, message: "no TypeScript files to check" }],
     exported: 0, properties: 0,
   }
-  const parsed = sources.map(parse)
+  const parsed = read(sources)
   const records = fieldRecords(parsed.filter(isParsed))
   const findings: Array<Finding> = []
   let exported = 0
@@ -196,6 +184,27 @@ export const checkSources = (
   }
   return { findings, exported, properties }
 }
+
+/** Reference scan using transpilation to detect syntax errors. */
+export const checkSourcesReference = (
+  sources: ReadonlyArray<Source>, minimum: number, minimumProperties = 0,
+) => checkSourcesWith((each) => each.map(parseReference), sources, minimum, minimumProperties)
+
+/** Parse once and check syntax diagnostics without emitting JavaScript. */
+const parseSources = (sources: ReadonlyArray<Source>) => {
+  const files = sources.map(({ path, text }) =>
+    ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true))
+  const program = programFor(files)
+  return files.map((file): ts.SourceFile | Finding =>
+    program.getSyntacticDiagnostics(file).length === 0 ? file : {
+      file: file.fileName, line: 0, message: "does not parse; the gate cannot check it",
+    })
+}
+
+/** Checks every source and enforces the scan minimums. */
+export const checkSources = (
+  sources: ReadonlyArray<Source>, minimum: number, minimumProperties = 0,
+) => checkSourcesWith(parseSources, sources, minimum, minimumProperties)
 
 /** The three file-system reads source discovery needs. */
 export interface FileSystem {

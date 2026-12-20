@@ -8,6 +8,7 @@ import { Result } from "effect"
 import type { EffectiveEvent } from "../../src/domain/effective.ts"
 import type { EncodedGameEvent, GameEvent } from "../../src/domain/events.ts"
 import type { EncodedGameSetup } from "../../src/domain/game.ts"
+import { Counter, DeviceId } from "../../src/domain/ledger.ts"
 import type { Applied, GameState } from "../../src/domain/state.ts"
 import { step, type Inconsistency } from "../../src/features/step.ts"
 import {
@@ -40,9 +41,16 @@ export interface Stepped {
 }
 
 /** A reference whose entry, version and item all differ. */
-const refAt = (index: number) => ({
+export const refAtReference = (index: number) => ({
   entry: ref(`${String(index + 2)}@A`),
   version: ref(`${String(index + 1002)}@B`),
+  item: (index % 3) + 1,
+})
+
+/** A reference for the generated event at a zero-based index. */
+export const refAt = (index: number) => ({
+  entry: { device: DeviceId.make("A"), counter: Counter.make(index + 2) },
+  version: { device: DeviceId.make("B"), counter: Counter.make(index + 1002) },
   item: (index % 3) + 1,
 })
 

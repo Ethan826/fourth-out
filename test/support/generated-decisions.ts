@@ -43,8 +43,16 @@ export type Command = { readonly device: DeviceId } & (
   | { readonly kind: "takeBack" }
 )
 
+/** The portion of the model needed to choose a command. */
+export type CommandModel = Pick<GameModel, "played" | "state" | "firstError"> & {
+  readonly game: {
+    readonly entries: Game["entries"]
+    readonly setup: { readonly entry: EntryId }
+  }
+}
+
 /** Pick an act, device, place, name and content independently from the draw. */
-export const commandFrom = (draw: number, model: GameModel): Command => {
+export const commandFrom = (draw: number, model: CommandModel): Command => {
   const kind = draw & 7
   const device = (draw & 8) === 0 ? A : B
   const named = pickName(draw, model)
@@ -89,7 +97,7 @@ const isBefore = Predicate.isTagged(RecordPlace.enums.Before)
 const namedEntry = (game: Game, named: EntryId) =>
   game.entries.find(({ id }) => sameId(id, named))
 
-const pickName = (draw: number, { game }: GameModel): EntryId => {
+const pickName = (draw: number, { game }: CommandModel): EntryId => {
   const choice = (draw >>> 6) & 255
   if (choice % 17 === 0) return ref("999@B")
   return game.entries[choice % game.entries.length]?.id ?? game.setup.entry
@@ -102,7 +110,7 @@ const pickPlace = (draw: number, entry: EntryId): RecordPlace => {
   return end
 }
 
-const batterAt = (model: GameModel, before?: EntryId) => {
+const batterAt = (model: CommandModel, before?: EntryId) => {
   const row = before && model.played.rows.find(({ event }) =>
     sameId(event.entry, before))
   const state = row && isApplied(row)
@@ -120,7 +128,7 @@ const eventContent = (draw: number, due: PlayerId) => {
 }
 
 const correction = (
-  draw: number, model: GameModel, device: DeviceId, candidate: EntryId,
+  draw: number, model: CommandModel, device: DeviceId, candidate: EntryId,
 ): Command => {
   const named = ((draw >>> 18) & 3) === 0
     ? model.firstError?.entry ?? candidate : candidate
