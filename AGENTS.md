@@ -36,6 +36,11 @@ bun run engine       # what CI runs: the core layers' types, lint and tests
 
 Before any commit, `bun run verify` must pass.
 
+A test on the default timeout takes at most 1,250 ms alone, a quarter of
+the timeout, measured with `bun run test:slow` (owner, 2026-12-20). A
+slower test cuts its work, or sets its own timeout with a comment giving
+its measured time and why its input must be that large.
+
 CI (`.github/workflows/engine.yml`) exercises the rules engine only: the
 core layers (Domain, Features, Format), their tests and the lint fixtures,
 through `bun run engine` and `tsconfig.engine.json`. Facade and app-shell

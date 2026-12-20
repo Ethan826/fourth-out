@@ -9,12 +9,12 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-20): T08a6, an advance's wild pitch or
-passed ball as its cause, is done and pushed (session `mxv20cra-xtsysd`,
-`14afca1`). tarlatan is v0.3.13, Bun 1.5.0 locally and in CI. Live role draws are
-on (period 2, Codex share 1/2). The export agrees on 24,453 games of 26,727.
-Next, from "Found by T09f": the property-test timeouts, which recur under load
-on Bun 1.5.0 too, and the 35 batter refusals.
+Where to start (checkpoint of 2026-12-20): Q01, slow tests keep their margin
+under load, is done and pushed (session `mxw8bf47-56oni1`, `eb88f15`); AGENTS.md
+now limits a test on the default timeout to 1,250 ms alone. tarlatan is v0.3.13,
+Bun 1.5.0 locally and in CI. Live role draws are on (period 2, Codex share 1/2).
+The export agrees on 24,453 games of 26,727. Next, from "Found by T09f": the 35
+batter refusals.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -34,6 +34,8 @@ since fourth-out's existing instances would fail it.
   T09f, main-part errors (session `mxunogkl-gso6n5`, `496b278`).
   T08a5, the third-out force (session `mxut5op9-6hxe2n`, `3dd9920`).
   T08a6, advance causes (session `mxv20cra-xtsysd`, `14afca1`).
+  Q01, slow tests within a quarter of the timeout (session `mxw8bf47-56oni1`,
+  `eb88f15`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -876,7 +878,8 @@ against `cwevent`'s output for the original file:
 
 ## Found by T09f
 
-1. **Property tests time out under load.** In session `mxunogkl-gso6n5`
+1. **Property tests time out under load.** Done in Q01 (`eb88f15`): the cause
+   was load, and the slow tests now fit a quarter of the timeout alone. In session `mxunogkl-gso6n5`
    (2026-12-19) the implementer reported two property-test timeouts in a
    `bun run test` run made while a corpus command ran in parallel; the next full
    run passed with the existing timeouts. A check that fails and then passes
