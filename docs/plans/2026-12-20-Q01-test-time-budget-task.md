@@ -55,29 +55,44 @@ with its time and leave it unchanged.
 
 All are the coordinator's, settled.
 
-1. **The budget.** Each test in the table takes at most 1,250 ms alone, a
-   quarter of the 5,000 ms timeout, so a run slowed three times by load still
-   passes. The coordinator measures it on the final tree as the slowest of
-   three lone `bun run test` runs.
+1. **The budget.** Each test in the table, and each test that replaces one,
+   takes at most 1,250 ms alone, a quarter of the 5,000 ms timeout, so a run
+   slowed three times by load still passes. The coordinator measures it on the
+   final tree as the slowest of three lone `bun run test:slow` runs.
 2. **No weaker test.** No timeout is set or raised, here or in configuration.
    Each property keeps its arbitraries, its input sizes (28 commands, the
    script slices in `exportGames`, the seed range), and at least its present
-   total of runs: P16 12, P10 18. Every assertion stays, including P16's
-   coverage set for each test that checks it. A search that asserts a generator
-   reaches a case keeps its seeds and its assertion.
-3. **How.** Cut the work first: an incremental `decisionGame`, a search that
-   stops at its first hit when the test asserts only that one exists, a parse
-   shared between the documentation scans. Splitting runs across more tests is
-   allowed only together with such a cut, or where the handoff shows no cut is
-   available. A rewritten support function returns the same games for the same
-   input: show it with a test that compares the old and new results over
-   fixed seeds, then remove the old one.
-4. **Measuring.** Add the package script `test:slow`, which runs
+   total of runs: P16 12, P10 18. Each fixed sweep keeps its scripts: the same
+   first seeds, the same number of games and the same length. Every assertion
+   stays, with its strength, on every input it checks today: P16's coverage set
+   on each test's own runs, never pooled across tests; `checkRows` and
+   `checkOracle` on every game of a sweep, so a search never stops early; each
+   count or set a test compares. An assertion may move with the code it checks,
+   and the handoff lists each move.
+3. **How.** Cut the work inside the test: an incremental `decisionGame`, which
+   stops refolding and remodeling the whole ledger for each draw; faster code in
+   a support function or a scan. Moving work out of the measured test body (to
+   module scope, a `describe` body, `beforeAll` or a shared file) is not a cut
+   and is not allowed. A scan or parse may be shared only between tests of one
+   file, and only inside a test body; the files under `test/docs/` stay
+   separate, each with its minimum and its negative controls. Splitting runs
+   across more tests is allowed only together with a cut, or where the handoff
+   shows no cut is available.
+4. **The reference.** A support function rewritten for speed keeps its old
+   version beside it in `test/support/`, named as the reference, and a test
+   asserts that both give equal results (`toEqual` on the whole value: for a
+   game, its entries, head, setup and events) over fixed inputs. For
+   `decisionGame` the fixed scripts must include an accepted command of each
+   kind (`write`, `replace`, `remove`, `takeBack`) and one refused command, and
+   the test asserts that they do. The comparison test fits the budget of
+   ruling 1. Write it before the rewrite and run it against the old version.
+5. **Measuring.** Add the package script `test:slow`, which runs
    `bun --bun vitest run --dir test --reporter=verbose --slowTestThreshold=1250`.
-   The implementer runs it alone, three times, and reports each table test's
-   slowest time. The coordinator repeats this and runs the load check of
-   "Done when".
-5. **The rule.** Add to AGENTS.md, "Commands", after the line on `bun run
+   Before changing anything, the implementer runs it alone three times and
+   records each table test's slowest time; after the change, three times again,
+   for each table test and each test that replaces one. The coordinator repeats
+   the second measurement and runs the load check of "Done when".
+6. **The rule.** Add to AGENTS.md, "Commands", after the line on `bun run
    verify`: a test on the default timeout takes at most 1,250 ms alone,
    measured with `bun run test:slow`; a slower test cuts its work or sets its
    own timeout with a comment giving its measured time and why its input must
@@ -87,22 +102,24 @@ All are the coordinator's, settled.
 
 | Fact | Counterexample that would pass without it |
 | --- | --- |
-| For fixed seeds and scripts, the new `decisionGame` (or any rewritten support function) gives games equal to the old one's | a faster generator that builds other games |
-| P16's three tests (or its new split) run 12 runs in all and each still asserts the coverage set | the runs lowered to fit the budget |
-| P10 still runs 18 runs | the same |
-| "two crossings stated out of order" and "a strikeout at an unknown count" assert, over the same seeds, that the case occurs | a narrower search that finds nothing and a test that no longer asserts |
-| Each table test's slowest of three lone `bun run test:slow` runs is at most 1,250 ms | a test that passes alone by chance |
+| For fixed inputs covering each command kind and a refusal, the new `decisionGame` (and any rewritten support function) equals its reference | a faster generator that builds other games, or one that differs only after a `remove` or `takeBack` |
+| The fixed inputs of that comparison include each command kind accepted and one refused, asserted | a comparison over inputs that never reach the changed path |
+| P16's tests run 12 runs in all, and each test asserts the whole coverage set on its own runs | the runs lowered, or the set checked once over all tests together |
+| P10 still runs 18 runs, with each of its assertions on each run | a run count kept while an oracle check is dropped |
+| "two crossings stated out of order" and "a strikeout at an unknown count" check every game of their 25 fixed scripts with `checkRows` and `checkOracle`, and assert the case occurs | a search that stops at its first hit and skips the checks on later games |
+| "each kind, the open one…" keeps its sweep and every `toEqual` and `toBeGreaterThan` | a shorter sweep that still meets the counts |
+| Each table test and each replacement test, slowest of three lone `bun run test:slow` runs, is at most 1,250 ms, with no work moved out of the test body | a test made fast by moving its setup to module scope |
 
 ## Rules
 
-- Follow AGENTS.md. Load the skills `effect-v4`, `readable-functional-code`
-  and `test-first` first.
-- Run `bun run check` and `bun run test` directly, exactly as written, then
-  `bun run test:slow` three times.
+- Follow AGENTS.md. Load the skills `effect-v4` and `readable-functional-code`
+  first.
+- Run `bun run check` and `bun run test` directly, exactly as written, and
+  `bun run test:slow` as ruling 5 says.
 - Change the seven tests' files, their support files under `test/support/`,
-  `package.json` for `test:slow`, and AGENTS.md for ruling 5. Raise the gates'
-  minimums in `test/docs/` for any new export or property. Change nothing in
-  `src/`, no Vitest configuration, and nothing under `docs/`.
+  `package.json` for `test:slow`, and AGENTS.md for ruling 6. Change nothing in
+  `src/`, no Vitest configuration, no minimum in `test/docs/`, and nothing
+  under `docs/`.
 - Bare identity values follow AGENTS.md, "Identity values", in every line this
   task adds or changes.
 - No cast, non-null assertion, `throw` or lint comment. Files under 250 lines.
@@ -110,8 +127,20 @@ All are the coordinator's, settled.
 ## Done when
 
 - `bun run check` and `bun run test` pass.
-- The handoff gives each table test's time before and after, from three lone
-  `bun run test:slow` runs, and the comparison test of ruling 3.
-- The coordinator's check: each table test within 1,250 ms, slowest of three
-  lone runs; then three concurrent `bun run test` runs, three times, with no
-  failure.
+- The handoff gives each table test's slowest time before and after, and each
+  replacement test's after, from `bun run test:slow`; the comparison test of
+  ruling 4; and every assertion moved, with where it went.
+- The coordinator's check: each table and replacement test within 1,250 ms,
+  slowest of three lone runs; then three concurrent `bun run test` runs, three
+  times, with no failure.
+
+## Task review
+
+Review `mxw75tks-cbvsds` (2026-12-20) had seven findings, each answered here:
+F1, `test-first` is not vendored here, so the rules no longer name it and
+ruling 4 asks for the comparison test first; F2, the sweeps keep every check
+(rulings 2 and 3); F3, the documentation scans stay in their own files (ruling
+3); F4, the reference implementation and its fixed inputs (ruling 4); F5, the
+new rows in "Tests"; F6, the measurement before the change, replacement tests,
+and no work moved out of a test body (rulings 1, 3 and 5); F7, no minimum
+changes, since the gates count only `src/`.
