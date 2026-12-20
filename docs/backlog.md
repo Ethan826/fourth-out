@@ -9,12 +9,12 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-19, evening): T08a5, a runner left on
-base by the third out, is done and pushed (session `mxut5op9-6hxe2n`, `3dd9920`).
-The step now accepts it (owner, option B; design section 7.7). tarlatan is
-v0.3.13 and Bun is 1.5.0. Live role draws are on (period 2, Codex share 1/2).
-The export agrees on 24,371 games of 26,727. Next: "Found by T09f" (an advance's wild-pitch cause split into its
-own part, the 35 batter refusals, the test timeouts, CI's Bun).
+Where to start (checkpoint of 2026-12-20): T08a6, an advance's wild pitch or
+passed ball as its cause, is done and pushed (session `mxv20cra-xtsysd`,
+`14afca1`). tarlatan is v0.3.13, Bun 1.5.0 locally and in CI. Live role draws are
+on (period 2, Codex share 1/2). The export agrees on 24,453 games of 26,727.
+Next, from "Found by T09f": the property-test timeouts, which recur under load
+on Bun 1.5.0 too, and the 35 batter refusals.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -33,6 +33,7 @@ since fourth-out's existing instances would fail it.
   T08a4, throw targets (session `mxulxd68-bx8lil`, `75975a3`).
   T09f, main-part errors (session `mxunogkl-gso6n5`, `496b278`).
   T08a5, the third-out force (session `mxut5op9-6hxe2n`, `3dd9920`).
+  T08a6, advance causes (session `mxv20cra-xtsysd`, `14afca1`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -890,6 +891,10 @@ against `cwevent`'s output for the original file:
    `test/features/export-properties.test.ts`, "P16 partitions every effective
    event…", timed out at 5000 ms once, then passed five runs. That launch may
    have started before the Bun upgrade.
+   It recurred again in T08a6 (session `mxv20cra-xtsysd`, 2026-12-19, on Bun
+   1.5.0): one test timed out in a rerun during concurrent corpus processing
+   and passed alone. So Bun 1.5.0 does not explain it; the timeouts come with
+   load. The handoff did not name the test.
 4. **CI runs another Bun.** `.github/workflows/engine.yml` pinned Bun 1.3.6,
    which also has oven-sh/bun#50400 (Skills measured 56 failures in 240 runs
    on it). Moved to 1.5.0 on 2026-12-19 with the owner's OK, relayed by the
