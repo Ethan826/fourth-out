@@ -11,7 +11,7 @@ Read this first in a new session, then "Delegation" and the skill
 
 Where to start (checkpoint of 2026-12-20): Q01, slow tests keep their margin
 under load, is done and pushed (session `mxw8bf47-56oni1`, `eb88f15`); AGENTS.md
-now limits a test on the default timeout to 1,250 ms alone. tarlatan is v0.3.13,
+now limits a test on the default timeout to 1,250 ms alone. tarlatan is v0.3.14,
 Bun 1.5.0 locally and in CI. Live role draws are on (period 2, Codex share 1/2).
 The export agrees on 24,453 games of 26,727. Next, from "Found by T09f": the 35
 batter refusals.
@@ -179,7 +179,7 @@ since fourth-out's existing instances would fail it.
 - List every change to the approved design when asking for a task's approval. In
   T06a one was left out.
 - Ask for the push with the commits each time a task lands (2026-12-16).
-- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.12, and the
+- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.14, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
 - How each task has gone: `bun run verify` and `bun run engine` after
   every step, recorded as a ruling; the coordinator breaks rules in a copy

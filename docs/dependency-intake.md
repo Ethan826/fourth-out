@@ -162,7 +162,15 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   one `## Owner's notes` section, and 0.3.12 adds `tl account`, run
   before each push. The probe passed on
   v0.3.12 on 2026-12-15 ($0.17), with the baseline check running under
-  `bash`.
+  `bash`. On 2026-12-19 the owner moved the wrapper to v0.3.13 (`902d813`).
+  On 2026-12-20, between sessions, the owner moved it to v0.3.14
+  (`91fe65e`, old wrapper kept as `tl-fourth-out.v0.3.13.bak`). Both are
+  patches that leave the state formats unchanged. In 0.3.14 a Codex brief
+  without configured test commands no longer names `tl-test` (Q01's
+  implementer reported it missing), an editor that stops early can write
+  `Work incomplete: <reason>` so tl records the attempt as unusable, and
+  `tl account` follows a completed back-up. The probe script still points
+  at v0.3.12; no probe has run on the later releases.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the
   change here.
