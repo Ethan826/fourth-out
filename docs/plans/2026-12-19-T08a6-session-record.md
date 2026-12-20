@@ -54,10 +54,11 @@ From the diff of `test/chadwick/text-outcomes.test.ts`:
 
 The coordinator reran `bun run chadwick:check` (323 s) and
 `bun run chadwick:export` (850 s) on the final tree and compared every game:
-the checker report equals the implementer's byte for byte, only the 38
-`combinedRunnerPlay` games changed (36 now agree, one `agreesWithInferredOrder`
-pair, one `noPlacedRunnerBefore2020`), and in the export none moved from
-`agrees`, which rose from 24,371 to 24,453 games. Games differing in the batting
+the checker report equals the implementer's byte for byte, and only the 38
+`combinedRunnerPlay` games changed: in the checker 35 now agree, 2
+`agreesWithInferredOrder` and 1 `noPlacedRunnerBefore2020`; in the export 36
+agree, 1 `noPlacedRunnerBefore2020` and 1 `agreesIncomplete:reimportRefused`.
+In the export none moved from `agrees`, which rose from 24,371 to 24,453 games. Games differing in the batting
 side's score went from 27 to 0 and in the runner on first from 13 to 0. A test
 timed out once under concurrent load, filed with the earlier timeouts. At
 landing, `bun run verify` passed (1,945 tests) and `bun run engine` passed
