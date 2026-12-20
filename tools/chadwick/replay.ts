@@ -42,6 +42,16 @@ export class Replay {
 
   /** Applies one event through the step at its exact ledger item. */
   apply(event: GameEvent): Result.Result<void, Untranslated> {
+    const stepped = this.preview(event)
+    if (Result.isFailure(stepped)) return Result.fail(stepped.failure)
+    this.events.push(event)
+    this.folded = undefined
+    this.state = stepped.success
+    return Result.void
+  }
+
+  /** Computes the next state at the same reference without recording it. */
+  preview(event: GameEvent): Result.Result<GameState, Untranslated> {
     const id = this.recordId()
     const stepped = step(this.state, {
       event, ref: { entry: id, version: id, item: this.events.length },
@@ -50,10 +60,7 @@ export class Replay {
     if (Result.isFailure(stepped)) {
       return Result.fail(new Untranslated({ detail: tagOf(stepped.failure) }))
     }
-    this.events.push(event)
-    this.folded = undefined
-    this.state = stepped.success.after
-    return Result.void
+    return Result.succeed(stepped.success.after)
   }
 
   /** Folds the complete applied ledger once and names a refusal. */

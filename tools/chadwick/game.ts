@@ -19,6 +19,7 @@ const textReadings = new Set([
   "read:advanceOut", "read:mainOut", "read:outOrder", "read:batterOutOrder",
   "read:alongsideOutOrder", "read:POCSOut", "read:advanceError",
   "read:interference", "read:advance:WP", "read:advance:PB",
+  "read:advanceCause:WP", "read:advanceCause:PB",
 ])
 
 /** Checks one game and retains its first result. */

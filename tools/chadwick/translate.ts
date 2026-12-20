@@ -10,7 +10,9 @@ import { advances, interference, pickoffCaught, pickoffCaughtCode } from
 import type { Row } from "./input.ts"
 import { outcomesFor } from "./outcomes.ts"
 import { addCounts, count, type Counts, Untranslated } from "./problem.ts"
-import { auditCredits, creditPlay, type CreditExamples } from "./credit-check.ts"
+import type { CreditExamples } from "./credit-check.ts"
+import { translateCauses } from "./advance-causes.ts"
+import type { GameState } from "../../src/domain/state.ts"
 
 const batter = BatterResult.enums
 const runner = RunnerPlayKind.enums
@@ -81,18 +83,20 @@ const alongside = (row: Row, text: string) => [
 export const translate = (
   row: Row, text: string, onPitch: boolean, counts: Counts,
   examples?: CreditExamples,
-): Result.Result<GameEvent, Untranslated> => {
-  const translated = translateLegacy(row, text, onPitch, counts)
-  return Result.map(translated, (event) => {
-    const credited = creditPlay(event, text)
-    auditCredits(credited, row, text, counts, examples)
-    return credited.event
-  })
-}
+  preview?: (event: GameEvent) => Result.Result<GameState, Untranslated>,
+): Result.Result<GameEvent, Untranslated> => translateCauses(
+  translateColumns, row, text, onPitch, counts, examples, preview)
 
 /** T08a2's column translation, retained in full when credits are unread. */
 export const translateLegacy = (
   row: Row, text: string, onPitch: boolean, counts: Counts,
+): Result.Result<GameEvent, Untranslated> =>
+  translateColumns(row, text, onPitch, counts)
+
+/** A cause reading can remove only the tokens used to infer mixed parts. */
+const translateColumns = (
+  row: Row, text: string, onPitch: boolean, counts: Counts,
+  mixedText = text,
 ): Result.Result<GameEvent, Untranslated> => {
   const result = batterResult(row, text)
   const kind = runnerCodes[row.EVENT_CD ?? ""]
@@ -118,7 +122,7 @@ export const translateLegacy = (
   if (row.WP_FL === "T" && row.PB_FL === "T") {
     return Result.fail(new Untranslated({ detail: "wildPitchAndPassedBall" }))
   }
-  const mixed = mixedPart(row, text, kind, flags.length > 0, counts)
+  const mixed = mixedPart(row, mixedText, kind, flags.length > 0, counts)
   if (Result.isFailure(mixed)) {
     return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
   }

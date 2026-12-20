@@ -124,7 +124,7 @@ const completePlay = (
 ): string | undefined => {
   const before = replay.state
   const translated = translate(row, text, before.plateAppearance.afterPitch,
-    counts, cursor.creditExamples)
+    counts, cursor.creditExamples, (event) => replay.preview(event))
   if (Result.isFailure(translated)) {
     return "rowNotTranslated:" + translated.failure.detail
   }

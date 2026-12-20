@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Record as Rec } from "effect"
+import { Array as Arr, Option, Record as Rec, String as Str } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
@@ -9,8 +9,8 @@ import { BatterResult, BattedBallType, PlayMark, RunnerPlayKind,
 import { FieldingPosition } from "../../src/domain/positions.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
 import type { Counts } from "../../tools/chadwick/problem.ts"
-import { translate } from "../../tools/chadwick/translate.ts"
 import { expectEvent, row } from "./fixtures.ts"
+import { expectEquivalent, expectRunnerState } from "./cause-fixtures.ts"
 import { positionCodes } from "../../tools/chadwick/columns.ts"
 import { withRunners } from "./text-fixtures.ts"
 
@@ -139,27 +139,42 @@ it.each([
     RUN1_DEST_ID: "2", RUN3_DEST_ID: "4", EVENT_RUNS_CT: "1",
     [item.token + "_FL"]: item.flag }
   const text = "SB2.3-H(" + item.token + ")"
-  const counts: Counts = {}
+  const counts: Counts = Rec.empty()
   expectEvent(input, text, {
     ...runnerPlay,
     parts: [{ ...part(runner.StolenBase), base: bases.Second },
-      part(item.kind)],
+      ...(item.flag === "T" ? Arr.empty() : [part(item.kind)])],
     runners: { [origins.First]: reached(bases.Second),
-      [origins.Third]: cross },
+      [origins.Third]: { ...cross, ...(item.flag === "T" ?
+        { cause: part(item.kind) } : Rec.empty()) } },
   }, counts)
-  expect(counts).toEqual({ ["read:advance:" + item.token]: 1 })
-  expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
+  const reading = item.flag === "T" ? "read:advanceCause:" : "read:advance:"
+  expect(counts).toEqual({ [Str.ReducerConcat.combineAll([reading, item.token])]: 1 })
+  expectEquivalent(replay, input, text)
+  expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
   expect(replay.state.score[Team.enums.VisitingTeam]).toBe(1)
 })
 
-it("refuses a WP advance attributed to an already flagged steal runner", () => {
-  const input = row({ EVENT_CD: "4", BASE1_RUN_ID: "v8", BASE2_RUN_ID: "v9",
+it("reads a WP cause on an already flagged steal runner", () => {
+  const { replay, cursor, before } = withRunners([2, 1], 0)
+  const input = { ...before, EVENT_CD: "4",
     RUN1_SB_FL: "T", RUN2_SB_FL: "T", RUN1_DEST_ID: "2", RUN2_DEST_ID: "3",
-    WP_FL: "T" })
-  const counts: Counts = {}
-  expect(translate(input, "SB3;SB2.1-2(WP)", false, counts))
-    .toMatchObject({ failure: { detail: "combinedRunnerPlay" } })
-  expect(counts).toEqual({})
+    WP_FL: "T" }
+  const counts: Counts = Rec.empty()
+  const text = "SB3;SB2.1-2(WP)"
+  expectEvent(input, text, { ...runnerPlay,
+    parts: [{ ...part(runner.StolenBase), base: bases.Second },
+      { ...part(runner.StolenBase), base: bases.Third }],
+    runners: { [origins.First]: { ...reached(bases.Second),
+      cause: part(runner.WildPitch) }, [origins.Second]: reached(bases.Third) },
+  }, counts)
+  expect(counts).toEqual({ "read:advanceCause:WP": 1 })
+  const state = replay.state
+  expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
+  expectRunnerState(replay, state, { [bases.First]: Option.none(),
+    [bases.Second]: state.bases[bases.First],
+    [bases.Third]: state.bases[bases.Second],
+  })
 })
 
 it("marks a ground-rule double with fan interference", () => {
