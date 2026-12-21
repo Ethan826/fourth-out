@@ -9,12 +9,12 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-20): Q01, slow tests keep their margin
-under load, is done and pushed (session `mxw8bf47-56oni1`, `eb88f15`); AGENTS.md
-now limits a test on the default timeout to 1,250 ms alone. tarlatan is v0.3.15,
-Bun 1.5.0 locally and in CI. Live role draws are on (period 2, Codex share 1/2).
-The export agrees on 24,453 games of 26,727. Next, from "Found by T09f": the 35
-batter refusals.
+Where to start (checkpoint of 2026-12-21): T09g, a chained play whose batter is
+out on an advance, is done and pushed (session `mxxflv3l-u9bvbj`, `2157518`);
+the export's 35 `MissingBatterFielder` refusals now agree. tarlatan is v0.3.15,
+Bun 1.5.0 locally and in CI. Live role draws are on in wave w2 (Codex share
+1/2). The export agrees on 24,488 games of 26,727. Next: the owner picks from
+"Approved to follow" and the filed follow-ups below.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -36,6 +36,8 @@ since fourth-out's existing instances would fail it.
   T08a6, advance causes (session `mxv20cra-xtsysd`, `14afca1`).
   Q01, slow tests within a quarter of the timeout (session `mxw8bf47-56oni1`,
   `eb88f15`).
+  T09g, batter out on an advance after the chain (session `mxxflv3l-u9bvbj`,
+  `2157518`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -902,7 +904,7 @@ against `cwevent`'s output for the original file:
    which also has oven-sh/bun#50400 (Skills measured 56 failures in 240 runs
    on it). Moved to 1.5.0 on 2026-12-19 with the owner's OK, relayed by the
    Tarlatan coordinator; local checks on 1.5.0 pass.
-2. **35 batter outs still refused.** After T09f, the export refuses 35 games
+2. **35 batter outs still refused.** Done in T09g (`2157518`): all 35 now agree. After T09f, the export refuses 35 games
    with `MissingBatterFielder`: a fielded out with empty `fielders` whose
    batter's stated `out` outcome holds a clean group (`BX2(…)` 22, `BX1(…)` 11,
    two with an error group too). They are outside T09f's rulings.

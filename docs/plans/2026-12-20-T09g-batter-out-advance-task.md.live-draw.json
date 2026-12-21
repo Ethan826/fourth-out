@@ -1,0 +1,36 @@
+{
+  "implementer": {
+    "version": 1,
+    "type": "draw",
+    "time": "2026-12-21T03:38:52.456121+00:00",
+    "previous": "f733e465918109f870955c4d0771b828b87150d6c1d95400eedadddc65b8bf2b",
+    "role": "implementer",
+    "wave": "w2",
+    "task_id": "8e67bdbee603544e77daa640771c7ce886cd6b5d02c4294028349555648eee16",
+    "family": "software and tooling",
+    "period": 2,
+    "p": "1/2",
+    "index": 0,
+    "client": "codex",
+    "reviewer": "claude",
+    "self_review": false,
+    "hash": "83b65e1beab15b3d621c646c7208b2c11222bcead39acc820a963416c6e249c3"
+  },
+  "corrector": {
+    "version": 1,
+    "type": "draw",
+    "time": "2026-12-21T21:17:17.239172+00:00",
+    "previous": "c043734af97eb8cfc8cd920b5fbca51111057adcaab520b9ba571b5c0a5e44b9",
+    "role": "corrector",
+    "wave": "w2",
+    "task_id": "8e67bdbee603544e77daa640771c7ce886cd6b5d02c4294028349555648eee16",
+    "family": "software and tooling",
+    "period": 2,
+    "p": "1/2",
+    "index": 1,
+    "client": "codex",
+    "reviewer": "claude",
+    "self_review": false,
+    "hash": "da30cb38aefc8eb469af8bd053f057e8c6654360b80e9e025d4bcc76abee362b"
+  }
+}
