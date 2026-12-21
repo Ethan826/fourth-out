@@ -169,8 +169,11 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   without configured test commands no longer names `tl-test` (Q01's
   implementer reported it missing), an editor that stops early can write
   `Work incomplete: <reason>` so tl records the attempt as unusable, and
-  `tl account` follows a completed back-up. The probe script still points
-  at v0.3.12; no probe has run on the later releases.
+  `tl account` follows a completed back-up. Later that day the owner moved
+  it to v0.3.15 (`3df3c4e`, old wrapper kept as `tl-fourth-out.v0.3.14.bak`),
+  a patch with no format change whose task-review briefs list cited paths
+  outside the worktree or with a protected name. The probe script still
+  points at v0.3.12; no probe has run on the later releases.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the
   change here.
