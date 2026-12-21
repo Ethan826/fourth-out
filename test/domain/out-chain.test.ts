@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Schema } from "effect"
+import { Array as Arr, Schema } from "effect"
 import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import { BatterPlay } from "../../src/domain/events.ts"
 import { mainOutOrigins } from "../../src/domain/out-chain.ts"
@@ -40,6 +40,31 @@ it("keeps the scorer's credits on the batter's stated out", () => {
     }) },
   })
   expect(mainOutOrigins(decoded(decode(play)))).toEqual([])
+})
+
+it("chains the runner when the batter's credited out is an advance", () => {
+  const play = batterPlay(BatterResult.enums.FieldedOut, "d1", {
+    runners: {
+      [First]: out(Second, { credits: [credit(FirstBase, Shortstop)] }),
+      [RunnerOrigin.enums.Batter]: out(Second, {
+        credits: [credit(Shortstop, FirstBase)],
+      }),
+    },
+  })
+  expect(mainOutOrigins(decoded(decode(play)))).toEqual([First])
+})
+
+it("keeps M2's main fielders and separate batter out", () => {
+  const play = batterPlay(BatterResult.enums.FieldedOut, "d1", {
+    fielders: [FirstBase],
+    runners: {
+      [First]: out(Second, { credits: [credit(FirstBase, Shortstop)] }),
+      [RunnerOrigin.enums.Batter]: out(First, {
+        credits: [credit(Shortstop, FirstBase)],
+      }),
+    },
+  })
+  expect(mainOutOrigins(decoded(decode(play)))).toEqual(Arr.empty())
 })
 
 const errorGroup: EncodedOutcome["credits"][number] = {

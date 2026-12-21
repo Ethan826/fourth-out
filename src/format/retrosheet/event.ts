@@ -5,7 +5,7 @@ import {
 import { Base, DestinationKind, RunnerOrigin } from "../../domain/bases.ts"
 import { GameEventKind, type BatterPlay } from "../../domain/events.ts"
 import type { ExportPlay } from "../../domain/export.ts"
-import { mainOutOrigins } from "../../domain/out-chain.ts"
+import { batterOutOnAdvance, mainOutOrigins } from "../../domain/out-chain.ts"
 import type { BatterPlayOutcomes, CreditGroup, RunnerOutcome } from
   "../../domain/outcomes.ts"
 import { BattedBallType, BatterResult, PlayMark } from "../../domain/plays.ts"
@@ -129,9 +129,9 @@ const mainErrorShape = (group: typeof CreditGroup.Type) => {
 /**
  * The batter's advance after the main part: past a main-part error, the
  * groups after the first; on a chained play, every group in stored order,
- * not `creditOrder`'s (T09f R9). With the batter safe the advance is
- * written with `-`, so no `X` needs a mixed group first, and stored order is
- * the order the checker's reader returns, which keeps the round trip exact.
+ * as the checker's reader returns them (T09f R9, T09g R2).
+ * A safe batter uses `-`; a credited batter out uses `X` and refuses mixed
+ * groups.
  */
 const batterAdvances = (play: typeof BatterPlay.Type,
   error: Option.Option<typeof CreditGroup.Type>, chain: ReadonlyArray<Base>,
@@ -161,12 +161,15 @@ const forbidsFielders: ReadonlyArray<BatterResult> = [
 const isError = (result: BatterResult) =>
   result === results.ReachedOnError || result === results.FoulFlyError
 
-/** A chain alone spells a fielded out only with a stated safe batter (R9). */
+/** A chain alone spells a fielded out with a stated safe batter (T09f R9)
+ * or a batter's credited out on an advance (T09g R2).
+ */
 const chainSpellsResult = (
   play: typeof BatterPlay.Type, chain: ReadonlyArray<Base>,
 ): boolean => Arr.isReadonlyArrayNonEmpty(chain) &&
-  Option.exists(play.runners[RunnerOrigin.enums.Batter], (outcome) =>
-    !Predicate.isTagged(outcome, DestinationKind.enums.Out))
+  (batterOutOnAdvance(play) ||
+    Option.exists(play.runners[RunnerOrigin.enums.Batter], (outcome) =>
+      !Predicate.isTagged(outcome, DestinationKind.enums.Out)))
 
 /** Refuse missing, excess or forbidden credits by batter result. */
 const writeResult = (

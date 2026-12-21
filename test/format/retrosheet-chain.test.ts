@@ -1,19 +1,24 @@
 import { expect, it } from "@effect/vitest"
 import { Arbitrary, Array as Arr, Result, Schema } from "effect"
-import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
-import { BattedBallType, BatterResult, PlayMark, RunnerPlayKind }
+import { Base, DestinationKind, PlateBase, RunnerOrigin }
+  from "../../src/domain/bases.ts"
+import { BatterPlay } from "../../src/domain/events.ts"
+import { mainOutOrigins } from "../../src/domain/out-chain.ts"
+import { BattedBallType, BatterResult, PlayMark, RbiMark, RunMark, RunnerPlayKind }
   from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
 import { encodeEventField } from "../../src/format/retrosheet/index.ts"
 import { readCredits } from "../../tools/chadwick/credit-text.ts"
-import { batterPlay, credit, home, out, reached, type EncodedBatterPlay }
+import { batterPlay, credit, home, out, reached, type EncodedBatterPlay,
+  type EncodedOutcome }
   from "../support/encoded.ts"
 import { success } from "../support/decisions.ts"
+import { decoded } from "../support/issues.ts"
 import { readPlay } from "./retrosheet-fixtures.ts"
 
 const { First, Second, Third } = Base.enums
 const B = RunnerOrigin.enums.Batter
-const { FirstBase, SecondBase, ThirdBase, Shortstop, LeftField } =
+const { Catcher, FirstBase, SecondBase, ThirdBase, Shortstop, LeftField } =
   FieldingPosition.enums
 const marks = PlayMark.enums
 const ball = BattedBallType.enums
@@ -148,4 +153,75 @@ it("keeps separate errors and causes on advances", () => {
     .toEqual(Result.succeed("43.1X2(64)(E5)"))
   expect(encodeEventField(readPlay(withCause)))
     .toEqual(Result.succeed("43.1X2(64)(CS2(64))"))
+})
+
+const error = (position: FieldingPosition): EncodedOutcome["credits"][number] =>
+  ({ handlers: [{ position, madeError: true }], throwingError: false })
+const batterOut = (at: PlateBase, ...credits: EncodedOutcome["credits"]) =>
+  out(at, { credits })
+const runner36 = firstOut(credit(FirstBase, Shortstop))
+const advanceCases = [
+  { play: fielded({ marks: [marks.ForceOut, marks.DoublePlay], runners: {
+    [First]: runner36, [B]: batterOut(Second, credit(Shortstop, FirstBase)),
+  } }), expected: "36(1)/FO/DP.BX2(63)", chain: [First] },
+  { play: fielded({ runners: {
+    [First]: firstOut(credit(Shortstop, SecondBase)),
+    [B]: batterOut(First, credit(SecondBase, FirstBase)),
+  } }), expected: "64(1).BX1(43)", chain: [First] },
+  { play: fielded({ runners: {
+    [First]: runner36, [B]: batterOut(PlateBase.enums.HomePlate,
+      credit(SecondBase, FirstBase, Catcher), error(Shortstop)),
+  } }), expected: "36(1).BXH(432)(E6)", chain: [First] },
+  { play: fielded({ marks: [marks.ForceOut],
+    battedBall: { type: ball.Ground, location: "56" },
+    runners: {
+      [Second]: out(Third, { credits: [credit(ThirdBase)] }),
+      [First]: { _tag: DestinationKind.enums.Home, credits: Arr.empty(),
+        runMark: RunMark.enums.Unearned,
+        rbi: RbiMark.enums.Denied },
+      [B]: batterOut(Third, error(ThirdBase),
+        credit(FirstBase, Catcher, ThirdBase)),
+    } }), expected: "5(2)/G56/FO.1-H(UR)(NR);BX3(E5)(325)", chain: [Second] },
+  { play: fielded({ runners: {
+    [Third]: out(PlateBase.enums.HomePlate, {
+      credits: [credit(FirstBase, Catcher)],
+    }),
+    [Second]: reached(Third), [First]: reached(Second),
+    [B]: batterOut(First, credit(SecondBase)),
+  } }), expected: "32(3).2-3;1-2;BX1(4)", chain: [Third] },
+  { play: fielded({ runners: {
+    [Second]: out(Third, { credits: [credit(ThirdBase)] }),
+    [First]: firstOut(credit(ThirdBase, SecondBase)),
+    [B]: batterOut(Second, credit(SecondBase, FirstBase)),
+  } }), expected: "5(2)4(1).BX2(43)", chain: [Second, First] },
+  { play: fielded({ runners: {
+    [Second]: out(Third, { credits: [credit(ThirdBase)] }),
+    [First]: firstOut(credit(Shortstop, SecondBase)),
+    [B]: batterOut(Second, credit(SecondBase, FirstBase)),
+  } }), expected: "5(2).1X2(64);BX2(43)", chain: [Second] },
+]
+
+it.each(advanceCases)("chains and writes $expected",
+  ({ play, expected, chain }) => {
+    const normalized = decoded(Schema.decodeUnknownResult(BatterPlay)(play))
+    expect(mainOutOrigins(normalized)).toEqual(chain)
+    expect(encodeEventField(normalized)).toEqual(Result.succeed(expected))
+    readBack(play)
+  })
+
+it.each([
+  { runners: { [First]: runner36, [B]: batterOut(Second, error(Shortstop)) },
+    tag: "MissingBatterFielder", field: "play.fielders" },
+  { runners: { [First]: runner36, [B]: batterOut(Second,
+    credit(Shortstop, FirstBase), {
+      handlers: [...credit(Shortstop).handlers,
+        { position: FirstBase, madeError: true }], throwingError: false,
+    }) },
+    tag: "OutAdvanceWithMixedCredit", field: `play.runners.${B}.credits` },
+  { runners: { [B]: batterOut(Second, credit(Shortstop, FirstBase)) },
+    tag: "MissingBatterFielder", field: "play.fielders" },
+])("refuses $tag for an out advance", ({ runners, tag, field }) => {
+  expect(encodeEventField(readPlay(fielded({ runners })), 3)).toMatchObject({
+    failure: { _tag: tag, recordIndex: 3, field },
+  })
 })

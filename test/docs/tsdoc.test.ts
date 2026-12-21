@@ -57,8 +57,9 @@ declare const process: { cwd: () => string }
  * into credits.ts.
  * T09f adds writeCreditBody, bringing the total to 604.
  * T08a5 adds staysUnstated, bringing the total to 605.
+ * T09g adds batterOutOnAdvance, bringing the total to 606.
  */
-const exportsAddedByT02 = 605
+const exportsAddedByT02 = 606
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

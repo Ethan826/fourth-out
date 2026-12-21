@@ -15,11 +15,13 @@ const next: Readonly<Record<Base, PlateBase>> = {
 }
 
 /** Origins of the consecutive credited outs in the main part (T09e R1).
- * Empty when the batter's credits cannot follow the runner chain.
+ * Empty when the batter's credits cannot follow the runner chain, except
+ * when T09g R1 allows his credited out to be written as an advance.
  */
 export const mainOutOrigins = (play: Play): ReadonlyArray<Base> => {
   if (play.result !== BatterResult.enums.FieldedOut ||
-    Option.exists(play.runners[RunnerOrigin.enums.Batter], hasOutCredits)) {
+    (!batterOutOnAdvance(play) &&
+      Option.exists(play.runners[RunnerOrigin.enums.Batter], hasOutCredits))) {
     return Arr.empty()
   }
   const origins = [Base.enums.Third, Base.enums.Second, Base.enums.First]
@@ -29,6 +31,16 @@ export const mainOutOrigins = (play: Play): ReadonlyArray<Base> => {
     ? Arr.map(links, ([origin]) => origin)
     : Arr.empty()
 }
+
+/** Whether a fielded out with no main batter fielders states a batter out
+ * with a clean credit group, eligible to follow a runner chain (T09g R1).
+ */
+export const batterOutOnAdvance = (play: Play): boolean =>
+  play.result === BatterResult.enums.FieldedOut &&
+  Arr.isReadonlyArrayEmpty(play.fielders) &&
+  Option.exists(play.runners[RunnerOrigin.enums.Batter], (outcome) =>
+    Predicate.isTagged(outcome, DestinationKind.enums.Out) &&
+    hasOutCredits(outcome))
 
 const hasOutCredits = (outcome: RunnerOutcome) =>
   Arr.some(outcome.credits, (group) =>
