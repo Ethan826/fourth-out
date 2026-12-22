@@ -22,8 +22,12 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * T09a adds 21 covered properties for export records and writer refusals.
  * T09c adds 29 covered properties for the export domain types, the header,
  * the two refusals and the projection modules.
+ * T06g adds 21: the three event fields of the mark, the umpire's count, the
+ * pitch mark, the list entry, the replay's list, `DivergenceNotNeeded`, the
+ * marked step and the substitution facts. Its correction adds 2: the
+ * raw line's play and pitch, each with a divergence always none.
  */
-const propertyMinimum = 432
+const propertyMinimum = 455
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 91)

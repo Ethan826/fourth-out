@@ -1,14 +1,19 @@
-import { expect, it } from "@effect/vitest"
+import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { RuleDivergence } from "../../src/domain/divergence.ts"
 import { Team } from "../../src/domain/game.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { BatterResult, RunnerPlayKind, RunnerPlayTiming } from "../../src/domain/plays.ts"
 import { decodeRawPlayLine, decodeStatedPlay } from "../../src/domain/raw-line.ts"
-import { batterPlay, home, out, runnerPlay, without } from "../support/encoded.ts"
+import {
+  batterPlay, home, out, pitch, runnerPlay, without,
+} from "../support/encoded.ts"
 import { decoded } from "../support/issues.ts"
 
 const { First, Second, Third } = Base.enums
 const B = RunnerOrigin.enums.Batter
+const kinds = RuleDivergence.enums
 const batter = batterPlay(BatterResult.enums.FieldedOut, "d1", {
   runners: { [Third]: home() },
 })
@@ -52,6 +57,31 @@ it.each([
   [B, Third, Third], [B], [B, Third, Second],
 ])("refuses an invalid listing (%s)", (...listed) => {
   expect(Result.isFailure(decodePlay({ ...stated, listed }))).toBe(true)
+})
+
+describe("a divergence mark, which the line has no syntax for", () => {
+  const thrown = pitch(PitchOutcome.enums.Ball)
+
+  it("the same play and pitch with no mark decode", () => {
+    expect(Result.isSuccess(decodeLine({ ...raw, pitches: [thrown], play: stated })))
+      .toBe(true)
+  })
+
+  it("refuses a stated play with a mark", () => {
+    expect(Result.isFailure(decodeLine({
+      ...raw, pitches: [thrown],
+      play: { ...stated, divergence: kinds.MissedCountWalk },
+    }))).toBe(true)
+  })
+
+  it("refuses a pitch with a mark", () => {
+    expect(Result.isFailure(decodeLine({
+      ...raw, play: stated,
+      pitches: [{ ...thrown, divergence: {
+        kind: kinds.MissedCountContinued, umpireCount: { balls: 3, strikes: 2 },
+      } }],
+    }))).toBe(true)
+  })
 })
 
 it("refuses an asserted batter, order or force-removed flag on a stated play", () => {

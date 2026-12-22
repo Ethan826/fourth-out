@@ -9,6 +9,7 @@ import {
   PlateBase,
   RunnerOrigin,
 } from "../../src/domain/bases.ts"
+import { RuleDivergence } from "../../src/domain/divergence.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import {
   ExportRecordKind, ExportResultKind, LeftOutReason, PitchMarker,
@@ -116,6 +117,7 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   PitchOutcome: own(PitchOutcome, pitch),
   CountEffect: own(CountEffect, pitch),
   PendingResult: own(PendingResult, pitch),
+  RuleDivergence: own(RuleDivergence, "src/domain/divergence.ts"),
   RunnerPlayKind: own(RunnerPlayKind, plays),
   RunnerPlayTiming: own(RunnerPlayTiming, plays),
   BatterResult: own(BatterResult, plays),

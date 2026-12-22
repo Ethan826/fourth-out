@@ -168,7 +168,9 @@ const modelRows = (initial: GameState, events: Game["events"]) => {
     state = played.success.after
   }
   return {
-    played: { _tag: ReplayResult.enums.Replayed, initial, rows },
+    played: {
+      _tag: ReplayResult.enums.Replayed, initial, rows, divergences: [],
+    },
     state, firstError, canSkipError,
   }
 }

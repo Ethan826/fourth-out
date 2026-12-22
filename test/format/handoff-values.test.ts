@@ -11,7 +11,7 @@ const cases = samples(wireEntry)
 const batches = Arr.chunksOf(cases, 200)
 
 it("P20 pins the number of distinct one-field variations", () => {
-  expect(cases).toHaveLength(5596)
+  expect(cases).toHaveLength(5608)
   expect(new Set(cases.map((value) => JSON.stringify(value))).size)
     .toBe(cases.length)
 })

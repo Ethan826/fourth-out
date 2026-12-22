@@ -11,6 +11,7 @@ import {
   Schema,
   SchemaTransformation,
 } from "effect"
+import { BatterPlayDivergence } from "./divergence.ts"
 import { BatterPlayOutcomes, RunnerPlayOutcomes } from "./outcomes.ts"
 import { PlayerId } from "./players.ts"
 import {
@@ -123,6 +124,12 @@ export const batterPlayFields = {
   marks: PlayMarkSet,
   /** The outcomes the scorer states for the batter and runners. */
   runners: BatterPlayOutcomes,
+  /**
+   * The mark of a walk or strikeout on a count that falls short of it, or
+   * none for a play on a count that allows it (T06g ruling 2). The key is
+   * left out when there is none.
+   */
+  divergence: Schema.OptionFromOptionalKey(BatterPlayDivergence),
 }
 
 /** Whether a batted ball states its type, its location, or both. */

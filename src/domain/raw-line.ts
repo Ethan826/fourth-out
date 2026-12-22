@@ -2,16 +2,17 @@ import {
   Array as Arr, Data, Match, Option, Record as Rec, Result, Schema, Struct,
 } from "effect"
 import { Base, RunnerOrigin } from "./bases.ts"
-import { GameEventKind } from "./events.ts"
-import { PitchSequenceItem } from "./export.ts"
+import { GameEventKind, PickoffThrow } from "./events.ts"
+import { PitchMarker } from "./export.ts"
 import { Team } from "./game.ts"
 import { RunnerOutcome } from "./outcomes.ts"
-import { observedCountFields } from "./pitch.ts"
+import { observedCountFields, pitchFields } from "./pitch.ts"
 import { batterPlayFields, runnerPlayFields } from "./play-records.ts"
 import { PlayerId } from "./players.ts"
 import { batterDefaultsToOut } from "./plays.ts"
 import { implicationOf, type RunnerPlayPart } from "./runner-parts.ts"
 import { strictParsing } from "./strict.ts"
+import { noMark } from "./unmarked.ts"
 
 const [reached, crossing, out] = RunnerOutcome.members
 
@@ -61,11 +62,28 @@ const statedRunner = Schema.TaggedStruct(GameEventKind.enums.RunnerPlay, {
 
 const statedBatter = Schema.TaggedStruct(GameEventKind.enums.BatterPlay, {
   ...Struct.omit(batterPlayFields, ["assertedBatter"]),
+  /** Always none: the line has no syntax for a divergence mark. */
+  divergence: noMark,
   /** The outcomes explicitly stated by the line. */
   runners: batterOutcomes,
   /** Origins named by outs and advances, in written order. */
   listed,
 })
+
+/**
+ * A pitch sequence item as a line states it: a pitch without the
+ * divergence mark, which the line has no syntax for, a pickoff throw, or
+ * a runner play's place.
+ */
+const statedPitchItem = Schema.Union([
+  Schema.TaggedStruct(GameEventKind.enums.Pitch, {
+    ...pitchFields,
+    /** Always none: the line has no syntax for a divergence mark. */
+    divergence: noMark,
+  }),
+  PickoffThrow,
+  Schema.TaggedStruct(PitchMarker.enums.RunnerPlay, {}),
+])
 
 const playShape = Schema.Union([statedBatter, statedRunner])
 
@@ -89,7 +107,7 @@ export const RawPlayLine = Schema.Struct({
   /** Observed count before the play, or none for an unknown count. */
   count: Schema.OptionFromOptionalKey(Schema.Struct(observedCountFields)),
   /** Pitch sequence items, empty when the line gives none. */
-  pitches: Schema.Array(PitchSequenceItem),
+  pitches: Schema.Array(statedPitchItem),
   /** Stated play, or none for a no-play line. */
   play: Schema.OptionFromOptionalKey(StatedPlay),
 })

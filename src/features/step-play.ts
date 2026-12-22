@@ -83,12 +83,25 @@ export const stepRunnerPlay = (
     }
   })
 
-/** Check and score a batter play (8.2). See step.ts for check order. */
+/** The count check (f) of a batter play, which a mark may answer. */
+export type CountCheck = typeof countShort
+
+/**
+ * The count check of a play whose mark answers it (T06g ruling 3): the
+ * walk or strikeout stands on the count it has.
+ */
+export const countAnswered: CountCheck = () => Option.none()
+
+/**
+ * Check and score a batter play (8.2). See step.ts for check order. The
+ * count check is `countShort` unless a mark answers it.
+ */
 export const stepBatterPlay = (
   state: GameState,
   ref: EventRef,
   play: typeof BatterPlay.Type,
   battery: Battery,
+  countCheck: CountCheck = countShort,
 ): Stepped =>
   Result.gen(function* () {
     const plate = state.plateAppearance
@@ -96,7 +109,7 @@ export const stepBatterPlay = (
     yield* passing(batterStillAtBat(ref, play))
     yield* passing(assertedBatterMismatch(plate, ref, play))
     yield* passing(inconsistentWithPitch(plate, ref, play))
-    yield* passing(countShort(plate, ref, play))
+    yield* passing(countCheck(plate, ref, play))
     yield* passing(batterMayNotRun(state, ref, play))
     const terms = batterPlayTerms(state, play)
     const scoredPlay = yield* resolvePlay(state, ref, terms)

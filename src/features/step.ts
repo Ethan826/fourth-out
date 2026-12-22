@@ -37,8 +37,13 @@
  * parts, award conflict, runners on one base, runner passing, excess outs,
  * invalid force removal, missing order and invalid order (o). A crossing
  * before the runner ahead is checked next, followed by inconsistent marks (p).
+ *
+ * A marked pitch, batter play or substitution (T06g ruling 3) is stepped
+ * as unmarked first. Applied, it is DivergenceNotNeeded; refused with the
+ * refusal its mark answers, it is stepped again with the mark, every other
+ * check in the same order; refused otherwise, that refusal stands.
  */
-import { Match, Option, Predicate, Record as Rec, Result } from "effect"
+import { Match, Option, Predicate, Result } from "effect"
 import type { EffectiveEvent, EventRef } from "../domain/effective.ts"
 import { EventAfterGameEnded } from "../domain/ending-refusals.ts"
 import {
@@ -47,35 +52,32 @@ import {
   type ResponsibilityOverride,
 } from "../domain/events.ts"
 import { GameStatusTag } from "../domain/game-status.ts"
-import type { KnownCount, PitchOutcome } from "../domain/pitch.ts"
+import type { KnownCount } from "../domain/pitch.ts"
 import type { GameState } from "../domain/state.ts"
-import { participated } from "./appearance-entries.ts"
-import { runnersOn } from "./batter-awards.ts"
-import { checkDefense, type Battery } from "./defense.ts"
+import { stepWithMark } from "./divergence.ts"
 import { stepGameCalled } from "./game-called.ts"
 import { charged } from "./half-inning.ts"
 import {
   BattingOutOfTurnNotSupported,
   RunnerNotOnBase,
 } from "./inconsistencies.ts"
-import { setPlacedBattery, stepPlacedRunner } from "./placed-runner.ts"
+import { stepPlacedRunner } from "./placed-runner.ts"
 import {
   afterObservedCount,
-  afterPitch,
   afterThrowOrRunnerPlay,
   noted,
   pitchAfterEnd,
 } from "./plate-appearance.ts"
-import { fieldingTeam } from "./sides.ts"
+import { onField, stepPitch, withPlate } from "./step-field.ts"
+import { markedStep } from "./step-marked.ts"
 import { stepBatterPlay, stepRunnerPlay } from "./step-play.ts"
 import { applied, passing, type Stepped } from "./step-result.ts"
 import { stepSubstitution } from "./substitution.ts"
-import { closeSubstitutionRun } from "./substitution-lineup.ts"
-import { thirdStrikeMoment } from "./third-strike.ts"
 
 export * from "../domain/lineup-refusals.ts"
 export * from "../domain/ending-refusals.ts"
 export * from "./inconsistencies.ts"
+export { DivergenceNotNeeded } from "./divergence.ts"
 export { start } from "./start.ts"
 
 /**
@@ -97,33 +99,25 @@ const afterGameEnded = (
   ? applied(state)
   : Result.fail(new EventAfterGameEnded({ event }))
 
-/** The state with a new open plate appearance (section 8.4). */
-const withPlate = (
-  state: GameState,
-  plateAppearance: GameState["plateAppearance"],
-): GameState => ({ ...state, plateAppearance })
-
 /**
- * Gate field actions on the defense, provisionally close both runs and
- * mark participation (rulings 10, 11). See the file header for check order.
- * Scoring commits the changes only on success (section 8.2).
+ * An event after check (a). A marked event is stepped as unmarked first,
+ * and applied with its mark only where that is refused with the refusal
+ * the mark answers (T06g ruling 3; `./divergence.ts`).
  */
-const onField = (
+const stepOfKind = (
   state: GameState,
   ref: EventRef,
-  score: (ready: GameState, battery: Battery) => Stepped,
+  event: GameEvent,
 ): Stepped => {
-  const defense = fieldingTeam(state.half)
-  return Result.flatMap(checkDefense(state.lineups[defense], defense, ref),
-    (battery) => score({
-      ...setPlacedBattery(state, battery),
-      lineups: Rec.map(state.lineups, closeSubstitutionRun),
-      plateAppearance: participated(state.plateAppearance),
-    }, battery))
+  const unmarked = stepUnmarked(state, ref, event)
+  return Option.match(markedStep(state, ref, event), {
+    onNone: () => unmarked,
+    onSome: ({ kind, apply }) => stepWithMark(ref, kind, unmarked, apply),
+  })
 }
 
 /** Each kind of event after check (a), with field actions gated first. */
-const stepOfKind = (
+const stepUnmarked = (
   state: GameState,
   ref: EventRef,
   event: GameEvent,
@@ -158,19 +152,6 @@ const stepOfKind = (
           (ready, battery) => stepBatterPlay(ready, ref, play, battery)),
     }),
   )
-
-/**
- * A pitch: check (e), then the count, pending result and runners when it
- * was thrown (section 8.3, OBR rules 5.05(a)(2) and 5.06(b)(4)(F)).
- */
-const stepPitch = (state: GameState, ref: EventRef, outcome: PitchOutcome) =>
-  Result.flatMap(passing(pitchAfterEnd(state.plateAppearance, ref)), () => {
-    const plate = afterPitch(state.plateAppearance, ref, outcome, {
-      mayRunOnThirdStrike: thirdStrikeMoment(state, outcome),
-      runnersAtPitch: runnersOn(state),
-    })
-    return applied(withPlate(state, plate))
-  })
 
 /** An observed count: check (e), then the count observed (8.3). */
 const stepObservedCount = (

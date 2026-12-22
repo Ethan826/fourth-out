@@ -3,6 +3,7 @@
  * last known pitch (design section 8.3).
  */
 import { Option } from "effect"
+import type { UmpireCount } from "../domain/divergence.ts"
 import {
   CountEffect,
   PendingResult,
@@ -36,6 +37,19 @@ export const countStateAfter = (
   count: Count,
   effect: CountEffect,
 ): CountState => transitions[effect](count)
+
+/**
+ * The count and pending result from which a plate appearance goes on
+ * after a missed count (OBR rule 8.02(c); T06g ruling 3): the count the
+ * umpire held, with nothing pending. The bounded type admits no terminal
+ * count, so the plate appearance always goes on open.
+ */
+export const continuedFrom = (umpireCount: UmpireCount): CountState => ({
+  count: Option.some({
+    balls: umpireCount.balls, strikes: umpireCount.strikes,
+  }),
+  pending: PendingResult.enums.Open,
+})
 
 /** A known count with one more ball. */
 const addBall = (count: KnownCount): KnownCount => ({

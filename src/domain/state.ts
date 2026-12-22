@@ -179,7 +179,9 @@ export interface PlateAppearanceState {
    * owner ruling R3, point B). Set for a known third strike or a pitch that
    * added a strike and left the count unknown (coordinator ruling R8, F2).
    * None before the first pitch, after an observed count or foul-fly error, or
-   * when the last pitch could not be strike three. A no-pitch preserves it.
+   * when the last pitch could not be strike three. A no-pitch preserves it,
+   * except a no-pitch marked as a missed count, which clears it with the
+   * count it supersedes (T06g).
    */
   readonly mayRunOnThirdStrike: Option.Option<boolean>
   /**

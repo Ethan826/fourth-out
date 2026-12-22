@@ -13,6 +13,7 @@ import {
   type ReplayRow,
 } from "../domain/replay.ts"
 import type { GameState } from "../domain/state.ts"
+import { divergencesOf } from "./divergence.ts"
 import { keyOf } from "./ledger-index.ts"
 import { start } from "./start.ts"
 import { step, type IllegalLineup, type Inconsistency } from "./step.ts"
@@ -74,7 +75,12 @@ const refusedSetup = (events: Game["events"]) =>
 const replayEvents = (events: Game["events"]) =>
   (initial: GameState): Replay => {
     const [, rows] = Arr.mapAccum(events, Result.succeed(initial), scanEvent)
-    return { _tag: ReplayResult.enums.Replayed, initial, rows }
+    return {
+      _tag: ReplayResult.enums.Replayed,
+      initial,
+      rows,
+      divergences: divergencesOf(events, rows),
+    }
   }
 
 /** Keep the first error in the cursor so no later event can step (8.7). */

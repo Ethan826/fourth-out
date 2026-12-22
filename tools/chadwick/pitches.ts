@@ -1,4 +1,4 @@
-import { Result } from "effect"
+import { Option, Result } from "effect"
 import { Base } from "../../src/domain/bases.ts"
 import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
@@ -61,7 +61,7 @@ export const pitchItems = (
     const base = bases[character]
     if (outcome !== undefined) {
       events.push({ _tag: GameEventKind.enums.Pitch, outcome,
-        catcherBlocked, runnerGoing })
+        catcherBlocked, runnerGoing, divergence: Option.none() })
       catcherBlocked = false
       runnerGoing = false
     } else if (base !== undefined) {

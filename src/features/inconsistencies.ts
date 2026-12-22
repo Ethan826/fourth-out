@@ -18,6 +18,7 @@ import type { KnownCount, PendingResult } from "../domain/pitch.ts"
 import type { PlayerId } from "../domain/players.ts"
 import type { BatterResult, PlayMark } from "../domain/plays.ts"
 import type { Destination } from "../domain/resolution.ts"
+import type { DivergenceNotNeeded } from "./divergence.ts"
 
 /** A starting lineup card that breaks a relation of design section 7.8. */
 export class IllegalLineup extends Data.TaggedError("IllegalLineup")<{
@@ -299,3 +300,4 @@ export type Inconsistency =
   | RunnersOnOneBase
   | RunnerPassed
   | TooManyOuts
+  | DivergenceNotNeeded

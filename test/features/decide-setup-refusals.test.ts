@@ -95,6 +95,7 @@ it("accepts a legal setup correction that breaks a later play", () => {
       { _tag: ReplayOutcome.enums.AfterError, event: eventRef("4@A#0"),
         refused },
     ],
+    divergences: [],
   })
 })
 

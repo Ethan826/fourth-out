@@ -5,6 +5,7 @@
  */
 import { Option, Result, Schema } from "effect"
 import { Base } from "./bases.ts"
+import { PitchDivergence, SubstitutionDivergence } from "./divergence.ts"
 import { BattingSlot, CallReason, Team } from "./game.ts"
 import {
   observedCountFields,
@@ -35,7 +36,15 @@ export const GameEventKind = Schema.Enum({
 export type GameEventKind = typeof GameEventKind.Type
 
 /** One pitch (design section 7.2). */
-export const Pitch = Schema.TaggedStruct(GameEventKind.enums.Pitch, pitchFields)
+export const Pitch = Schema.TaggedStruct(GameEventKind.enums.Pitch, {
+  ...pitchFields,
+  /**
+   * The mark of a pitch thrown after ball four or strike three, with the
+   * count the umpire held, or none for a pitch the rules expect (T06g
+   * ruling 2). The key is left out when there is none.
+   */
+  divergence: Schema.OptionFromOptionalKey(PitchDivergence),
+})
 
 /** A throw to a base with no play recorded on it (design section 7.3). */
 export const PickoffThrow = Schema.TaggedStruct(
@@ -92,6 +101,12 @@ export const Substitution = Schema.TaggedStruct(
     slot: Schema.OptionFromOptionalKey(BattingSlot),
     /** The fielding, designated hitter or pinch role given to the player. */
     role: SubstitutionRole,
+    /**
+     * The mark of a player who had left the game and came back in, or none
+     * for a substitution the rules allow (T06g ruling 2). The key is left
+     * out when there is none.
+     */
+    divergence: Schema.OptionFromOptionalKey(SubstitutionDivergence),
   },
 )
   .check(

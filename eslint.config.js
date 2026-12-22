@@ -66,6 +66,13 @@ export default buildConfig({
       ],
     },
     { constant: "PendingResult", module: "src/domain/pitch.ts", names: ["open", "fourthBall", "thirdStrike", "ballInPlay", "pitchHitBatter"] },
+    {
+      constant: "RuleDivergence", module: "src/domain/divergence.ts",
+      names: [
+        "missedCountWalk", "missedCountStrikeout", "missedCountContinued",
+        "improperReentry",
+      ],
+    },
     { constant: "RunnerPlayKind", module: "src/domain/plays.ts", names: ["balk", "caughtStealing", "defensiveIndifference", "otherAdvance", "passedBall", "wildPitch", "pickoff", "pickoffCaughtStealing", "stolenBase"] },
     { constant: "RunnerPlayTiming", module: "src/domain/plays.ts", names: ["onPitch", "betweenPitches"] },
     { constant: "BatterResult", module: "src/domain/plays.ts", names: ["fieldedOut", "strikeout", "single", "double", "triple", "homeRun", "groundRuleDouble", "walk", "intentionalWalk", "intentionalWalkSignaled", "hitByPitch", "reachedOnError", "fieldersChoice", "catchersInterference", "foulFlyError"] },

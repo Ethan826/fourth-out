@@ -1,4 +1,5 @@
 import { Data, Schema, type Option } from "effect"
+import type { DivergenceEntry } from "./divergence.ts"
 import type { EventRef } from "./effective.ts"
 import type { EntryId } from "./ledger.ts"
 import type { Resolution } from "./resolution.ts"
@@ -65,6 +66,12 @@ export type ReplayOf<SetupRefusal, Refusal> =
        * events.
        */
       readonly rows: ReadonlyArray<ReplayRow<Refusal>>
+      /**
+       * Each applied marked event, in replay order, with its kind and rule
+       * (T06g ruling 5). Empty when no applied event carries a mark; a
+       * refused event and the events after it add nothing.
+       */
+      readonly divergences: ReadonlyArray<DivergenceEntry>
     }
   | {
       readonly _tag: typeof ReplayResult.enums.SetupRefused

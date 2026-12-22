@@ -58,8 +58,15 @@ declare const process: { cwd: () => string }
  * T09f adds writeCreditBody, bringing the total to 604.
  * T08a5 adds staysUnstated, bringing the total to 605.
  * T09g adds batterOutOnAdvance, bringing the total to 606.
+ * T06g adds 29 exports for the divergence mark: nine in its Domain module,
+ * four in its Features module, continuedFrom, CountCheck, countAnswered,
+ * stepReentry, the two of step-marked.ts, seven of the substitution checks
+ * and three of the step's field gate, each moved to its own module,
+ * bringing the total to 635.
+ * T06g's second correction adds the UmpireCount type and unmarked.ts's
+ * noMark, UnmarkedPitch and UnmarkedBatterPlay, bringing the total to 639.
  */
-const exportsAddedByT02 = 606
+const exportsAddedByT02 = 639
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

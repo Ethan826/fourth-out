@@ -1,5 +1,5 @@
 import { assert, expect, it } from "@effect/vitest"
-import { Result } from "effect"
+import { Option, Result } from "effect"
 import { Base, DestinationKind, RunnerOrigin } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
@@ -30,7 +30,8 @@ const cases = [
   ["X", outcomes.InPlay], ["Y", outcomes.InPlayOnPitchout],
 ]
 const pitch = (outcome: string, catcherBlocked = false, runnerGoing = false) =>
-  ({ _tag: GameEventKind.enums.Pitch, outcome, catcherBlocked, runnerGoing })
+  ({ _tag: GameEventKind.enums.Pitch, outcome, catcherBlocked, runnerGoing,
+    divergence: Option.none() })
 
 it.each(cases)("decodes pitch %s", (letter, outcome) => {
   expect(pitchItems(letter)).toEqual(Result.succeed([pitch(outcome)]))

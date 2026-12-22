@@ -18,6 +18,7 @@ import {
   appendRecord, flushHeld, initialCursor, omitEvents, omitHeld, stopAt,
   type ExportCursor, type ExportRow,
 } from "./export-cursor.ts"
+import { markOf } from "./divergence.ts"
 import { writeObserved, writePlay } from "./export-lines.ts"
 import { openingRecords, substitutionRecord } from "./export-opening.ts"
 import { sameExportState } from "./export-state.ts"
@@ -124,10 +125,19 @@ const placeBeforeHeld = (
 ): ExportCursor =>
   Arr.isReadonlyArrayNonEmpty(cursor.held) ? place(cursor, state) : cursor
 
+/**
+ * A marked event stops the export with `notInSubset`, whatever its kind,
+ * until the file can name its divergence (T06g ruling 6).
+ */
+const scanMarked = (cursor: ExportCursor, item: ExportRow): ExportCursor =>
+  Option.isSome(markOf(item.input))
+    ? stopAt(cursor, [item.row.event], reasons.NotInSubset)
+    : scanActive(cursor, item)
+
 const scan = (cursor: ExportCursor, item: ExportRow): ExportCursor => {
   const next = cursor.stopped
     ? omitEvents(cursor, [item.row.event], reasons.ReimportStateDiffers)
-    : scanActive(cursor, item)
+    : scanMarked(cursor, item)
   return item.row.before.half !== item.row.after.half ||
     item.row.before.inning !== item.row.after.inning
     ? { ...next, placed: false, placement: [] }

@@ -211,6 +211,8 @@ const eventNumbers = (prefix: string) => [
   `${prefix}|substitution.slot`,
   `${prefix}|observedCount.balls`,
   `${prefix}|observedCount.strikes`,
+  `${prefix}|pitch.divergence.umpireCount.balls`,
+  `${prefix}|pitch.divergence.umpireCount.strikes`,
   ...Rec.values(Base.enums).flatMap((base) => [
     `${prefix}|runnerPlay.runners.${base}|home.order`,
     `${prefix}|runnerPlay.runners.${base}|out.order`,

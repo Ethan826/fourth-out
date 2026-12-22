@@ -172,36 +172,39 @@ weather darkness curfew other`,
 
 const versionOneTags =
   `balk batterPlay battingOrderAdjustment caughtStealing comment correct
-defensiveIndifference designatedHitter fielder gameCalled home observedCount
+defensiveIndifference designatedHitter fielder gameCalled home improperReentry
+missedCountContinued missedCountStrikeout missedCountWalk observedCount
 otherAdvance out passedBall pickoff pickoffCaughtStealing pickoffThrow
 pinchHitter pinchRunner pitch placedRunner reached record responsibilityOverride
 retract runnerPlay setup stolenBase substitution wildPitch`
 
 const versionOneKeys = [
-  `_tag
-_tag alongside assertedBatter battedBall fielders marks result runners
-_tag anchor events
+  "_tag",
+  "_tag alongside assertedBatter battedBall divergence fielders marks result"
+    + " runners",
+  `_tag anchor events
 _tag at cause credits forceRemovedAtOut order
 _tag balls strikes
 _tag base byCatcher
 _tag base cause credits
 _tag base fielders
 _tag base responsiblePitcher
-_tag catcherBlocked outcome runnerGoing
+_tag catcherBlocked divergence outcome runnerGoing
 _tag cause credits order rbi runMark
 _tag cause target
+_tag divergence player role slot team
 _tag events
 _tag fielders
 _tag game setup
 _tag parts runners timing
 _tag player
-_tag player role slot team
 _tag position
 _tag reason
 _tag replacement target
 _tag setup
 _tag text
 act id parents
+balls strikes
 batter first second third`,
   "catcher centerField firstBase leftField pitcher rightField secondBase"
     + " shortstop thirdBase",
@@ -211,6 +214,7 @@ first second third
 handlers throwingError
 homeTeam visitingTeam
 id name
+kind umpireCount
 lineups rulesProfile teams
 location type
 madeError position`,

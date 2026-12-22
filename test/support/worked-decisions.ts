@@ -62,7 +62,9 @@ export const expectWorkedReplay = (
     before = row.result.success.after
     return applied
   })
-  expect(played).toEqual({ _tag: ReplayResult.enums.Replayed, initial, rows })
+  expect(played).toEqual({
+    _tag: ReplayResult.enums.Replayed, initial, rows, divergences: [],
+  })
 }
 
 const placeFor = (

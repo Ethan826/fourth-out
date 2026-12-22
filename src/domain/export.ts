@@ -1,18 +1,19 @@
 import { DateTime, Option, Schema } from "effect"
 import { Base } from "./bases.ts"
 import type { EventRef } from "./effective.ts"
-import { BatterPlay, PickoffThrow, Pitch, RunnerPlay } from "./events.ts"
+import { PickoffThrow, RunnerPlay } from "./events.ts"
 import { type GameSetup, Team } from "./game.ts"
 import { EntryId } from "./ledger.ts"
 import { observedCountFields } from "./pitch.ts"
 import { PlayerId, PlayerName } from "./players.ts"
+import { UnmarkedBatterPlay, UnmarkedPitch } from "./unmarked.ts"
 
 /** The place of an earlier runner play, NP line or foul-fly error (8.8). */
 export const PitchMarker = Schema.Enum({ RunnerPlay: "runnerPlayMarker" })
 
-/** A pitch, throw or runner play's place in a pitch sequence. */
+/** An unmarked pitch, a throw or a runner play's place in a sequence. */
 export const PitchSequenceItem = Schema.Union([
-  Pitch,
+  UnmarkedPitch,
   PickoffThrow,
   Schema.TaggedStruct(PitchMarker.enums.RunnerPlay, {}),
 ])
@@ -103,8 +104,8 @@ export const SubRecord = Schema.TaggedStruct(
   ExportRecordKind.enums.Sub, lineupFields,
 )
 
-/** A normalized play whose event field can be written (section 7.5). */
-export const ExportPlay = Schema.Union([BatterPlay, RunnerPlay])
+/** A normalized unmarked play whose event field can be written (7.5). */
+export const ExportPlay = Schema.Union([UnmarkedBatterPlay, RunnerPlay])
 
 /** The normalized batter or runner play supplied to the writer. */
 export type ExportPlay = typeof ExportPlay.Type
