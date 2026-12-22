@@ -9,12 +9,15 @@ issue there once the owner authorizes filing.
 Read this first in a new session, then "Delegation" and the skill
 `tl-coordinator`.
 
-Where to start (checkpoint of 2026-12-21): T09g, a chained play whose batter is
-out on an advance, is done and pushed (session `mxxflv3l-u9bvbj`, `2157518`);
-the export's 35 `MissingBatterFielder` refusals now agree. tarlatan is v0.3.15,
-Bun 1.5.0 locally and in CI. Live role draws are on in wave w2 (Codex share
-1/2). The export agrees on 24,488 games of 26,727. Next: the owner picks from
-"Approved to follow" and the filed follow-ups below.
+Where to start (checkpoint of 2026-12-21): T06g, the divergence mark in the
+core, is done and pushed (session `mxxtqsey-s0r5r4`, `9924d5b`). tarlatan is
+v0.3.15, Bun 1.5.0 locally and in CI. Live role draws are on in wave w2 (Codex
+share 1/2). The export agrees on 24,488 games of 26,727. Next, approved by the
+owner on 2026-12-21: re-vendor Skills v5.0.0 (tag `v5.0.0` at `b04148e`, the
+identity and string-concatenation lints), move `tools/chadwick/**` out of
+`testFiles` in `eslint.config.js`, and fix every report in the same change; the
+Skills session counted 74 reports in 23 files of `src/features` and
+`src/format`. Then T09h, the divergence mark's `com` record.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -38,6 +41,7 @@ since fourth-out's existing instances would fail it.
   `eb88f15`).
   T09g, batter out on an advance after the chain (session `mxxflv3l-u9bvbj`,
   `2157518`).
+  T06g, the divergence mark in the core (session `mxxtqsey-s0r5r4`, `9924d5b`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -633,13 +637,18 @@ What the audit cannot yet do, and what it waits on:
    is thrown to a subsequent batter", and rule 4.03(c), for a player treated as
    already removed from the game (rule 5.10(d)), says "all action prior to the
    improper player being noticed is legalized". So the step
-   accepts such a play only with a mark naming the departure and the rule, an
-   unmarked one is still refused, and import sets the mark only where the file's
-   own comment documents the departure. The 28 documented cases are 12 walks on
-   three balls, 12 at-bats that went on after ball four, 2 count fields that say
-   so, 1 strikeout on two strikes and 1 improper re-entry. The design change,
+   accepts such a play only with a mark naming the departure and the rule, and
+   an unmarked one is still refused. Import cannot read a mark from Retrosheet's
+   free-text comments reliably, so it still refuses such a line and the scorer
+   adds the mark; the audit checker sorts documented divergences from file
+   errors with its own reading of the comments (the approved design's item 5,
+   which replaced the first proposal that import set the mark). The 28
+   documented cases are 12 walks on three balls, 12 at-bats that went on after
+   ball four, 2 count fields that say so, 1 strikeout on two strikes and 1
+   improper re-entry. The design change,
    `docs/plans/2026-12-18-rule-divergences-design.md`, was approved on
-   2026-12-18; a task builds it next.
+   2026-12-18. T06g built items 1 to 4 (`9924d5b`); T09h writes item 5's `com`
+   record.
 4. Earlier rules. The step plays the 2026 rules, so the 2,122 extra-inning games
    before 2020 and the 2016 tie stop at their first difference. Rules by season
    need a design (which seasons, which rules) and tasks.
@@ -921,6 +930,24 @@ against `cwevent`'s output for the original file:
    - `CHN201006150` (`agreesIncomplete:reimportRefused`): every written row
      agrees, but 6 of 86 events are left out on re-import; the cause is not yet
      found.
+
+## Found by T06g
+
+1. **Over-length files.** `src/features/inconsistencies.ts` (303 lines) and
+   `src/features/ledger-index.ts` (342) break the 250-line rule that every task
+   states; no lint enforces it, so only review catches it. A follow-up splits
+   both and adds a gate for file length.
+2. **Schemas built from the event schemas.** The raw line and the export
+   accepted the new optional mark because each reuse of `Pitch` or
+   `BatterPlay` had to block it field by field, and the excess-key tests try
+   only unknown keys. They now build from `src/domain/unmarked.ts`, but nothing
+   makes a future schema built from those events start unmarked. A follow-up
+   adds a gate.
+3. **The export refuses a mark at runtime only.** `UnmarkedPitch` and
+   `UnmarkedBatterPlay` check the mark on decoding and encoding, keeping the
+   type, because the writer (`src/format/retrosheet/event.ts`) passes recorded
+   plays to helpers typed by `ExportPlay` and T06g could not change
+   `src/format/`. T09h, which changes the writer, should make it a type.
 
 ## Follow-up for export: writer refusals
 

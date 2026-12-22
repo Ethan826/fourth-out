@@ -706,6 +706,9 @@ one meaning or because a type holds a rule better than a check:
 - A card always has a player at each of the nine positions, so the reason
   `positionUnfilled` does not exist. An import that lacks one is refused
   by the importer.
+- T06g (owner's design of 2026-12-18) adds an optional divergence mark on a
+  pitch, a batter play and a substitution, for a play the rules let stand
+  (section 7.10).
 
 ### 7.1 Event kinds
 
@@ -738,6 +741,9 @@ Each Retrosheet pitch letter maps to one `PitchOutcome` value, and each
 outcome has a count effect (section 8.3). The letters stay constants at
 the top of the Retrosheet pitches decoder (AGENTS.md, "Closed
 vocabularies"); Domain has only the outcome names.
+
+A pitch may hold the divergence mark `missedCountContinued` with the
+umpire's count (section 7.10).
 
 ### 7.3 Pitch-sequence markers
 
@@ -1406,7 +1412,8 @@ places in the order.
 
 The step checks a substitution in this order (T06a):
 `SubstitutionBeforePlay` (section 8.3), `RoleNotForSide`,
-`ReentryNotAllowed` (OBR rule 5.10(d)),
+`ReentryNotAllowed` (OBR rule 5.10(d); a substitution marked
+`improperReentry` passes it, section 7.10),
 `PitcherAsDesignatedHitterAfterStart`, `DesignatedHitterRoleNotAvailable`,
 `PitcherMayNotReturn`, `BattingSlotChanged` (OBR rule 5.10(a)),
 `PitcherMayPinchOnlyForDesignatedHitter` and `NobodyToPinchFor`. At a pitch
@@ -1445,6 +1452,52 @@ export writes them is the export tranche's (section 15).
 - `gameCalled { reason }`: section 8.5.
 - `placedRunner { player }`: section 8.5.
 - `comment { text }`: shown at its place; no effect on state.
+
+### 7.10 Divergences the rules let stand
+
+The step refuses plays that the Official Baseball Rules let stand once the
+game moves on. Rule 8.02(c): "correction of a missed ball-strike count shall
+not be permitted after a pitch is thrown to a subsequent batter". Rule 5.10(d)
+has the umpire remove a player who re-enters once he is noticed, and rule
+4.03(c), read with it, legalizes "all action prior to the improper player
+being noticed". The owner chose an explicit mark, kept at game level (design
+change of 2026-12-18, `docs/plans/2026-12-18-rule-divergences-design.md`;
+built by T06g).
+
+`RuleDivergence` (section 9) has one member for each kind, and a Domain table
+names each kind's rule: `missedCountWalk`, `missedCountStrikeout` and
+`missedCountContinued` (8.02(c)), and `improperReentry` (5.10(d)). The mark
+is an optional field, allowed only on these events by their schemas:
+
+| Event | Mark | Applied where the unmarked event is refused with |
+| --- | --- | --- |
+| batter play | `missedCountWalk` | `WalkWithoutFourBalls` |
+| batter play | `missedCountStrikeout` | `StrikeoutWithoutThreeStrikes` |
+| pitch | `missedCountContinued`, with `umpireCount` (0 to 3 balls, 0 to 2 strikes) | `PitchAfterPlateAppearanceEnded`, with `fourthBall` or `thirdStrike` pending |
+| substitution | `improperReentry` | `ReentryNotAllowed` |
+
+- A marked walk or strikeout is applied on its count, and every later check of
+  the play runs as for any play.
+- A marked pitch sets the count to the umpire's and the pending result to
+  `open`, and clears the superseded third strike's eligibility; it then counts
+  as a pitch on that count, and its own third-strike eligibility is read from
+  that count. With `ballInPlay` or `pitchHitBatter` pending no count was
+  missed, and the refusal stands.
+- A marked re-entry must name the slot the player held (rule 5.10(a)), though
+  he is no longer its batter; every other substitution check runs. He leaves
+  the departed list while in the game, and returns to it when a later
+  substitution removes him.
+- A mark on an event the step would apply unmarked is `DivergenceNotNeeded`
+  (section 8.6), as is a count mark while the count is not checked. A marked
+  event refused unmarked for any other reason keeps that refusal, so a mark
+  never hides another problem.
+- The replay lists every applied marked event among the effective events, with
+  its reference, kind and rule (section 8.7).
+- A raw Retrosheet line has no syntax for a mark, so its decoder refuses one,
+  and the export's play and pitch schemas refuse one until the writer can
+  spell it with a `com` record (T09h). The projection leaves a marked event
+  out with `notInSubset`. Import still refuses such a line, and the scorer
+  adds the mark (design change, item 5).
 
 ## 8. Game state and the step
 
@@ -1555,6 +1608,11 @@ The count of the open plate appearance is `known(balls, strikes)` or
 The letters for these come from [RN: The pitches field of the play
 record]. That a foul tip on a bunt (`O`) can be a third strike is
 unverified; the design treats it as a foul tip.
+
+After ball four or strike three, a pitch marked `missedCountContinued` sets
+the count to the umpire's and the plate appearance goes on from it (section
+7.10). A walk or strikeout marked as a missed count is applied on a count the
+check below would refuse.
 
 Once a count is `unknown`, later pitches leave it `unknown` until an
 `observedCount` event, which sets it to the count observed. An
@@ -1780,6 +1838,7 @@ refuses the setup and reports its identifiers instead.
 | `SubstitutionBeforePlay` | `pending` | a substitution after the last known pitch ended the plate appearance and before its play (section 8.3) |
 | `RoleNotForSide` | `team`, `role` | a pinch hitter or runner for the team in the field, or a fielder or DH for the team at bat (section 7.8) |
 | `ReentryNotAllowed` | `team`, `player` | a player who has left the game (section 7.8) |
+| `DivergenceNotNeeded` | `kind` | a divergence mark on an event the step would apply without it, or a count mark while the count is not checked (section 7.10) |
 | `NobodyToPinchFor` | `team`, `player`, `slot` | a pinch hitter for a slot that is not due, a pinch runner for a player not on base, or either for himself (section 7.8) |
 | `PitcherMayNotReturn` | `team`, `player` | the rule 5.11(b) starter back on the mound after he was replaced there (section 7.8) |
 | `PitcherMayPinchOnlyForDesignatedHitter` | `team`, `player`, `slot` | the pitcher pinch-hitting or pinch-running for a player other than the DH (section 7.8) |
@@ -1803,7 +1862,7 @@ refuses the setup and reports its identifiers instead.
 
 | Result | Meaning |
 | --- | --- |
-| `replayed { initial, rows }` | `start` accepted the setup; `initial` is the state `start` returned, before any event, and `rows` holds one row per effective event, as below |
+| `replayed { initial, rows, divergences }` | `start` accepted the setup; `initial` is the state `start` returned, before any event, and `rows` holds one row per effective event, as below. `divergences` lists each applied marked event, in replay order, with its `EventRef`, kind and rule (section 7.10); it is empty in a game with no marks |
 | `setupRefused { refusal, events }` | `start` refused the setup in force. `refusal` is the `IllegalLineup` with the setup entry's identifier and the version's (section 8.6). `events` lists the `EventRef` of every effective event in game order, each shown with no derived state, as after the error |
 
 A row of `replayed`:
@@ -2511,6 +2570,7 @@ and `"S"` as its own constants.
 | `CallReason` | `src/domain/game.ts` | weather, darkness, curfew, other (the scorer's stated reason; the list is a product choice, section 16) |
 | `ReplayOutcome` | `src/domain/replay.ts` | applied, refused, afterError |
 | `ReplayResult` | `src/domain/replay.ts` | replayed, setupRefused (section 8.7) |
+| `RuleDivergence` | `src/domain/divergence.ts` | missedCountWalk, missedCountStrikeout, missedCountContinued, improperReentry (section 7.10) |
 | `HandoffProblem` | `src/domain/handoff-problem.ts` | brokenJson, invalidEntry, noncanonicalEntry (section 11.3) |
 | `RecordPlace` | `src/domain/decisions.ts` | atEnd, beforeEntry, afterEntry (section 8.10) |
 
