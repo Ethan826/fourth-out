@@ -15,7 +15,8 @@ const pair = (field: string, derived: unknown, stated: unknown): Comparison =>
 
 const countText = (count: Count): string => Option.match(count, {
   onNone: () => "??",
-  onSome: ({ balls, strikes }) => String(balls) + String(strikes),
+  onSome: ({ balls, strikes }) =>
+    Str.ReducerConcat.combineAll([String(balls), String(strikes)]),
 })
 
 /** Compare outs and score even when the play ends a half or game. */
@@ -35,7 +36,7 @@ export const afterFields = ({ applied: { row: replay }, row }: PairedPlay) => {
   const ended = before.half !== after.half || before.inning !== after.inning ||
     Predicate.isTagged(after.status, GameStatusTag.enums.GameEnded)
   return ended ? fields : [...fields, ...Object.entries(baseCodes).map(
-    ([digit, base]) => pair("after:" + base,
+    ([digit, base]) => pair(`after:${base}`,
       Option.match(after.bases[base], {
         onNone: () => Str.empty, onSome: ({ player }) => player,
       }),
@@ -92,7 +93,7 @@ const differences = (
   truncated: boolean,
 ): Array<Occurrence> => fields.filter(({ derived, stated }) =>
   derived !== stated).map((comparison) => ({
-  kind: side + ":" + comparison.field, comparison, evidence: play.evidence,
+  kind: `${side}:${comparison.field}`, comparison, evidence: play.evidence,
   allowed: side === "original" ? allowance(play, comparison, truncated) :
     undefined,
 }))

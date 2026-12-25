@@ -1,4 +1,4 @@
-import { Predicate, Result } from "effect"
+import { Array as Arr, Predicate, Result, String as Str } from "effect"
 import { decodeGameEvent, GameEventKind, type GameEvent } from
   "../../src/domain/events.ts"
 import { BatterResult, PlayMark, RunnerPlayKind,
@@ -32,11 +32,11 @@ const marks: Readonly<Record<string, string>> = {
 
 /** Whether the row's code names a supported runner play (ruling 5). */
 export const isRunnerRow = (row: Row): boolean =>
-  runnerCodes[row.EVENT_CD ?? ""] !== undefined
+  runnerCodes[row.EVENT_CD ?? Str.empty] !== undefined
 
 /** Maps a Chadwick batter code and the two approved text readings. */
 export const batterResult = (row: Row, text: string) => {
-  const result = batterCodes[row.EVENT_CD ?? ""]
+  const result = batterCodes[row.EVENT_CD ?? Str.empty]
   if (result === batter.Double && text.startsWith(groundRuleDoubleCode)) {
     return batter.GroundRuleDouble
   }
@@ -46,7 +46,7 @@ export const batterResult = (row: Row, text: string) => {
   return result
 }
 
-const part = (kind: string) => ({ _tag: kind, fielders: [] })
+const part = (kind: string) => ({ _tag: kind, fielders: Arr.empty() })
 
 const isFlagKind = (kind: string): boolean =>
   [runner.StolenBase, runner.CaughtStealing, runner.Pickoff]
@@ -70,13 +70,13 @@ const flaggedParts = (row: Row, text: string) => runnerColumns.flatMap(
     if (row[columns.steal] === "T") {
       return [{ ...part(runner.StolenBase), base: columns.next }]
     }
-    return []
+    return Arr.empty()
   })
 
 const alongside = (row: Row, text: string) => [
   ...flaggedParts(row, text),
-  ...(row.WP_FL === "T" ? [part(runner.WildPitch)] : []),
-  ...(row.PB_FL === "T" ? [part(runner.PassedBall)] : []),
+  ...(row.WP_FL === "T" ? [part(runner.WildPitch)] : Arr.empty()),
+  ...(row.PB_FL === "T" ? [part(runner.PassedBall)] : Arr.empty()),
 ]
 
 /** Translates a row and audits the credits before replay (T08a3). */
@@ -99,7 +99,7 @@ const translateColumns = (
   mixedText = text,
 ): Result.Result<GameEvent, Untranslated> => {
   const result = batterResult(row, text)
-  const kind = runnerCodes[row.EVENT_CD ?? ""]
+  const kind = runnerCodes[row.EVENT_CD ?? Str.empty]
   const flags = flaggedParts(row, text)
   if (result === batter.GroundRuleDouble) count(counts, "read:DGR")
   if (kind === runner.Pickoff && text.startsWith(pickoffCaughtCode)) {
@@ -107,13 +107,14 @@ const translateColumns = (
   }
   if (result === undefined && kind === undefined) {
     return Result.fail(new Untranslated({
-      detail: "eventCode:" + String(row.EVENT_CD),
+      detail: `eventCode:${String(row.EVENT_CD)}`,
     }))
   }
   if (kind === runner.Balk && row.BAT_EVENT_FL === "T") {
     return Result.fail(new Untranslated({ detail: "balkAlongside" }))
   }
-  if (kind !== undefined && isFlagKind(kind) && flags.length === 0) {
+  const hasFlags = Arr.isArrayNonEmpty(flags)
+  if (kind !== undefined && isFlagKind(kind) && !hasFlags) {
     return Result.fail(new Untranslated({ detail: "runnerPartFlags" }))
   }
   if (result === batter.HomeRun && row.BAT_DEST_ID === "0") {
@@ -122,12 +123,12 @@ const translateColumns = (
   if (row.WP_FL === "T" && row.PB_FL === "T") {
     return Result.fail(new Untranslated({ detail: "wildPitchAndPassedBall" }))
   }
-  const mixed = mixedPart(row, mixedText, kind, flags.length > 0, counts)
+  const mixed = mixedPart(row, mixedText, kind, hasFlags, counts)
   if (Result.isFailure(mixed)) {
     return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
   }
   if (kind !== undefined && mixed.success === undefined &&
-      isFlagKind(kind) !== (flags.length > 0)) {
+      isFlagKind(kind) !== hasFlags) {
     return Result.fail(new Untranslated({ detail: "runnerPartFlags" }))
   }
   if (row.BATTEDBALL_CD && battedBallCodes[row.BATTEDBALL_CD] === undefined) {
@@ -142,7 +143,7 @@ const translateColumns = (
   if (Result.isFailure(outcomes)) return Result.fail(outcomes.failure)
   if (result !== undefined) {
     if (interference(text)) count(counts, "read:interference")
-    if (text.includes("+" + pickoffCaughtCode) && flags.some((each) =>
+    if (text.includes(`+${pickoffCaughtCode}`) && flags.some((each) =>
       Predicate.isTagged(each, runner.PickoffCaughtStealing))) {
       count(counts, "read:POCS")
     }
@@ -158,19 +159,19 @@ const translateColumns = (
 const batterEvent = (
   row: Row, text: string, result: BatterResult, runners: object,
 ) => {
-  const type = battedBallCodes[row.BATTEDBALL_CD ?? ""]
+  const type = battedBallCodes[row.BATTEDBALL_CD ?? Str.empty]
   const fieldingCode = result === batter.CatchersInterference ?
     row.ERR1_FLD_CD : row.FLD_CD
-  const fielder = positionCodes[fieldingCode ?? ""]
+  const fielder = positionCodes[fieldingCode ?? Str.empty]
   return {
     _tag: GameEventKind.enums.BatterPlay, result, runners,
     assertedBatter: row.BAT_ID,
-    fielders: fielder === undefined ? [] : [fielder],
+    fielders: fielder === undefined ? Arr.empty() : [fielder],
     alongside: alongside(row, text),
     ...(type === undefined ? {} : { battedBall: { type } }),
     marks: Object.entries(marks).filter(([flag]) => row[flag] === "T")
       .map(([, mark]) => mark)
-      .concat(interference(text) ? [PlayMark.enums.Interference] : []),
+      .concat(interference(text) ? [PlayMark.enums.Interference] : Arr.empty()),
   }
 }
 
@@ -182,7 +183,8 @@ const runnerEvent = (
   timing: onPitch ? RunnerPlayTiming.enums.OnPitch :
     RunnerPlayTiming.enums.BetweenPitches,
   parts: isFlagKind(kind) || mixed !== undefined ?
-    [...flaggedParts(row, text), ...(mixed === undefined ? [] : [part(mixed)])]
+    [...flaggedParts(row, text),
+      ...(mixed === undefined ? Arr.empty() : [part(mixed)])]
     : [part(kind)],
 })
 
@@ -207,11 +209,11 @@ const mixedPart = (
     runner.WildPitch : runner.PassedBall
   if (!hasFlags && kind === extraKind) return Result.succeed(undefined)
   const marked = clauses.filter((advance) => hasAdvanceCode(advance, extra))
-  const valid = marked.length > 0 && mixedAdvancesMatch(row, marked)
+  const valid = Arr.isArrayNonEmpty(marked) && mixedAdvancesMatch(row, marked)
   if (!hasFlags || !(isFlagKind(kind) || kind === extraKind) || !valid) {
     return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
   }
-  addCounts(counts, { ["read:advance:" + extra]: marked.length })
+  addCounts(counts, { [`read:advance:${extra}`]: Arr.length(marked) })
   return Result.succeed(extraKind)
 }
 

@@ -114,9 +114,10 @@ const batterCredits = (event: typeof BatterPlay.Type): FieldingCredits => {
   if (outcome.value.credits.some((group) => !hasError(group))) {
     return emptyCredits()
   }
-  return outCredits(event.result === batter.Strikeout &&
-    event.fielders.length === 0 ? [FieldingPosition.enums.Catcher] :
-    event.fielders)
+  const catcherDefault = event.result === batter.Strikeout &&
+    Arr.isReadonlyArrayEmpty(event.fielders)
+  return outCredits(catcherDefault ?
+    [FieldingPosition.enums.Catcher] : event.fielders)
 }
 
 const partCredits = (event: Play, part: RunnerPlayPart): FieldingCredits => {

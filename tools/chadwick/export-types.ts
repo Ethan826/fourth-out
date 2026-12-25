@@ -1,3 +1,4 @@
+import { String as Str } from "effect"
 import type { EventRef } from "../../src/domain/effective.ts"
 import type { ExportResult, PlayRecord } from "../../src/domain/export.ts"
 import type { Game } from "../../src/domain/game-ledger.ts"
@@ -10,9 +11,14 @@ import type { Row } from "./input.ts"
 import type { Counts } from "./problem.ts"
 
 /** Unambiguous key for an effective event's entry, version and item. */
-export const sourceKey = (ref: EventRef) =>
-  JSON.stringify([ref.entry.counter, ref.entry.device, ref.version.counter,
-    ref.version.device, ref.item])
+export const sourceKey = ({ entry, version, item }: EventRef) =>
+  Str.ReducerConcat.combineAll([
+    entryKey(entry), entryKey(version), String(item),
+  ])
+
+/** A device's UTF-16 length frames its text even when it contains colons. */
+const entryKey = ({ counter, device }: EventRef["entry"]) =>
+  `${String(counter)}:${String(Str.length(device))}:${device}`
 
 /** A game's projection and encoded text, ready for Chadwick. */
 export interface PreparedGame {

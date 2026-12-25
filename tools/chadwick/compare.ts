@@ -1,4 +1,4 @@
-import { Option, Predicate } from "effect"
+import { Array as Arr, Option, Predicate, String as Str } from "effect"
 import { Half, Team } from "../../src/domain/game.ts"
 import { GameStatusTag } from "../../src/domain/game-status.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
@@ -35,7 +35,7 @@ export const beforeFields = (state: GameState, row: Row): Array<Comparison> => {
   const defense = state.lineups[fieldingTeam(state.half)]
   const positions = FieldingPosition.enums
   const occupant = (position: FieldingPosition) =>
-    Option.getOrElse(defense.fielders[position], () => "")
+    Option.getOrElse(defense.fielders[position], () => Str.empty)
   return [
     pair("inning", state.inning, row.INN_CT),
     pair("half", state.half === Half.enums.Top ? "0" : "1", row.BAT_HOME_ID),
@@ -43,7 +43,8 @@ export const beforeFields = (state: GameState, row: Row): Array<Comparison> => {
     ...score(state, row, false),
     ...runnerColumns.map((columns) => pair(columns.player,
       Option.getOrElse(Option.map(state.bases[columns.origin],
-        (occupied) => occupied.player), () => ""), row[columns.player])),
+        (occupied) => occupied.player), () => Str.empty),
+      row[columns.player])),
     pair("dueBatter", state.plateAppearance.batter, row.BAT_ID),
     pair("currentPitcher", occupant(positions.Pitcher), row.PIT_ID),
     pair("currentCatcher", occupant(positions.Catcher), row.POS2_FLD_ID),
@@ -51,10 +52,14 @@ export const beforeFields = (state: GameState, row: Row): Array<Comparison> => {
 }
 
 /** Compares only known counts at the chosen checkpoint of ruling 10. */
-export const countFields = (state: GameState, row: Row): Array<Comparison> =>
-  row.COUNT_TX === "??" || Option.isNone(state.plateAppearance.count) ? [] :
-    [pair("count", String(state.plateAppearance.count.value.balls) +
-      String(state.plateAppearance.count.value.strikes), row.COUNT_TX)]
+export const countFields = (state: GameState, row: Row): Array<Comparison> => {
+  const count = state.plateAppearance.count
+  if (row.COUNT_TX === "??" || Option.isNone(count)) return Arr.empty()
+  const { balls, strikes } = count.value
+  return [pair("count", Str.ReducerConcat.combineAll([
+    String(balls), String(strikes),
+  ]), row.COUNT_TX)]
+}
 
 /** Final score including the last row's runs, and game ending (ruling 10). */
 export const finalFields = (state: GameState, row: Row): Array<Comparison> => [

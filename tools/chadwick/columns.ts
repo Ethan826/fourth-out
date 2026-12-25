@@ -1,3 +1,4 @@
+import { String as Str } from "effect"
 import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import { BatterResult, BattedBallType } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
@@ -41,7 +42,7 @@ export const runnerColumns = [
 export const batterColumn = {
   origin: RunnerOrigin.enums.Batter, player: "BAT_ID",
   destination: "BAT_DEST_ID", next: PlateBase.enums.First,
-  force: "", steal: "", caught: "", pickoff: "",
+  force: Str.empty, steal: Str.empty, caught: Str.empty, pickoff: Str.empty,
 }
 
 /** Numeric base codes used in the CSV and event records. */

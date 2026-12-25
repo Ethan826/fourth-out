@@ -1,4 +1,4 @@
-import { Result } from "effect"
+import { Array as Arr, Order, Result, String as Str } from "effect"
 import { checkOriginalFile } from "./export-file.ts"
 import type { ExportFileFailure, ExportIO } from "./export-io.ts"
 import { ExportReport } from "./export-report.ts"
@@ -20,18 +20,32 @@ export const runExport = (
 ): Result.Result<ExportRun, ExportFileFailure> => {
   const reset = io.reset()
   if (Result.isFailure(reset)) return Result.fail(reset.failure)
-  const files = names.filter((name) =>
-    /^(201[0-9]|2023).*\.EV[AN]$/u.test(name)).sort()
-  const seasons = [...new Set(files.map((name) => name.slice(0, 4)))]
+  const files = Arr.sort(Arr.filter(names, inventoryName), Order.String)
+  const seasons = Arr.dedupe(Arr.map(files, seasonOf))
   const real = new ExportReport()
   const synthetic = new ExportReport()
-  for (const year of seasons) {
-    const team = io.team(year)
-    for (const file of files.filter((name) => name.startsWith(year))) {
-      real.add(checkOriginalFile(io, file, year, team))
-    }
-    progress(year)
+  const checkSeason = (year: string) => {
+    checkSeasonFiles(io, real, files, year, progress)
   }
+  Arr.forEach(seasons, checkSeason)
   synthetic.add(checkSynthetic(io))
   return Result.succeed({ real, synthetic, seasons })
+}
+
+const inventoryName = (name: string) =>
+  /^(201[0-9]|2023).*\.EV[AN]$/u.test(name)
+const seasonOf = (name: string) => Str.slice(name, 0, 4)
+
+/** The TEAM result applies to every file in this season before progress. */
+const checkSeasonFiles = (
+  io: ExportIO, report: ExportReport, files: ReadonlyArray<string>,
+  year: string, progress: (year: string) => void,
+) => {
+  const team = io.team(year)
+  const inSeason = (name: string) => Str.startsWith(name, year)
+  const checkFile = (file: string) => {
+    report.add(checkOriginalFile(io, file, year, team))
+  }
+  Arr.forEach(Arr.filter(files, inSeason), checkFile)
+  progress(year)
 }

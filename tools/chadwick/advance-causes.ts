@@ -41,17 +41,24 @@ const causePattern = /\((WP|PB)\)/gu
 const advancePattern = /^([B123])([-X])([123H])(?:\(([^)]*)\))?/u
 const mainPattern = /^(SB|CS|POCS|PO)([123H])|^(DI|OA|BK)$/u
 
-const mainParts = (text: string) => (text.split(".")[0] ?? Str.empty)
-  .split(/\/(?![^()]*\))/u)[0]?.split(/[+;]/u) ?? Arr.empty()
+const mainParts = (text: string) => {
+  const main = Option.getOrElse(Arr.head(text.split(".")), () => Str.empty)
+  const beforeModifiers = Arr.head(main.split(/\/(?![^()]*\))/u))
+  return Option.match(beforeModifiers, {
+    onNone: Arr.empty,
+    onSome: (part) => part.split(/[+;]/u),
+  })
+}
 
 /** Reads causes only when the column flags and marked destinations agree. */
 const causeOf = (row: Row, advance: string): Cause | undefined => {
   const tokens = Array.from(advance.matchAll(causePattern), (match) => match[1])
   const match = advancePattern.exec(advance)
-  const token = tokens[0]
+  const token = Option.getOrUndefined(Arr.head(tokens))
   const columns = match?.[1] === "B" ? batterColumn :
     runnerColumns[Number(match?.[1]) - 1]
-  if (tokens.length !== 1 || token === undefined || columns === undefined ||
+  if (Arr.length(tokens) !== 1 ||
+      token === undefined || columns === undefined ||
       !row[columns.player] ||
       row[Str.ReducerConcat.combineAll([token, "_FL"])] !== "T") {
     return undefined
@@ -76,7 +83,7 @@ const destinationMatches = (destination: string | undefined,
 const mainCode = (row: Row, text: string): string | undefined => {
   const parts = mainParts(text)
   if (parts.some((part) => part === wild || part === passed)) return undefined
-  const first = parts[0] ?? Str.empty
+  const first = Option.getOrElse(Arr.head(parts), () => Str.empty)
   const match = mainPattern.exec(first)
   const code = codes[match?.[1] ?? match?.[3] ?? Str.empty]
   if (code !== undefined && (row.EVENT_CD === code ||
@@ -98,7 +105,7 @@ const partsMatch = (event: GameEvent, text: string): boolean => {
     const match = mainPattern.exec(token)
     return match === null ? Arr.empty() : [match]
   })
-  return expected.length === parts.length && parts.every((part) =>
+  return Arr.length(expected) === Arr.length(parts) && parts.every((part) =>
     expected.some((match) => partMatches(part, match)))
 }
 
@@ -117,8 +124,9 @@ const causesOf = (row: Row, text: string): ReadonlyArray<Cause> => {
     const cause = causeOf(row, advance)
     return cause === undefined ? Arr.empty() : [cause]
   })
-  if (causes.length !== marked.length ||
-      new Set(causes.map((cause) => cause.origin)).size !== causes.length) {
+  const originsSeen = new Set(causes.map((cause) => cause.origin))
+  const causeCount = Arr.length(causes)
+  if (causeCount !== Arr.length(marked) || originsSeen.size !== causeCount) {
     return Arr.empty()
   }
   return causes
@@ -158,7 +166,7 @@ const allCausesPlaced = (
       !Predicate.isTagged(event, GameEventKind.enums.BatterPlay)) return false
   const placed = Object.values(event.runners).filter((outcome) =>
     Option.exists(outcome, (stated) => Option.isSome(stated.cause)))
-  return placed.length === causes.length
+  return Arr.length(placed) === Arr.length(causes)
 }
 
 const acceptable = (next: GameEvent, old: Translation, text: string,
@@ -191,7 +199,7 @@ export const translateCauses = (columns: Columns, row: Row, text: string,
   const old = columns(row, text, onPitch, oldCounts)
   const causes = causesOf(row, text)
   const code = mainCode(row, text)
-  if (causes.length === 0 || code === undefined ||
+  if (Arr.isReadonlyArrayEmpty(causes) || code === undefined ||
       (Result.isFailure(old) && old.failure.detail !== "combinedRunnerPlay")) {
     return finish(old, oldCounts, row, text, counts, examples)
   }
@@ -204,8 +212,10 @@ export const translateCauses = (columns: Columns, row: Row, text: string,
       return finish(old, oldCounts, row, text, counts, examples)
     }
     if (acceptable(event, old, text, preview)) {
-      for (const cause of causes) count(newCounts,
-        Str.ReducerConcat.combineAll(["read:advanceCause:", cause.token]))
+      const countCause = ({ token }: Cause) => {
+        count(newCounts, `read:advanceCause:${token}`)
+      }
+      Arr.forEach(causes, countCause)
       return finish(Result.succeed(event), newCounts, row, text, counts,
         examples)
     }

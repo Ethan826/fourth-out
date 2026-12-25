@@ -47,28 +47,33 @@ const write = (path: string, text: string, kind = "exportFileNotWritten") =>
     writeFileSync(path, text)
   })
 
-const team = (year: string) =>
-  attempt("data/retrosheet/TEAM" + year, "teamNotCopied", () => {
-    mkdirSync("data/export/" + year, { recursive: true })
-    copyFileSync("data/retrosheet/TEAM" + year,
-      "data/export/" + year + "/TEAM" + year)
+const team = (year: string) => {
+  const source = `data/retrosheet/TEAM${year}`
+  const target = `data/export/${year}`
+  return attempt(source, "teamNotCopied", () => {
+    mkdirSync(target, { recursive: true })
+    copyFileSync(source, `${target}/TEAM${year}`)
   })
+}
 
 /** Maximum captured CSV size in bytes, comfortably above a season file. */
 const csvBufferBytes = 64 * 1024 * 1024
 
 const run = (folder: string, year: string, name: string) => {
-  const path = "data/export/" + folder + "/" + name
+  const directory = `data/export/${folder}`
+  const path = `${directory}/${name}`
   const process = spawnSync("cwevent",
     ["-n", "-y", year, "-f", "0-96", "-x", "0-66", name],
-    { cwd: "data/export/" + folder, encoding: "utf8", maxBuffer: csvBufferBytes })
+    { cwd: directory, encoding: "utf8", maxBuffer: csvBufferBytes })
   if (process.status !== 0 || process.stdout === Str.empty) {
     return Result.fail(new ExportFileFailure({
       kind: "cweventFailed", path,
-      detail: String(process.status) + " " + process.stderr + String(process.error),
+      detail: Str.ReducerConcat.combineAll([
+        `${String(process.status)} `, process.stderr, String(process.error),
+      ]),
     }))
   }
-  const csvPath = "data/export-cwevent/" + folder + "/" + name + ".csv"
+  const csvPath = `data/export-cwevent/${folder}/${name}.csv`
   return Result.flatMap(write(csvPath, process.stdout, "exportCsvNotWritten"),
     () => attempt(csvPath, "exportCsvNotRead", () => readFileSync(csvPath, "utf8")))
 }
@@ -79,7 +84,7 @@ export const chadwickVersion = (): string => {
     cwd: "data", encoding: "utf8", maxBuffer: csvBufferBytes,
   })
   const version = /Chadwick expanded event descriptor, version ([^\s]+)/u
-    .exec(output.stdout + output.stderr)
+    .exec(Str.ReducerConcat.combineAll([output.stdout, output.stderr]))
   return version?.[1] ?? "version unavailable"
 }
 

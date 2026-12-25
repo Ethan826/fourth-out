@@ -1,5 +1,7 @@
-import { Array as Arr, Predicate, Record as Rec, Result, String as Str } from "effect"
-import { ExportResultKind, type ExportHeader } from "../../src/domain/export.ts"
+import { Array as Arr, Number as Num, Option, Predicate, Record as Rec,
+  Result, String as Str } from "effect"
+import { ExportResultKind, type ExportHeader, type LeftOut } from
+  "../../src/domain/export.ts"
 import type { Game } from "../../src/domain/game-ledger.ts"
 import { projectForExport } from "../../src/features/export.ts"
 import { encodeEventFile } from "../../src/format/retrosheet/index.ts"
@@ -27,11 +29,13 @@ export const omissionCounts = (
 ): Counts => {
   const counts: Counts = Rec.empty()
   const events = new Map(game.events.map(({ ref, event }) => [sourceKey(ref), event]))
-  for (const omitted of projected.projection.leftOut) {
+  const countOmission = (omitted: LeftOut) => {
     const event = events.get(sourceKey(omitted.event))
-    count(counts, "reason:" + omitted.reason)
-    count(counts, "event:" + (event === undefined ? "sourceNotFound" : tagOf(event)))
+    count(counts, `reason:${omitted.reason}`)
+    const tag = event === undefined ? "sourceNotFound" : tagOf(event)
+    count(counts, `event:${tag}`)
   }
+  Arr.forEach(projected.projection.leftOut, countOmission)
   return counts
 }
 
@@ -43,10 +47,11 @@ export const prepareGame = (
 ): Result.Result<PreparedGame, ExportCheck> => {
   const projected = projectForExport(game, header)
   if (Result.isFailure(projected)) return Result.fail(unpaired(
-    header.id, "projectionRefused:" + tagOf(projected.failure), projected.failure))
+    header.id, `projectionRefused:${tagOf(projected.failure)}`,
+    projected.failure))
   const text = encodeEventFile(projected.success.projection.records)
   if (Result.isFailure(text)) return Result.fail(unpaired(
-    header.id, "encodeRefused:" + tagOf(text.failure), text.failure,
+    header.id, `encodeRefused:${tagOf(text.failure)}`, text.failure,
     omissionCounts(game, projected.success)))
   return Result.succeed({
     id: header.id, game, export: projected.success, text: text.success,
@@ -84,7 +89,8 @@ export const prepareOriginal = (
 
 /** Compare all rows and choose the first unallowed occurrence (ruling 7). */
 export const checkExport = (
-  prepared: PreparedGame, rows: ReadonlyArray<Row>, offset = 0,
+  prepared: PreparedGame, rows: ReadonlyArray<Row>,
+  offset = Num.ReducerSum.initialValue,
 ): ExportCheck => {
   const leftOut = omissionCounts(prepared.game, prepared.export)
   const pairing = pairPlays(prepared, rows, offset)
@@ -98,7 +104,7 @@ export const checkExport = (
   const incomplete = Predicate.isTagged(prepared.export,
     ExportResultKind.enums.Incomplete)
   const occurrences = paired.plays.flatMap((play, index) => {
-    const last = index === paired.plays.length - 1
+    const last = index === Arr.length(paired.plays) - 1
     return occurrencesAt(play, last && !incomplete ? paired.final : undefined,
       last && incomplete)
   })
@@ -106,12 +112,14 @@ export const checkExport = (
   if (first !== undefined) {
     const kind = first.kind.startsWith("replay:") ? "differsFromReplay:" :
       "differsFromOriginal:"
-    return { game: prepared.id, kind: kind + first.comparison.field,
+    return { game: prepared.id,
+      kind: Str.ReducerConcat.combineAll([kind, first.comparison.field]),
       detail: first, occurrences, leftOut }
   }
   const kind = incomplete ? incompleteKind(prepared, rows) : "agrees"
   const last = paired.plays.at(-1)
-  const detail = last === undefined ? prepared.export.projection.leftOut[0] :
+  const detail = last === undefined ?
+    Option.getOrUndefined(Arr.head(prepared.export.projection.leftOut)) :
     { evidence: last.evidence, original: last.original, exported: last.row }
   return { game: prepared.id, kind, detail,
     occurrences, leftOut }
@@ -121,8 +129,11 @@ export const checkExport = (
 const pairingDetail = (
   prepared: PreparedGame, rows: ReadonlyArray<Row>, offset: number,
 ) => {
-  const file = readGames(prepared.text)[0]
-  if (file === undefined) return { expected: prepared.id, rows: rows.length }
+  const firstFile = Arr.head(readGames(prepared.text))
+  if (Option.isNone(firstFile)) {
+    return { expected: prepared.id, rows: Arr.length(rows) }
+  }
+  const file = firstFile.value
   const plays = file.records.filter(matchedPlay)
   const index = matchingIndex(file, rows) ?? 0
   const line = plays[index]
@@ -132,7 +143,8 @@ const pairingDetail = (
   const original = source === undefined ? undefined :
     prepared.originals.get(sourceKey(source))
   return {
-    game: prepared.id, expectedRows: plays.length, actualRows: rows.length,
+    game: prepared.id, expectedRows: Arr.length(plays),
+    actualRows: Arr.length(rows),
     exportedEventId: rows[index]?.EVENT_ID, expectedEventId: index + 1,
     exportedLineNumber: line === undefined ? undefined : offset + line.lineNumber,
     exportedLine: line === undefined ? undefined :
@@ -144,7 +156,9 @@ const pairingDetail = (
   }
 }
 
-const incompleteKind = (prepared: PreparedGame, rows: ReadonlyArray<Row>) =>
-  rows.length === 0 ? "incompleteNothingWritten" :
-    "agreesIncomplete:" + (prepared.export.projection.leftOut[0]?.reason ??
-      Str.empty)
+const incompleteKind = (prepared: PreparedGame, rows: ReadonlyArray<Row>) => {
+  if (Arr.isReadonlyArrayEmpty(rows)) return "incompleteNothingWritten"
+  const omitted = Option.getOrUndefined(
+    Arr.head(prepared.export.projection.leftOut))
+  return `agreesIncomplete:${omitted?.reason ?? Str.empty}`
+}

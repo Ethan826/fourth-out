@@ -14,8 +14,6 @@ declare module "node:fs" {
 }
 /** Command-line status and diagnostics. */
 declare const console: { log(message: string): void; error(detail: unknown): void }
-/** Exit status of the local check command. */
-declare const process: { exitCode: number }
 declare module "node:child_process" {
   /** Runs Chadwick in a season directory and captures the ASCII output. */
   export function spawnSync(command: string, args: ReadonlyArray<string>,

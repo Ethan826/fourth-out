@@ -1,3 +1,4 @@
+import { Array as Arr, Option, String as Str } from "effect"
 import { PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import { BatterResult, BattedBallType } from "../../src/domain/plays.ts"
 import { baseCodes, batterCodes, batterColumn, battedBallCodes,
@@ -39,16 +40,18 @@ const advanceOutPattern = /^([B123])X([123H])(?:\(([^)]*)\))?/u
 /** Retrosheet's pickoff caught-stealing token. */
 export const pickoffCaughtCode = "POCS"
 const pickoffTargetPattern = new RegExp(
-  `^${pickoffCaughtCode}([23H])|\\+${pickoffCaughtCode}([23H])` +
-  `\\([1-9${errorCode}]+\\)`, "gu")
+  Str.ReducerConcat.combineAll([
+    `^${pickoffCaughtCode}([23H])|\\+${pickoffCaughtCode}([23H])`,
+    `\\([1-9${errorCode}]+\\)`,
+  ]), "gu")
 
 /** The advance clauses following the first period (Retrosheet event field). */
 export const advances = (text: string): ReadonlyArray<string> =>
-  (text.split(".")[1] ?? "").split(";")
+  (text.split(".")[1] ?? Str.empty).split(";")
 
 /** Whether a permitted interference modifier is present. */
 export const interference = (text: string): boolean =>
-  interferencePattern.test(text.split(".")[0] ?? "")
+  interferencePattern.test(firstPart(text.split(".")))
 
 /** Reads a POCS target at the start or alongside a batter play. */
 export const pickoffCaught = (text: string, base: PlateBase): boolean =>
@@ -59,11 +62,11 @@ export const errorCredits = (
   text: string, origin: RunnerOrigin, counts: Counts,
 ): ReadonlyArray<object> => {
   const credits = advances(text).filter((advance) =>
-    origins[advance[0] ?? ""] === origin).flatMap((advance) =>
+    origins[advance.charAt(0)] === origin).flatMap((advance) =>
     Array.from(advance.matchAll(advanceErrorPattern))
       .flatMap((match) => {
-        const position = positionCodes[match[1] ?? ""]
-        if (position === undefined) return []
+        const position = positionCodes[match[1] ?? Str.empty]
+        if (position === undefined) return Arr.empty()
         count(counts, "read:advanceError")
         return [{ handlers: [{ position, madeError: true }],
           throwingError: match[2] !== undefined }]
@@ -73,12 +76,13 @@ export const errorCredits = (
 
 /** Reads potential outs in the order specified by T08a2 ruling 2. */
 export const outReadings = (row: Row, text: string): Array<OutReading> => {
-  const main = mainField(text).split(alongsideSeparator)[0] ?? ""
+  const main = firstPart(mainField(text).split(alongsideSeparator))
   const explicit = mainOuts(main)
   const advanceReadings = advances(text).flatMap(advanceOut)
-  const type = battedBallCodes[row.BATTEDBALL_CD ?? ""]
-  const result = batterCodes[row.EVENT_CD ?? ""]
-  const batterFirst = main !== "" && row.BAT_DEST_ID === outDestination &&
+  const type = battedBallCodes[row.BATTEDBALL_CD ?? Str.empty]
+  const result = batterCodes[row.EVENT_CD ?? Str.empty]
+  const batterFirst = Str.isNonEmpty(main) &&
+    row.BAT_DEST_ID === outDestination &&
     (catchTypes.some((each) => each === type) ||
       result === BatterResult.enums.Strikeout)
   const ordered = [...explicit, ...alongsideOuts(row, text),
@@ -86,13 +90,16 @@ export const outReadings = (row: Row, text: string): Array<OutReading> => {
   return batterFirst ? batterFirstReadings(ordered) : ordered
 }
 
-const mainField = (text: string): string => text.split(/[/.]/u)[0] ?? ""
+const firstPart = (parts: ReadonlyArray<string>): string =>
+  Option.getOrElse(Arr.head(parts), () => Str.empty)
+
+const mainField = (text: string): string => firstPart(text.split(/[/.]/u))
 
 const pickoffTargets = (text: string): ReadonlyArray<PlateBase> =>
   Array.from(mainField(text).matchAll(pickoffTargetPattern))
     .flatMap((match) => {
-      const target = targets[match[1] ?? match[2] ?? ""]
-      return target === undefined ? [] : [target]
+      const target = targets[match[1] ?? match[2] ?? Str.empty]
+      return target === undefined ? Arr.empty() : [target]
     })
 
 const batterOut = (reading: string): OutReading => ({
@@ -107,7 +114,7 @@ const batterFirstReadings = (
     each.origin === RunnerOrigin.enums.Batter)
   const others = readings.filter((each) =>
     each.origin !== RunnerOrigin.enums.Batter)
-  return [...(batter.length === 0 ? [{
+  return [...(Arr.isReadonlyArrayEmpty(batter) ? [{
     origin: RunnerOrigin.enums.Batter, at: undefined,
     reading: "read:batterOutOrder",
   }] : batter), ...others]
@@ -115,12 +122,12 @@ const batterFirstReadings = (
 
 /** Fielders followed by an origin, with an optional trailing batter out. */
 const mainOuts = (main: string): Array<OutReading> => {
-  if (!mainOutPattern.test(main)) return []
+  if (!mainOutPattern.test(main)) return Arr.empty()
   const tagged = Array.from(main.matchAll(taggedOutPattern))
     .flatMap((match) => {
-      const origin = origins[match[1] ?? ""]
+      const origin = origins[match[1] ?? Str.empty]
       const found = columns.find((each) => each.origin === origin)
-      return found === undefined ? [] : [{ origin: found.origin,
+      return found === undefined ? Arr.empty() : [{ origin: found.origin,
         at: found.next, reading: "read:mainOut" }]
     })
   return trailingBatterOutPattern.test(main) ?
@@ -137,10 +144,11 @@ const alongsideOuts = (row: Row, text: string): Array<OutReading> => {
       row[each.steal] === flagSet) &&
     row[each.destination] === outDestination &&
     !pickoffs.some((out) => out.origin === each.origin))
-  const single = flagged[0]
-  if (mainField(text).includes(alongsideSeparator) && pickoffs.length === 0 &&
-      flagged.length === 1 && single !== undefined) {
-    return [{ origin: single.origin, at: undefined,
+  const single = Arr.head(flagged)
+  if (mainField(text).includes(alongsideSeparator) &&
+      Arr.isReadonlyArrayEmpty(pickoffs) &&
+      Arr.length(flagged) === 1 && Option.isSome(single)) {
+    return [{ origin: single.value.origin, at: undefined,
       reading: "read:alongsideOutOrder" }]
   }
   return pickoffs
@@ -149,9 +157,9 @@ const alongsideOuts = (row: Row, text: string): Array<OutReading> => {
 /** An error in the fielders' group denotes a safe attempt, not an out. */
 const advanceOut = (advance: string): Array<OutReading> => {
   const match = advanceOutPattern.exec(advance)
-  if (match === null || match[3]?.includes(errorCode)) return []
-  const origin = origins[match[1] ?? ""]
-  const at = targets[match[2] ?? ""]
-  return origin === undefined || at === undefined ? [] :
+  if (match === null || match[3]?.includes(errorCode)) return Arr.empty()
+  const origin = origins[match[1] ?? Str.empty]
+  const at = targets[match[2] ?? Str.empty]
+  return origin === undefined || at === undefined ? Arr.empty() :
     [{ origin, at, reading: "read:advanceOut" }]
 }

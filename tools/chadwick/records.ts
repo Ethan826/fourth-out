@@ -1,4 +1,4 @@
-import { Option, Predicate, Result } from "effect"
+import { Array as Arr, Option, Predicate, Result, String as Str } from "effect"
 import { Base } from "../../src/domain/bases.ts"
 import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
 import { decodeGameSetup, RulesProfile, Team } from "../../src/domain/game.ts"
@@ -21,13 +21,13 @@ const player = (fields: ReadonlyArray<string>) =>
 /** Reads the starters of one side, converting slots and positions. */
 const lineup = (records: ReadonlyArray<FileRecord>, code: string) => {
   const starters = records.filter(({ fields }) =>
-    fields[0] === "start" && fields[3] === code)
+    Option.contains(Arr.head(fields), "start") && fields[3] === code)
   const slots = starters.filter(({ fields }) => fields[4] !== "0")
     .sort((left, right) => Number(left.fields[4]) - Number(right.fields[4]))
     .map(({ fields }) => player(fields))
   const fielders = Object.fromEntries(starters.flatMap(({ fields }) => {
-    const position = positionCodes[fields[5] ?? ""]
-    return position === undefined ? [] : [[position, player(fields)]]
+    const position = positionCodes[fields[5] ?? Str.empty]
+    return position === undefined ? Arr.empty() : [[position, player(fields)]]
   }))
   const dh = starters.find(({ fields }) => fields[5] === "10")
   return { slots, fielders, ...(dh === undefined ? {} :
@@ -37,9 +37,9 @@ const lineup = (records: ReadonlyArray<FileRecord>, code: string) => {
 /** Reads the setup records and runs the core's strict setup decoder. */
 export const setupOf = ({ records }: GameRecords) => {
   const info = (key: string) => records.find(({ fields }) =>
-    fields[0] === "info" && fields[1] === key)?.fields[2]
+    Option.contains(Arr.head(fields), "info") && fields[1] === key)?.fields[2]
   const team = (key: string) => ({ id: info(key), name: info(key) })
-  if (!["true", "false"].includes(info("usedh") ?? "")) {
+  if (!["true", "false"].includes(info("usedh") ?? Str.empty)) {
     return Result.fail(new Untranslated({ detail: "usedh" }))
   }
   return Result.mapError(decodeGameSetup({
@@ -70,7 +70,7 @@ export const substitution = (fields: ReadonlyArray<string>) => checked({
   _tag: GameEventKind.enums.Substitution,
   player: player(fields), team: side(fields[3]),
   ...(fields[4] === "0" ? {} : { slot: Number(fields[4]) }),
-  role: role(fields[5] ?? ""),
+  role: role(fields[5] ?? Str.empty),
 })
 
 /** Reads a placed-runner record with the approved pitcher alternative. */
@@ -84,7 +84,7 @@ export const adjustment = (
   const lineup = state.lineups[team]
   const pitcher = lineup.fielders[FieldingPosition.enums.Pitcher]
   if (fields[2] === "2" && Option.exists(current,
-    (id) => id === fields[1])) return Result.succeed([])
+    (id) => id === fields[1])) return Result.succeed(Arr.empty())
   if (fields[2] === "2" && Option.isSome(current) &&
       Option.contains(pitcher, current.value) &&
       fields[1] === batterIn(lineup, state.due[team] - 2)) {
@@ -98,7 +98,7 @@ export const adjustment = (
 export const recordEvents = (
   fields: ReadonlyArray<string>, state: GameState,
 ): Result.Result<Array<GameEvent>, Untranslated> => {
-  const kind = fields[0]
+  const kind = Option.getOrUndefined(Arr.head(fields))
   if (kind === "radj") return adjustment(fields, state)
   if (kind === "sub") return Result.map(substitution(fields), oneEvent)
   if (kind === "com") return Result.map(checked({
@@ -106,14 +106,14 @@ export const recordEvents = (
   }), oneEvent)
   if (kind === "presadj") return Result.map(checked({
     _tag: GameEventKind.enums.ResponsibilityOverride,
-    responsiblePitcher: fields[1], base: baseCodes[fields[2] ?? ""],
+    responsiblePitcher: fields[1], base: baseCodes[fields[2] ?? Str.empty],
   }), oneEvent)
   if (kind === "ladj") return Result.map(checked({
     _tag: GameEventKind.enums.BattingOrderAdjustment,
   }), oneEvent)
   if (["id", "info", "start", "version", "data", "badj", "padj"]
-    .includes(kind ?? "")) return Result.succeed([])
-  return Result.fail(new Untranslated({ detail: "record:" + String(kind) }))
+    .includes(kind ?? Str.empty)) return Result.succeed(Arr.empty())
+  return Result.fail(new Untranslated({ detail: `record:${String(kind)}` }))
 }
 
 const oneEvent = (event: GameEvent) => [event]

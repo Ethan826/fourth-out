@@ -79,8 +79,11 @@ const tokenOf = (part: RunnerPlayPart): string => {
 }
 
 const baseCode = (base: PlateBase): string =>
-  Object.entries(targets).find(([, target]) => target === base)?.[0] ??
-    String.empty
+  Option.match(Arr.findFirst(Object.entries(targets), ([, target]) =>
+    target === base), {
+    onNone: () => String.empty,
+    onSome: ([code]) => code,
+  })
 
 const partsOf = (event: Play): ReadonlyArray<RunnerPlayPart> =>
   Predicate.isTagged(event, GameEventKind.enums.BatterPlay) ?
@@ -108,16 +111,16 @@ const groupsFor = (event: Play, origin: RunnerOrigin, reading: CreditText) =>
 
 const validGroups = (outcome: Option.Option<RunnerOutcome>,
   groups: ReadonlyArray<Group>,
-): boolean => groups.length === 0 || (Option.isSome(outcome) &&
+): boolean => Arr.isReadonlyArrayEmpty(groups) || (Option.isSome(outcome) &&
   (Predicate.isTagged(outcome.value, out) ?
-    groups.filter((group) => !hasError(group)).length <= 1 :
+    Arr.length(groups.filter((group) => !hasError(group))) <= 1 :
     groups.every(hasError)))
 
 const placedRunners = (event: Play, reading: CreditText) => {
-  for (const origin of Object.values(RunnerOrigin.enums)) {
-    if (!validGroups(outcomeOf(event, origin),
-      groupsFor(event, origin, reading))) return unread("outcomePlacement")
-  }
+  const refused = (origin: RunnerOrigin) =>
+    !validGroups(outcomeOf(event, origin), groupsFor(event, origin, reading))
+  const firstRefusal = Arr.findFirst(Object.values(RunnerOrigin.enums), refused)
+  if (Option.isSome(firstRefusal)) return unread("outcomePlacement")
   const { First, Second, Third } = RunnerOrigin.enums
   return Result.succeed({
     [First]: placedOutcome(event, First, reading),
@@ -148,17 +151,25 @@ const batterOutcome = (event: typeof BatterPlay.Type, reading: CreditText) =>
   }))
 
 const placedParts = (event: Play, reading: CreditText) => {
-  for (const credit of reading.parts) {
-    const part = partFor(event, credit)
-    if (part === undefined) return unread("partPlacement")
-    const origin = partOrigin(part)
-    if (Option.isNone(origin)) return unread("partOrigin")
-    const outcome = outcomeOf(event, origin.value)
-    if (Option.isNone(outcome) || hasError(credit.group) ===
-      Predicate.isTagged(outcome.value, out)) return unread("partOutcome")
-  }
+  const refusal = (credit: PartCredit) => partRefusal(event, credit)
+  const firstRefusal = Arr.findFirst(reading.parts, refusal)
+  if (Option.isSome(firstRefusal)) return unread(firstRefusal.value)
   return Result.succeed(partsOf(event).map((part) =>
     ({ ...part, fielders: partFielders(part, reading) })))
+}
+
+/** Reads a part's placement refusal in the order of its prerequisites. */
+const partRefusal = (
+  event: Play, credit: PartCredit,
+): Option.Option<string> => {
+  const part = partFor(event, credit)
+  if (part === undefined) return Option.some("partPlacement")
+  const origin = partOrigin(part)
+  if (Option.isNone(origin)) return Option.some("partOrigin")
+  const outcome = outcomeOf(event, origin.value)
+  if (Option.isNone(outcome) || hasError(credit.group) ===
+      Predicate.isTagged(outcome.value, out)) return Option.some("partOutcome")
+  return Option.none()
 }
 
 const partFielders = (part: RunnerPlayPart, reading: CreditText) => {

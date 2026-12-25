@@ -1,4 +1,4 @@
-import { Data, Result, Schema, String } from "effect"
+import { Array as Arr, Data, Option, Result, Schema, String } from "effect"
 import { ExportHeader } from "../../src/domain/export.ts"
 import { csvFields, readRows, type GameRecords, type Row } from "./input.ts"
 
@@ -14,7 +14,7 @@ export const originalColumns = [
 /** Decode the original header, including the exact date and number syntax. */
 export const headerOf = ({ id, records }: GameRecords) => {
   const info = (key: string) => records.find(({ fields }) =>
-    fields[0] === "info" && fields[1] === key)?.fields[2]
+    Option.contains(Arr.head(fields), "info") && fields[1] === key)?.fields[2]
   const date = info("date")
   const number = info("number")
   const parts = /^([0-9]{4})\/([0-9]{2})\/([0-9]{2})$/u.exec(date ?? String.empty)
@@ -37,11 +37,12 @@ export const validateCsv = (csv: string): Result.Result<void, InvalidExportCsv> 
   const columns = csvFields(first)
   const required = ["GAME_ID", "EVENT_ID", ...originalColumns]
   if (required.some((key) => !columns.includes(key)) ||
-    new Set(columns).size !== columns.length) {
+    new Set(columns).size !== Arr.length(columns)) {
     return Result.fail(new InvalidExportCsv({ lineNumber: 1 }))
   }
   const malformed = lines.findIndex((line) =>
-    line !== String.empty && csvFields(line).length !== columns.length)
+    line !== String.empty &&
+    Arr.length(csvFields(line)) !== Arr.length(columns))
   return malformed < 0 ? Result.void :
     Result.fail(new InvalidExportCsv({ lineNumber: malformed + 2 }))
 }
