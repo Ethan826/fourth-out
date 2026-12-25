@@ -11,13 +11,16 @@ Read this first in a new session, then "Delegation" and the skill
 
 Where to start (checkpoint of 2026-12-21): T06g, the divergence mark in the
 core, is done and pushed (session `mxxtqsey-s0r5r4`, `9924d5b`). tarlatan is
-v0.3.15, Bun 1.5.0 locally and in CI. Live role draws are on in wave w2 (Codex
-share 1/2). The export agrees on 24,488 games of 26,727. Next, approved by the
-owner on 2026-12-21: re-vendor Skills v5.0.0 (tag `v5.0.0` at `b04148e`, the
-identity and string-concatenation lints), move `tools/chadwick/**` out of
-`testFiles` in `eslint.config.js`, and fix every report in the same change; the
-Skills session counted 74 reports in 23 files of `src/features` and
-`src/format`. Then T09h, the divergence mark's `com` record.
+v0.3.16 since 2026-12-25, Bun 1.5.0 locally and in CI. Live role draws are closed
+to new tasks: wave w2's implementer cap is used and no new wave is open (the
+Tarlatan session, 2026-12-25), so the owner chooses each task's roles. The export
+agrees on 24,488 games of 26,727. Next is V02
+(`docs/plans/2026-12-21-V02-skills-v6-src-task.md`): re-vendor Skills v6.0.0 (tag
+`v6.0.0` at `f66b627`; the owner approved the move from v5.0.0 on 2026-12-25) and
+fix its 74 lint reports in 23 files of `src/features` and `src/format`. The task
+after it, split off by the owner on 2026-12-21, moves `tools/chadwick/**` out of
+`testFiles` in `eslint.config.js` and fixes the 442 reports in 30 files that
+this adds. Then T09h, the divergence mark's `com` record.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -25,8 +28,7 @@ pushed and tagged, with behavioral tests. The owner is passing a lint for bare
 identity values and a rule that a regression test must exercise the code it
 guards to Codex there; the coordinator's spec is
 `~/Desktop/fourth-out-checks/runs/T08a3/codex-lint-spec.md`.
-When that lint ships, vendor it and land the identity sweep in the same change,
-since fourth-out's existing instances would fail it.
+That lint shipped in v5.0.0. V02 vendors it and fixes the reports in `src`.
 
 - Done on 2026-12-18: T09c, the export projection (session `mxth78ic-sn9hu3`,
   `b87c274`), and T09d, the round trip (session `mxtjohxu-b5t1hh`, `5738771`).
@@ -185,7 +187,7 @@ since fourth-out's existing instances would fail it.
 - List every change to the approved design when asking for a task's approval. In
   T06a one was left out.
 - Ask for the push with the commits each time a task lands (2026-12-16).
-- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.15, and the
+- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.16, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
 - How each task has gone: `bun run verify` and `bun run engine` after
   every step, recorded as a ruling; the coordinator breaks rules in a copy
@@ -240,6 +242,9 @@ Rulings of 2026-12-13: fast-forward `tarlatan/work` to `main`; move the
 wrapper from v0.2.3 to v0.3.9, probe included; design the event model
 by Q&A with the owner in the coordinator's session, then a tarlatan
 session writes the design document for Codex review and owner approval.
+
+Live role draws are closed to new tasks since 2026-12-25; the owner chooses the
+roles. What follows records how they worked.
 
 Live role draws (owner, 2026-12-16, by way of the tarlatan session): for
 each new code task here, a random draw decides whether Claude or Codex

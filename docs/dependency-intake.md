@@ -130,17 +130,18 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored folder, listed in its manifest.
 
-## tarlatan v0.3.12 (external release)
+## tarlatan v0.3.16 (external release)
 
 - Why: the owner runs supervised agent cycles through tarlatan. Below 1.0
   its stored formats may change in a minor release, so this project stays
   on one known tag.
-- What: tag `v0.3.12`, commit `e4ea8fd784816f891b18f38c9133cbffbf3da721`,
+- What: tag `v0.3.16`, commit `5b7029b9285bd0b6ef8374ebd798f4be7b412733`,
   run from the owner's release worktree
-  `~/Desktop/tarlatan-release/v0.3.12`.
+  `~/Desktop/tarlatan-release/v0.3.16`.
 - Footprint: none in this repository. Nothing in `src/` or `test/`
-  imports it, and its one runtime dependency, `effect` 4.1.4, installs in
-  the release worktree from tarlatan's own lockfile.
+  imports it. Its three runtime dependencies, `effect` 4.2.1, `markdown-it`
+  14.3.3 and `picomatch` 4.0.7, install in the release worktree from
+  tarlatan's own lockfile.
 - Pinning: the owner's wrapper `tl-fourth-out` refuses to run unless the
   release worktree is at that commit with no changes, tracked or
   untracked.
@@ -172,7 +173,12 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   `tl account` follows a completed back-up. Later that day the owner moved
   it to v0.3.15 (`3df3c4e`, old wrapper kept as `tl-fourth-out.v0.3.14.bak`),
   a patch with no format change whose task-review briefs list cited paths
-  outside the worktree or with a protected name. The probe script still
+  outside the worktree or with a protected name. On 2026-12-25, between
+  sessions, the owner approved the move to v0.3.16 (`5b7029b`, old wrapper
+  kept as `tl-fourth-out.v0.3.15.bak`), a patch with no change to the formats
+  or the configuration. Its implement and correct briefs say that a check the
+  editor cannot run does not by itself call for `Work incomplete:`. `status`
+  verified both client pins afterwards. The probe script still
   points at v0.3.12; no probe has run on the later releases.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the
