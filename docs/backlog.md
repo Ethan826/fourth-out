@@ -14,13 +14,12 @@ core, is done and pushed (session `mxxtqsey-s0r5r4`, `9924d5b`). tarlatan is
 v0.3.16 since 2026-12-25, Bun 1.5.0 locally and in CI. Live role draws are closed
 to new tasks: wave w2's implementer cap is used and no new wave is open (the
 Tarlatan session, 2026-12-25), so the owner chooses each task's roles. The export
-agrees on 24,488 games of 26,727. Next is V02
-(`docs/plans/2026-12-21-V02-skills-v6-src-task.md`): re-vendor Skills v6.0.0 (tag
-`v6.0.0` at `f66b627`; the owner approved the move from v5.0.0 on 2026-12-25) and
-fix its 74 lint reports in 23 files of `src/features` and `src/format`. The task
-after it, split off by the owner on 2026-12-21, moves `tools/chadwick/**` out of
-`testFiles` in `eslint.config.js` and fixes the 442 reports in 30 files that
-this adds. Then T09h, the divergence mark's `com` record.
+agrees on 24,488 games of 26,727. V02, Skills v6.0.0 with `src` fixed, is done
+(session `my3dmohm-x6pkut`, 2026-12-25, `2947799`). Next is Q02, timing the core
+tests on GitHub's runners (the owner approved it on 2026-12-25; see "Q02: timing
+in CI"). The task after it, split off from V02 by the owner on 2026-12-21, moves
+`tools/chadwick/**` out of `testFiles` in `eslint.config.js` and fixes the 442
+reports in 30 files that this adds. Then T09h, the divergence mark's `com` record.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -28,7 +27,7 @@ pushed and tagged, with behavioral tests. The owner is passing a lint for bare
 identity values and a rule that a regression test must exercise the code it
 guards to Codex there; the coordinator's spec is
 `~/Desktop/fourth-out-checks/runs/T08a3/codex-lint-spec.md`.
-That lint shipped in v5.0.0. V02 vendors it and fixes the reports in `src`.
+That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
 
 - Done on 2026-12-18: T09c, the export projection (session `mxth78ic-sn9hu3`,
   `b87c274`), and T09d, the round trip (session `mxtjohxu-b5t1hh`, `5738771`).
@@ -44,6 +43,7 @@ That lint shipped in v5.0.0. V02 vendors it and fixes the reports in `src`.
   T09g, batter out on an advance after the chain (session `mxxflv3l-u9bvbj`,
   `2157518`).
   T06g, the divergence mark in the core (session `mxxtqsey-s0r5r4`, `9924d5b`).
+  V02, Skills v6.0.0 with `src` fixed (session `my3dmohm-x6pkut`, `2947799`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -820,6 +820,37 @@ its session, and the two in `tools/chadwick` that T09d's last review found:
 `checkExport`'s and `pairPlays`'s `offset = 0` defaults), with tests unchanged. A lint rule that catches them is a change
 to the vendored rules in the skills repository and needs the owner's OK.
 
+V02 (`2947799`) fixed every instance in `src/` that the lint of Skills v5.0.0
+reports. Its review found two that the lint cannot see: `lineupOf` starts
+`pitcherMayNotReturn` at `false`, which `closeSubstitutionRun` combines with `||`,
+and `initialState`'s `noRuns` starts each team's runs at `0` (both in
+`src/features/sides.ts`). `tools/chadwick` is the next lint task.
+
+## Left by V02
+
+1. **Keep CI's recursion audit to the core.** `bun run engine` audits all of
+   `src/`, which is only core layers today. When `src/` gains its first file
+   outside Domain, Features and Format, limit the audit in `engine` to those
+   three, since CI covers the core only (owner, 2026-12-03).
+2. **No gate stops an import cycle.** The audit cannot follow a call through
+   another module and back. The modules in `src/` have no cycle of value
+   imports (checked by hand on 2026-12-25), but nothing would fail if one
+   appeared.
+
+## Q02: timing in CI
+
+The owner runs several agent sessions at once, so a timing taken on the Mac is
+not reliable. On 2026-12-25 the owner approved a workflow that times the core
+tests on GitHub's runners, which are free for a public repository, with "standing
+authority to push to CI branches and open PRs, and merge, all in order to
+facilitate this". It covers `perf/**` branches for this work and nothing else.
+
+Calibration run 51837683357 (branch `perf/calibrate-timing`, which stays unmerged)
+used three machines. With one test file at a time, no core test took longer than
+912 ms, so the 1,250 ms limit can stay. With files in parallel the slowest took
+1,461 to 2,259 ms. The parallel figures are from nine runs and the others from
+three.
+
 ## Found by T09d
 
 Each verified by the coordinator against the 2010 to 2023 event files; the
@@ -914,6 +945,9 @@ against `cwevent`'s output for the original file:
    1.5.0): one test timed out in a rerun during concurrent corpus processing
    and passed alone. So Bun 1.5.0 does not explain it; the timeouts come with
    load. The handoff did not name the test.
+   Two more timed out under load in V02 (2026-12-25), named in its session
+   record. Q02 moves the timing check off this machine; the ordinary timeouts
+   can still trip here.
 4. **CI runs another Bun.** `.github/workflows/engine.yml` pinned Bun 1.3.6,
    which also has oven-sh/bun#50400 (Skills measured 56 failures in 240 runs
    on it). Moved to 1.5.0 on 2026-12-19 with the owner's OK, relayed by the

@@ -31,7 +31,8 @@ bun install          # dependencies, exactly as bun.lock records them
 bun run check        # tsc, ESLint, the prose gate, the agent-baseline drift check
 bun run test         # vitest: the lint fixtures, the vendored-copy pins
 bun run verify       # check, then test; run before every commit
-bun run engine       # what CI runs: the core layers' types, lint and tests
+bun run engine       # what CI runs: the core layers' types, lint, recursion audit and tests
+bun run recursion    # the audit that src has no recursion; check and engine run it
 ```
 
 Before any commit, `bun run verify` must pass.
@@ -123,7 +124,8 @@ its manifest, rewrite the manifest, and record the change in
 `docs/dependency-intake.md`; never edit a copy in place.
 
 - `.claude/skills/`: `decision-core-architecture`, `effect-v4`,
-  `readable-functional-code` and `agent-baseline` from
+  `readable-functional-code`, `agent-baseline`, `exact-and-total` and
+  `gate-integrity` from
   github.com/Ethan826/skills, pinned by `.claude/skills/VENDORED.json`.
   Codex reads them through the relative link `.agents/skills`. They are
   vendored because Claude Code launched by tarlatan reads only project and

@@ -103,13 +103,20 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   settings, and Codex reads `.agents/skills`, so the house skills reach a
   supervised agent only as copies in the repository.
 - What: `decision-core-architecture`, `effect-v4`,
-  `readable-functional-code` and `agent-baseline`, refreshed on
-  2026-12-18 to tag `v3.0.0` (commit
-  `b2de7fbf1ca97975361b148814604c1d75eb8ee2`), from `v2.4.0` (commit
-  `00bf7bc`). The prose linter in `tools/prose/` and the ESLint fixtures
+  `readable-functional-code`, `agent-baseline`, `exact-and-total` and
+  `gate-integrity`, refreshed on 2026-12-25 to tag `v6.0.0` (commit
+  `f66b62796db8274745a65b2c8d8f3fb397e6dc4d`), from `v3.0.0` (commit
+  `b2de7fb`). The last two are new here: the other skills send the reader to
+  them. The prose linter in `tools/prose/` and the ESLint fixtures
   in `lint-fixtures/` come from the same commit; `lint-fixtures/` keeps its
   own `eslint.config.js` (only the import path differs) and `prose/`.
-- What the refresh brought: v2.5.0 lets core code call `Object.freeze`
+- What the refresh of 2026-12-25 brought: v5.0.0 has lint rules for bare
+  identity values, string concatenation with `+` and recursion, and the
+  recursion audit that `bun run recursion` runs; v5.1.0 adds reading rules for
+  names, `pipe` and comments, which no lint checks; v6.0.0 adds the baseline
+  bullet on reviewing prose, so AGENTS.md has the v5 block. `lint-fixtures/`
+  gains `tools/` and two of the audit's projects in `recursion/`.
+- What the refresh of 2026-12-18 brought, from `v2.4.0`: v2.5.0 lets core code call `Object.freeze`
   and restricts `Object.assign`; v2.6.0 judges array mutation by the
   receiver's type, so a pure `push` is allowed and a mutating one inside
   a class is flagged; v2.7.0 names identity values in effect-v4 and
