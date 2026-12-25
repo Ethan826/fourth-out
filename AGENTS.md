@@ -32,15 +32,22 @@ bun run check        # tsc, ESLint, the prose gate, the agent-baseline drift che
 bun run test         # vitest: the lint fixtures, the vendored-copy pins
 bun run verify       # check, then test; run before every commit
 bun run engine       # what CI runs: the core layers' types, lint, recursion audit and tests
+bun run timing       # the core tests one file at a time; fails on one over 1,250 ms
 bun run recursion    # the audit that src has no recursion; check and engine run it
 ```
 
 Before any commit, `bun run verify` must pass.
 
 A test on the default timeout takes at most 1,250 ms alone, a quarter of
-the timeout, measured with `bun run test:slow` (owner, 2026-12-20). A
-slower test cuts its work, or sets its own timeout with a comment giving
-its measured time and why its input must be that large.
+the timeout (owner, 2026-12-20). A slower test cuts its work, or sets its own
+timeout with a comment giving its measured time and why its input must be that
+large.
+
+The core tests are timed on a GitHub runner, since the owner's Mac is too busy
+(owner, 2026-12-25). `.github/workflows/timing.yml` runs `bun run timing` on a
+push to a `perf/**` branch, or by hand. There the limit has no exceptions, even
+for a test with its own timeout; adding one is the owner's decision. For tests
+outside the core, use `bun run test:slow` when the Mac is quiet.
 
 CI (`.github/workflows/engine.yml`) exercises the rules engine only: the
 core layers (Domain, Features, Format), their tests and the lint fixtures,

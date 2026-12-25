@@ -15,9 +15,9 @@ v0.3.16 since 2026-12-25, Bun 1.5.0 locally and in CI. Live role draws are close
 to new tasks: wave w2's implementer cap is used and no new wave is open (the
 Tarlatan session, 2026-12-25), so the owner chooses each task's roles. The export
 agrees on 24,488 games of 26,727. V02, Skills v6.0.0 with `src` fixed, is done
-(session `my3dmohm-x6pkut`, 2026-12-25, `2947799`). Next is Q02, timing the core
-tests on GitHub's runners (the owner approved it on 2026-12-25; see "Q02: timing
-in CI"). The task after it, split off from V02 by the owner on 2026-12-21, moves
+(session `my3dmohm-x6pkut`, 2026-12-25, `2947799`). Q02, timing the core
+tests on GitHub's runners, is done (session `my3hm6e1-2ifs9f`, 2026-12-25). The
+next task, split off from V02 by the owner on 2026-12-21, moves
 `tools/chadwick/**` out of `testFiles` in `eslint.config.js` and fixes the 442
 reports in 30 files that this adds. Then T09h, the divergence mark's `com` record.
 
@@ -851,6 +851,13 @@ used three machines. With one test file at a time, no core test took longer than
 1,461 to 2,259 ms. The parallel figures are from nine runs and the others from
 three.
 
+Done in session `my3hm6e1-2ifs9f`: `bun run timing` and
+`.github/workflows/timing.yml`. To time a change, push its tree to a `perf/`
+branch. A push needs the owner's OK unless it is for this timing work. One
+follow-up: `bun run engine` and its ESLint call pass test paths without a final
+`/`, and Vitest matches them as substrings, so a directory such as
+`test/domainx/` would run in CI unasked. None exists today.
+
 ## Found by T09d
 
 Each verified by the coordinator against the 2010 to 2023 event files; the
@@ -946,7 +953,7 @@ against `cwevent`'s output for the original file:
    and passed alone. So Bun 1.5.0 does not explain it; the timeouts come with
    load. The handoff did not name the test.
    Two more timed out under load in V02 (2026-12-25), named in its session
-   record. Q02 moves the timing check off this machine; the ordinary timeouts
+   record. Q02 moved the timing check off this machine; the ordinary timeouts
    can still trip here.
 4. **CI runs another Bun.** `.github/workflows/engine.yml` pinned Bun 1.3.6,
    which also has oven-sh/bun#50400 (Skills measured 56 failures in 240 runs
