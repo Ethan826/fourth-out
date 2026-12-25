@@ -6,10 +6,13 @@ import type { Linter } from "eslint"
 import {
   type Linted,
   type Notices,
+  type Pair,
   type RuleExpectations,
+  matchesExactly,
   missingIn,
   noticeProblemsIn,
   parseErrorsIn,
+  repeatedClassifications,
 } from "../support/lint-report.ts"
 
 const fixture = "src/failing.ts"
@@ -45,6 +48,59 @@ const notices: Notices = { [fixture]: [[noticeLine, noticeText]] }
 const linted = (...messages: ReadonlyArray<Linter.LintMessage>): Linted => ({
   [fixture]: { messages },
   [clean]: { messages: [] },
+})
+
+describe("exact fixture report comparison", () => {
+  const first: Pair = [ruleId, ruleText]
+  const second: Pair = [ruleId, "Another error"]
+  const otherError = { ...ruleError, message: second[1] }
+  const containsText = { ...ruleError, message: `Prefix: ${ruleText}` }
+  const warning: Linter.LintMessage = {
+    ...ruleError,
+    severity: warningSeverity,
+  }
+  const wrongRule = { ...ruleError, ruleId: "other-rule" }
+
+  it.each([
+    { name: "equal lists", pairs: [first, second],
+      messages: [ruleError, otherError] },
+    { name: "equal pairs in another order", pairs: [first, second],
+      messages: [otherError, ruleError] },
+    { name: "two copies of the same pair", pairs: [first, first],
+      messages: [ruleError, { ...ruleError, line: 2 }] },
+  ])("accepts $name", ({ pairs, messages }) => {
+    expect(matchesExactly(messages, pairs)).toBe(true)
+  })
+
+  it.each([
+    { name: "a missing pair", pairs: [first, second], messages: [ruleError] },
+    { name: "an extra report", pairs: [first],
+      messages: [ruleError, otherError] },
+    { name: "a message containing the text", pairs: [first],
+      messages: [containsText] },
+    { name: "a warning", pairs: [first], messages: [warning] },
+    { name: "a duplicate reported once", pairs: [first, first],
+      messages: [ruleError] },
+    { name: "unequal multiplicities of the same pairs",
+      pairs: [first, first, second],
+      messages: [ruleError, otherError, otherError] },
+    { name: "an extra ruleless report", pairs: [first],
+      messages: [ruleError, notice] },
+    { name: "the same text under another rule", pairs: [first],
+      messages: [wrongRule] },
+  ])("rejects $name", ({ pairs, messages }) => {
+    expect(matchesExactly(messages, pairs)).toBe(false)
+  })
+
+  it("rejects overlap even when both must-fail expectations are met", () => {
+    const results = linted(ruleError)
+    const exact = { [fixture]: [first] }
+    expect(missingIn(results, rules)).toEqual([])
+    expect(matchesExactly([ruleError], exact[fixture])).toBe(true)
+    expect(repeatedClassifications([
+      ...Object.keys(rules), ...Object.keys(exact), clean,
+    ])).toEqual([fixture])
+  })
 })
 
 const checkNotices = (results: Linted, expected: Notices = notices) =>

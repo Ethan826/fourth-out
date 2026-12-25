@@ -37,7 +37,7 @@ const pinchRunner = 12
 const dateWidth = 2
 
 const info = (key: string, value: string): ExportRecord =>
-  ({ _tag: kinds.Info, sources: [], key, value })
+  ({ _tag: kinds.Info, sources: Arr.empty(), key, value })
 
 const dateText = ({ year, month, day }: ExportHeader["date"]): string => {
   const padded = (value: number) => String.padStart(
@@ -53,8 +53,8 @@ export const openingRecords = (
   const used = Arr.some(Rec.values(setup.lineups),
     (card) => Option.isSome(card.designatedHitterSlot))
   const opening: ReadonlyArray<ExportRecord> = [
-    { _tag: kinds.GameId, sources: [], id: header.id },
-    { _tag: kinds.Version, sources: [] },
+    { _tag: kinds.GameId, sources: Arr.empty(), id: header.id },
+    { _tag: kinds.Version, sources: Arr.empty() },
     info("visteam", setup.teams[Team.enums.VisitingTeam].id),
     info("hometeam", setup.teams[Team.enums.HomeTeam].id),
     info("date", dateText(header.date)),
@@ -68,8 +68,8 @@ export const openingRecords = (
 const startRecord = (
   player: Player, team: Team, slot: number, position: number,
 ): ExportRecord => ({
-  _tag: kinds.Start, sources: [], playerId: player.id, name: player.name,
-  team, slot, position,
+  _tag: kinds.Start, sources: Arr.empty(), playerId: player.id,
+  name: player.name, team, slot, position,
 })
 
 /** A checked lineup has a fielding assignment for every non-DH batter. */

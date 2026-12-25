@@ -158,8 +158,8 @@ export const closeSubstitutionRun = (lineup: TeamLineup): TeamLineup => {
   )
   return {
     ...lineup,
-    displaced: [],
-    pitchersInRun: [],
+    displaced: Arr.empty(),
+    pitchersInRun: Arr.empty(),
     left: Arr.union(lineup.left, gone),
     pitcherMayNotReturn: lineup.pitcherMayNotReturn || starterReplaced(lineup),
   }

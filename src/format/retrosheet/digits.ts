@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect"
+import { Array as Arr, String } from "effect"
 import { PlateBase, RunnerOrigin } from "../../domain/bases.ts"
 import { FieldingPosition } from "../../domain/positions.ts"
 import { Team } from "../../domain/game.ts"
@@ -35,7 +35,7 @@ export const fielderDigits: Readonly<Record<FieldingPosition, string>> = {
 /** The handlers' position numbers in the supplied order. */
 export const digitsOf = (fielders: ReadonlyArray<FieldingPosition>) => {
   const digitOf = (position: FieldingPosition) => fielderDigits[position]
-  return Arr.join(Arr.map(fielders, digitOf), "")
+  return String.ReducerConcat.combineAll(Arr.map(fielders, digitOf))
 }
 
 /** Retrosheet side numbers, visitor zero and home one. */

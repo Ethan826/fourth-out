@@ -53,6 +53,10 @@ export interface PlayOut {
   readonly forceRemoved: boolean
 }
 
+type PartialOrder<A> = readonly [
+  chosen: ReadonlyArray<A>, remaining: ReadonlyArray<A>,
+]
+
 /**
  * The forces at the start of a play (design section 7.6; task ruling 5;
  * owner ruling R3, point A). The batter becomes a runner on every batter
@@ -109,21 +113,27 @@ export const kindsInOrder = (
 }
 
 /**
- * Every order of some items, each item first before every order of the
- * rest: the plain recursive construction of all permutations (Knuth, The
- * Art of Computer Programming, volume 4A, section 7.2.1.2). A play has
- * at most three outs, so at most six orders.
+ * Every permutation in input-position order, including one empty order
+ * for empty input. Extend each prefix by one position at a time to keep
+ * the choice order of Knuth's recursive construction (The Art of Computer
+ * Programming, volume 4A, section 7.2.1.2) without using the call stack.
  */
 export const ordersOf = <A>(
   items: ReadonlyArray<A>,
 ): ReadonlyArray<ReadonlyArray<A>> => {
-  const startingWith = (item: A, index: number) =>
-    Arr.map(ordersOf(Arr.remove(items, index)), (rest) =>
-      Arr.prepend(rest, item),
-    )
-  return Arr.isReadonlyArrayNonEmpty(items)
-    ? Arr.flatMap(items, startingWith)
-    : [[]]
+  const initial: ReadonlyArray<PartialOrder<A>> = [[Arr.empty(), items]]
+  const extendAll = (orders: ReadonlyArray<PartialOrder<A>>) =>
+    Arr.flatMap(orders, extendOrder)
+  const completed = Arr.reduce(items, initial, extendAll)
+  const chosenItems = ([chosen]: PartialOrder<A>) => chosen
+  return Arr.map(completed, chosenItems)
+}
+
+/** Choose by position so equal values still contribute separate orders. */
+const extendOrder = <A>([chosen, remaining]: PartialOrder<A>) => {
+  const choose = (item: A, position: number): PartialOrder<A> =>
+    [Arr.append(chosen, item), Arr.remove(remaining, position)]
+  return Arr.map(remaining, choose)
 }
 
 /** The origin of an out. */

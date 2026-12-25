@@ -1,4 +1,4 @@
-<!-- agent-baseline:start v4 -->
+<!-- agent-baseline:start v5 -->
 ## Agent baseline
 
 These rules hold in every session and every subagent. They live here
@@ -28,6 +28,14 @@ change that file and reinstall.
   notice, go to the human.
 - Run the command that proves a claim before you make the claim
   (verify-before-claiming).
+- You must run the humanized-prose-review skill on any prose that other
+  people will read (a README, documentation, release notes, a pull request
+  description) before you show it, commit it or paste it into a task. Put
+  the summary line of its linter beside the text. Prose with no summary line
+  has not been reviewed. Running the examples on a page checks its facts,
+  and says nothing about whether a reader can follow it. For a commit
+  message, you must run the linter, with `--plain`. Where the skill is not
+  installed, say that the prose is unreviewed.
 - Stage explicit paths, never a directory. Leave the user's untracked
   files alone; they are the user's work in progress.
 - Never push, publish or file anything remotely without an explicit OK

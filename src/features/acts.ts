@@ -83,8 +83,8 @@ const inForceRefusals = <S, E>(
   entry: Entry<S, E>,
 ): ReadonlyArray<LedgerRefusal> =>
   Match.valueTags(entry.act, {
-    [EntryKind.enums.Setup]: () => [],
-    [EntryKind.enums.Record]: () => [],
+    [EntryKind.enums.Setup]: Arr.empty,
+    [EntryKind.enums.Record]: Arr.empty,
     [EntryKind.enums.Correct]: (act) => correctionRefusals(seen, entry.id, act),
     [EntryKind.enums.Retract]: (act) => retractionRefusals(seen, entry.id, act),
   })
@@ -96,7 +96,7 @@ const correctionRefusals = <S, E>(
   act: CorrectAct<S, E>,
 ): ReadonlyArray<LedgerRefusal> =>
   inForceAt(seen, nothingKnown, act.target).answer
-    ? []
+    ? Arr.empty()
     : [new CorrectionOfRetracted({ entry, target: act.target })]
 
 /**
@@ -113,9 +113,9 @@ const retractionRefusals = <S, E>(
   const target = inForceAt(seen, nothingKnown, act.target)
   return Arr.appendAll(
     target.answer
-      ? []
+      ? Arr.empty()
       : [new RetractionOfRetracted({ entry, target: act.target })],
-    isUndo(act) ? undoRefusals(seen, target, entry, act.target) : [],
+    isUndo(act) ? undoRefusals(seen, target, entry, act.target) : Arr.empty(),
   )
 }
 
@@ -128,6 +128,6 @@ const undoRefusals = <S, E>(
 ): ReadonlyArray<LedgerRefusal> => {
   const expected = candidateAt(seen, before.known, entry.device).answer
   return Option.exists(expected, Equal.equals(target))
-    ? []
+    ? Arr.empty()
     : [new UndoNotLatest({ entry, target, expected })]
 }

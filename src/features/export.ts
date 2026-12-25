@@ -115,7 +115,7 @@ const place = (cursor: ExportCursor, state: GameState): ExportCursor =>
         ? { ...appendRecord(cursor, {
           _tag: records.RunnerPlaced, sources: cursor.placement,
           playerId: runner.player, base: Base.enums.Second,
-        }), placement: [], placed: true }
+        }), placement: Arr.empty(), placed: true }
         : cursor,
   })
 
@@ -140,7 +140,7 @@ const scan = (cursor: ExportCursor, item: ExportRow): ExportCursor => {
     : scanMarked(cursor, item)
   return item.row.before.half !== item.row.after.half ||
     item.row.before.inning !== item.row.after.inning
-    ? { ...next, placed: false, placement: [] }
+    ? { ...next, placed: false, placement: Arr.empty() }
     : next
 }
 

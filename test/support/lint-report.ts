@@ -8,7 +8,7 @@ export type Linted = Readonly<Record<string, {
   readonly messages: ReadonlyArray<Message>
 }>>
 
-/** The rule ID and message fragment required of a severity 2 report. */
+/** The rule ID and expected message or fragment for a severity 2 report. */
 export type Pair = readonly [string, string]
 
 /** Every must-fail path and its required rule reports. */
@@ -29,6 +29,27 @@ const noticeTupleSize = 2
 /** Required rule reports missing from their fixtures. */
 export const missingIn = (linted: Linted, rules: RuleExpectations) =>
   Arr.flatMap(Rec.toEntries(rules), missingPairsIn(linted))
+
+/** Whether each expected pair claims exactly one full severity 2 message. */
+export const matchesExactly = (
+  messages: ReadonlyArray<Message>, pairs: ReadonlyArray<Pair>,
+): boolean => {
+  if (messages.length !== pairs.length) return false
+  const unmatched = [...messages]
+  for (const [rule, text] of pairs) {
+    const index = unmatched.findIndex((found) =>
+      found.severity === errorSeverity &&
+      found.ruleId === rule && found.message === text)
+    if (index === -1) return false
+    unmatched.splice(index, 1)
+  }
+  return true
+}
+
+/** Paths listed more than once in the fixture classifications. */
+export const repeatedClassifications = (listed: ReadonlyArray<string>) =>
+  Arr.filter(Arr.dedupe(listed), (path) =>
+    listed.indexOf(path) !== listed.lastIndexOf(path))
 
 /** Invalid notice expectations and ruleless messages without one claim. */
 export const noticeProblemsIn = (linted: Linted, expected: Expectations) => {

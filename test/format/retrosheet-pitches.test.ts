@@ -48,6 +48,21 @@ const pickoff = (base: Base, byCatcher = false) => ({
   _tag: GameEventKind.enums.PickoffThrow, base, byCatcher,
 })
 
+it("writes no bytes for an empty event file or pitch sequence", () => {
+  expect(encodeEventFile([])).toEqual(Result.succeed(""))
+  expect(encodePitches([])).toEqual(Result.succeed(""))
+})
+
+it.each([
+  { item: pitch(outcomes.Ball, { catcherBlocked: true }), text: "*B" },
+  { item: pitch(outcomes.Ball, { runnerGoing: true }), text: ">B" },
+  { item: pitch(outcomes.Ball), text: "B" },
+  { item: pickoff(Base.enums.First, true), text: "+1" },
+  { item: pickoff(Base.enums.First), text: "1" },
+])("writes the independent marker flags as $text", ({ item, text }) => {
+  expect(encodePitches([readItem(item)])).toEqual(Result.succeed(text))
+})
+
 it("writes markers before their item only", () => {
   const items = [
     pitch(outcomes.Ball, { catcherBlocked: true, runnerGoing: true }),

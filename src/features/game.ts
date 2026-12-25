@@ -77,7 +77,7 @@ const eventsIn =
           onNone: Arr.empty,
           onSome: versionEvents(id, isInForce),
         })
-      : []
+      : Arr.empty()
 
 /** The events of the version in force among a record's versions. */
 const versionEvents =

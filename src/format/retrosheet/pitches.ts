@@ -1,4 +1,5 @@
-import { Array as Arr, Match, Result } from "effect"
+import { Array as Arr, Boolean, Match, Result, String } from "effect"
+import { constant } from "effect/Function"
 import { GameEventKind } from "../../domain/events.ts"
 import { PitchMarker, type PitchSequenceItem } from "../../domain/export.ts"
 import { PitchOutcome } from "../../domain/pitch.ts"
@@ -29,18 +30,29 @@ const letters: Readonly<Record<PitchOutcome, string>> = {
   [outcomes.InPlayOnPitchout]: "Y",
 }
 
+const blockedMark = { onTrue: constant("*"), onFalse: constant(String.empty) }
+const goingMark = { onTrue: constant(">"), onFalse: constant(String.empty) }
+const catcherMark = { onTrue: constant("+"), onFalse: constant(String.empty) }
+
 /** Write one sequence item with its preceding marks (T09a ruling 3). */
 const writeItem = (item: PitchSequenceItem): string =>
   Match.valueTags(item, {
     [GameEventKind.enums.Pitch]: (pitch) =>
-      (pitch.catcherBlocked ? "*" : "") +
-      (pitch.runnerGoing ? ">" : "") + letters[pitch.outcome],
+      String.ReducerConcat.combineAll([
+        Boolean.match(pitch.catcherBlocked, blockedMark),
+        Boolean.match(pitch.runnerGoing, goingMark),
+        letters[pitch.outcome],
+      ]),
     [GameEventKind.enums.PickoffThrow]: (pickoff) =>
-      (pickoff.byCatcher ? "+" : "") + baseDigits[pickoff.base],
+      String.ReducerConcat.combineAll([
+        Boolean.match(pickoff.byCatcher, catcherMark),
+        baseDigits[pickoff.base],
+      ]),
     [PitchMarker.enums.RunnerPlay]: () => ".",
   })
 
 /** Encode the supplied pitches and markers, including an empty sequence. */
 export const encodePitches = (
   items: ReadonlyArray<PitchSequenceItem>,
-): Written => Result.succeed(Arr.join(Arr.map(items, writeItem), ""))
+): Written =>
+  Result.succeed(String.ReducerConcat.combineAll(Arr.map(items, writeItem)))

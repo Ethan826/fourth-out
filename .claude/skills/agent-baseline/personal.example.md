@@ -33,9 +33,8 @@ and subagent, alongside the agent baseline.
   notation is necessary. Then define each symbol once in plain words.
   <!-- To change: replace with "Mathematical notation is welcome" or name
   the notation that may be assumed. -->
-- **Prose review:** run explanatory docs, READMEs, commit messages and PR
-  descriptions through the humanized-prose-review skill before showing
-  them.
-  <!-- To change: name another voice or prose-review skill, or delete the
-  item to skip the review. -->
+- **Prose review:** Follow the shared block's humanized-prose-review
+  rule for prose other people will read. For a commit
+  message, run only `tell_lint.py --plain` on the message itself.
+  <!-- To change: name any additional kinds of prose you want reviewed. -->
 <!-- agent-personal:end -->

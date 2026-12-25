@@ -1,4 +1,4 @@
-import { Array as Arr, Iterable, Option, Result, String } from "effect"
+import { Array as Arr, Iterable, Option, Result, String, pipe } from "effect"
 import {
   decodeGameEntry, encodeGameEntry, type GameEntry,
 } from "../../domain/game-ledger.ts"
@@ -47,12 +47,16 @@ const toEncodeRefusal =
     new EntryNotEncodable({ index, reason: error.message })
 
 const writeFile = (lines: ReadonlyArray<string>): string =>
-  Arr.join([header, ...lines, trailer(Arr.length(lines)), ""], "\n")
+  `${Arr.join([header, ...lines, trailer(Arr.length(lines))], "\n")}\n`
 
 /** Drop one terminal line ending and one leading BOM, preserving blanks. */
 const fileLines = (text: string) =>
-  String.split(String.replace(String.replace(text, /^\uFEFF/u, ""),
-    /\r?\n$/u, ""), /\r?\n/u)
+  pipe(
+    text,
+    String.replace(/^\uFEFF/u, String.empty),
+    String.replace(/\r?\n$/u, String.empty),
+    String.split(/\r?\n/u),
+  )
 
 const checkHeader = (line: string) => {
   if (line === header) return Result.succeed(undefined)

@@ -79,7 +79,7 @@ const identifiersOf = (
     [tag.ReferenceCycle]: (found) => [found.entries],
     [tag.ReferenceNotEarlier]: (found) => [[found.entry], [found.reference]],
     [tag.MultipleParents]: (found) => [[found.entry], found.parents],
-    [tag.SetupMissing]: () => [],
+    [tag.SetupMissing]: Arr.empty,
     [tag.MultipleRoots]: (found) => [found.roots],
     [tag.SetupNotRoot]: (found) => [[found.entry]],
     [tag.MissingParent]: (found) => [[found.entry]],

@@ -91,7 +91,7 @@ const acceptPlay = (
   cursor: ExportCursor, record: typeof PlayRecord.Type,
   play: ExportPlay, row: ExportRow["row"],
 ): ExportCursor => endsAppearance(play, row)
-  ? { ...appendRecord(cursor, record), held: [], history: [],
+  ? { ...appendRecord(cursor, record), held: Arr.empty(), history: Arr.empty(),
     checkpoint: Option.none() }
   : continuingLine(cursor, record)
 
@@ -121,7 +121,7 @@ export const writeObserved = (
     onSome: (reason) => stopAt(ready, [row.event], reason),
     onNone: () => continuingLine(ready, {
       ...noPlay(ready, row.after),
-      sources: [row.event], pitches: [],
+      sources: [row.event], pitches: Arr.empty(),
     }),
   })
 }

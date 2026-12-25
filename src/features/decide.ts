@@ -1,4 +1,4 @@
-import { Match, Option, Result } from "effect"
+import { Array as Arr, Match, Option, Result } from "effect"
 import {
   CounterExhausted,
   NothingToUndo,
@@ -45,11 +45,11 @@ export const decideStart = (
 ): Result.Result<Decided, IllegalLineup> => {
   const id = { device, counter: Counter.make(1) }
   const entry: GameEntry = {
-    id, parents: [], act: { _tag: EntryKind.enums.Setup, game, setup },
+    id, parents: Arr.empty(), act: { _tag: EntryKind.enums.Setup, game, setup },
   }
   return Match.valueTags(replay({
     setup: { game, entry: id, version: id, setup, versions: [id] },
-    events: [], head: id, entries: [entry],
+    events: Arr.empty(), head: id, entries: [entry],
   }), {
     [ReplayResult.enums.Replayed]: (played) =>
       Result.succeed({ entry, replay: played }),

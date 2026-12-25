@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Option, Result } from "effect"
+import { Array as Arr, Match, Option, Result, String as Str } from "effect"
 import { GameEventKind } from "../../domain/events.ts"
 import {
   ExportRecordKind, type ExportRecord, type PlayRecord, type StartRecord,
@@ -27,13 +27,15 @@ export const encodeEventFile = (
   records: ReadonlyArray<ExportRecord>,
 ): Written => Result.map(Result.all(Arr.map(records, writeRecord)), fileText)
 
-const fileText = (records: ReadonlyArray<string>) =>
-  Arr.join(Arr.map(records, (record) => record + "\n"), "")
+const fileText = (records: ReadonlyArray<string>) => {
+  const endLine = (record: string) => `${record}\n`
+  return Str.ReducerConcat.combineAll(Arr.map(records, endLine))
+}
 
 const writeRecord = (record: ExportRecord, recordIndex: number): Written =>
   Match.valueTags(record, {
     [kinds.GameId]: (record) => Result.map(
-      writeText(recordIndex, "id", record.id), (id) => "id," + id,
+      writeText(recordIndex, "id", record.id), (id) => `id,${id}`,
     ),
     [kinds.Version]: () => Result.succeed(supportedVersion),
     [kinds.Info]: (record) => writeInfo(record, recordIndex),
@@ -42,7 +44,7 @@ const writeRecord = (record: ExportRecord, recordIndex: number): Written =>
     [kinds.Play]: (record) => writePlay(record, recordIndex),
     [kinds.Comment]: (record) => Result.map(
       writeText(recordIndex, "text", record.text, true),
-      (comment) => "com," + comment,
+      (comment) => `com,${comment}`,
     ),
     [kinds.RunnerPlaced]: (record) => Result.map(
       writeText(recordIndex, "playerId", record.playerId),
@@ -82,7 +84,9 @@ const writePlay = (
   const id = yield* writeText(recordIndex, "batterId", record.batterId)
   const count = Option.match(record.count, {
     onNone: () => unknownCount,
-    onSome: (count) => String(count.balls) + String(count.strikes),
+    onSome: (count) => Str.ReducerConcat.combineAll([
+      String(count.balls), String(count.strikes),
+    ]),
   })
   const pitches = yield* encodePitches(record.pitches)
   const awards = yield* writeAwards(record, recordIndex)
@@ -92,7 +96,7 @@ const writePlay = (
   })
   return Arr.join([
     "play", String(record.inning), teamDigits[record.team], id, count,
-    pitches + awards, event,
+    Str.ReducerConcat.combineAll([pitches, awards]), event,
   ], ",")
 })
 
@@ -111,7 +115,7 @@ const writeAwards = (
     onNone: () => signaled
       ? refuse(MissingWalkAwards, recordIndex, "awards",
         "A signaled walk needs an award count")
-      : Result.succeed(""),
+      : Result.succeed(Str.empty),
     onSome: (count) => writeAwardCount(count, signaled, recordIndex),
   })
 }
@@ -127,5 +131,5 @@ const writeAwardCount = (
     return refuse(UnexpectedWalkAwards, recordIndex, "awards",
       "Only a signaled walk has an award count")
   }
-  return Result.succeed(Arr.join(Arr.replicate("V", count), ""))
+  return Result.succeed(Str.ReducerConcat.combineAll(Arr.replicate("V", count)))
 }

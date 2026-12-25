@@ -174,7 +174,7 @@ const partFielders = (
   const namesRunner = (part: RunnerPlayPart) =>
     Option.exists(implicationOf(part), ([base]) => base === origin)
   return Option.match(Arr.findFirst(parts, namesRunner), {
-    onNone: () => [],
+    onNone: Arr.empty,
     onSome: (part) => part.fielders,
   })
 }
@@ -188,7 +188,7 @@ const outCredits = (
   })
   return Arr.isReadonlyArrayNonEmpty(fielders)
     ? [{ handlers: Arr.map(fielders, handler), throwingError: false }]
-    : []
+    : Arr.empty()
 }
 
 /** Materialize an implied moment, crediting an out to the line's fielders. */
@@ -198,7 +198,7 @@ const asOutcome = (
   Match.value(outcome.destination).pipe(
     Match.tag(DestinationKind.enums.Home, (): RunnerOutcome => ({
       _tag: DestinationKind.enums.Home,
-      credits: [], cause: Option.none(), order: Option.none(),
+      credits: Arr.empty(), cause: Option.none(), order: Option.none(),
       runMark: Option.none(), rbi: Option.none(),
     })),
     Match.tag(DestinationKind.enums.Out, (destination): RunnerOutcome => ({
@@ -206,7 +206,7 @@ const asOutcome = (
       order: Option.none(), forceRemovedAtOut: Option.none(),
     })),
     Match.tag(DestinationKind.enums.Reached, (destination): RunnerOutcome => ({
-      ...destination, credits: [], cause: Option.none(),
+      ...destination, credits: Arr.empty(), cause: Option.none(),
     })),
     Match.exhaustive,
   )

@@ -34,13 +34,15 @@ export const writePart = (
         onSome: (group) => Result.succeed(
           Str.ReducerConcat.combineAll([token, writeCredit(group)])),
       })
-      : Result.succeed(token + parenthetical(digitsOf(part.fielders)))
+      : Result.succeed(Str.ReducerConcat.combineAll([
+        token, parenthetical(digitsOf(part.fielders)),
+      ]))
   return Match.valueTags(part, {
-    [kinds.StolenBase]: (item) => uncredited("SB" + baseDigits[item.base]),
-    [kinds.CaughtStealing]: (item) => credited("CS" + baseDigits[item.base]),
+    [kinds.StolenBase]: (item) => uncredited(`SB${baseDigits[item.base]}`),
+    [kinds.CaughtStealing]: (item) => credited(`CS${baseDigits[item.base]}`),
     [kinds.PickoffCaughtStealing]: (item) =>
-      credited("POCS" + baseDigits[item.base]),
-    [kinds.Pickoff]: (item) => credited("PO" + baseDigits[item.base]),
+      credited(`POCS${baseDigits[item.base]}`),
+    [kinds.Pickoff]: (item) => credited(`PO${baseDigits[item.base]}`),
     [kinds.WildPitch]: () => uncredited("WP"),
     [kinds.PassedBall]: () => uncredited("PB"),
     [kinds.Balk]: () => uncredited("BK"),

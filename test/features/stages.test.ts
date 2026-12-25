@@ -10,10 +10,13 @@
 // wrong answer is a type error. Each question also answers true for its
 // own type, which shows that it can come out true.
 import { describe, expect, it } from "@effect/vitest"
+import { Option } from "effect"
 import type { Entry } from "../../src/domain/ledger.ts"
 import type { GroupedEntries } from "../../src/features/fold.ts"
 import {
   entriesIn,
+  keyOf,
+  placeOf,
   type LedgerIndex,
 } from "../../src/features/ledger-index.ts"
 import { indexOf } from "../../src/features/sealed.ts"
@@ -86,5 +89,9 @@ describe("the sealed stages of the fold", () => {
   it("leave an index's sealed entries out of a spread", () => {
     expect(Object.keys(indexSpread)).toEqual([])
     expect(entriesIn(index)).toEqual(entries)
+  })
+
+  it("gives the parentless setup a write depth of zero", () => {
+    expect(placeOf(index, keyOf(setup("1@A").id))).toEqual(Option.some(0))
   })
 })

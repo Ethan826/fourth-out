@@ -23,7 +23,7 @@ type Kinds = HashMap.HashMap<string, Option.Option<EntryKind>>
 
 /** The kinds each act may name as its anchor or target (check 6). */
 const namable: Readonly<Record<EntryKind, ReadonlyArray<EntryKind>>> = {
-  [EntryKind.enums.Setup]: [],
+  [EntryKind.enums.Setup]: Arr.empty(),
   [EntryKind.enums.Record]: [EntryKind.enums.Setup, EntryKind.enums.Record],
   [EntryKind.enums.Correct]: [
     EntryKind.enums.Setup,

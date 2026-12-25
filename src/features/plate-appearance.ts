@@ -38,7 +38,7 @@ type BatterPlayEvent = typeof BatterPlay.Type
 
 /** The results that every pending result but `open` admits (8.3). */
 const admitted: Readonly<Record<PendingResult, ReadonlyArray<BatterResult>>> = {
-  [PendingResult.enums.Open]: [],
+  [PendingResult.enums.Open]: Arr.empty(),
   [PendingResult.enums.FourthBall]: [
     BatterResult.enums.Walk,
     BatterResult.enums.IntentionalWalk,

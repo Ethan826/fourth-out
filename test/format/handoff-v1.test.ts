@@ -137,6 +137,10 @@ it("pins the complete handwritten version 1 file byte for byte", () => {
   expect(decodeLedger(fixedText)).toEqual(Result.succeed(expected))
 })
 
+it("writes exactly one final line ending", () => {
+  expect(handoffText(expected).endsWith('{"entries":5}\n')).toBe(true)
+})
+
 it("pins the version 1 wire vocabularies and object keys", () => {
   const nodes = wireNodes(wireEntry)
   expect(enums(nodes)).toEqual(versionOneEnums.split("\n"))

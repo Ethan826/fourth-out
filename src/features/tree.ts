@@ -37,10 +37,10 @@ export const rootRefusals = (
   return Arr.flatten<ReadonlyArray<ReadonlyArray<LedgerRefusal>>>([
     Arr.isReadonlyArrayEmpty(setups) && Arr.isReadonlyArrayEmpty(unknown)
       ? [new SetupMissing()]
-      : [],
+      : Arr.empty(),
     Arr.isReadonlyArrayNonEmpty(roots) && Arr.length(roots) > 1
       ? [new MultipleRoots({ roots: Arr.sort(roots, EntryIdOrder) })]
-      : [],
+      : Arr.empty(),
     Arr.map(Arr.filter(setups, hasParents), setupNotRoot),
     Arr.map(Arr.filter(nonSetup, hasNoParents), missingParent),
   ])

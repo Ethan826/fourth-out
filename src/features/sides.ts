@@ -139,6 +139,8 @@ const lineupOf = (card: Lineup): TeamLineup => {
     designatedHitterSlot, (slot) => Arr.get(slots, slot - 1),
   )
   const pitcher = card.fielders[FieldingPosition.enums.Pitcher].id
+  const heldSlot = (player: PlayerId, index: number):
+    readonly [PlayerId, number] => [player, index + 1]
   return {
     slots,
     fielders: Rec.map(fielderIdsOf(card.fielders), Option.some),
@@ -148,12 +150,10 @@ const lineupOf = (card: Lineup): TeamLineup => {
       : DesignatedHitterStatus.enums.NotUsed,
     dualRoleStarter: Option.filter(designated, (player) => player === pitcher),
     pitcherMayNotReturn: false,
-    displaced: [],
-    pitchersInRun: [],
-    left: [],
-    slotsHeld: Arr.reduce(slots, {}, (held, player, index) => ({
-      ...held, [player]: index + 1,
-    })),
+    displaced: Arr.empty(),
+    pitchersInRun: Arr.empty(),
+    left: Arr.empty(),
+    slotsHeld: Rec.fromEntries(Arr.map(slots, heldSlot)),
   }
 }
 

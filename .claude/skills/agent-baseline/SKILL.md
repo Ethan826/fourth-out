@@ -43,7 +43,7 @@ outside the markers, where the project can edit them freely.
 
 | File | What it is |
 |---|---|
-| `baseline.md` | The block, between `<!-- agent-baseline:start v3 -->` and `<!-- agent-baseline:end -->`. The single source. |
+| `baseline.md` | The block, between `<!-- agent-baseline:start v5 -->` and `<!-- agent-baseline:end -->`. The single source. |
 | `personal.example.md` | An optional second block for one owner's preferences, with each item's default and how to change it. |
 | `scripts/baseline.sh` | `install`, `check`, `sync` and `check-sync`. Bash and POSIX tools only. |
 | `scripts/test-baseline.sh` | The script's tests, run in a throwaway directory. |
@@ -68,6 +68,7 @@ detail:
 | Brief subagents as if they see only this file and their brief | Whether a subagent inherits memory or the conversation depends on the harness and how it was dispatched. A rule that reaches it only by inheritance is missing wherever inheritance is off. See dispatching-agents. |
 | Cost before expensive agent work | A status question should not trigger a large unrequested sweep. |
 | Durable record for findings | Findings left in chat or in an agent report are lost when the session ends. See decisions-as-issues. |
+| Review prose before sharing it | A reader checks whether the prose is clear. The linter summary records what text was checked. A commit message requires only `tell_lint.py --plain` on the message itself. |
 | No emoji | A word such as PASS or FAIL says the same thing, and it searches and reads the same in every tool. |
 
 ## Installing
@@ -104,7 +105,7 @@ than a project. Its defaults are the skill author's:
 - Spelling: American.
 - Notation: words over mathematical notation, unless the notation is
   necessary.
-- Prose review: the humanized-prose-review skill.
+- Prose review: use the shared block's rule.
 
 Copy the file somewhere you keep your own configuration, edit the items
 (each one has a comment saying how), and install it as a second
@@ -247,12 +248,12 @@ change, never a side effect of another commit:
 
 ## Versioning the Block
 
-The start marker holds the version: `<!-- agent-baseline:start v3 -->`.
+The start marker records the version, as in `<!-- agent-baseline:start v5 -->`.
 When you change the block:
 
 1. Edit `baseline.md` in the skill, and only there. Keep each bullet a
    complete rule that can be followed without the skill it names.
-2. Bump the version: `v3` becomes `v4`.
+2. Bump the version from `v5` to `v6`.
 3. Say what changed and why in the commit message, and in the skill's
    changelog if the repository keeps one. Projects pick up the change by
    reinstalling, and a human reviews the diff, so the message should

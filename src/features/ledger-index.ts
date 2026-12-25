@@ -250,6 +250,9 @@ const withDepth = <S, E>(
 ): HashMap.HashMap<string, number> =>
   HashMap.set(depths, keyOf(entry.id), depthOf(depths, entry.parents))
 
+/** The depth of a ledger entry with no parent. */
+const rootDepth = 0
+
 /** One more than the deepest parent's depth; 0 with no parent. */
 const depthOf = (
   depths: HashMap.HashMap<string, number>,
@@ -258,7 +261,7 @@ const depthOf = (
   pipe(
     Arr.getSomes(Arr.map(parents, depthIn(depths))),
     Arr.map(oneDeeper),
-    Arr.reduce(0, Math.max),
+    Arr.reduce(rootDepth, Math.max),
   )
 
 /** The depth of an identifier, once known. */

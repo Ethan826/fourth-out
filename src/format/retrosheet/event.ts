@@ -207,7 +207,7 @@ const writeModifiers = (
     onSome: (ball) => writeBall(ball, recordIndex),
   })
   const hasMark = (mark: PlayMark) => HashSet.has(play.marks, mark)
-  const writeMark = (mark: PlayMark) => "/" + markTokens[mark]
+  const writeMark = (mark: PlayMark) => `/${markTokens[mark]}`
   const marks = Arr.filter(Rec.values(PlayMark.enums), hasMark)
   return String.ReducerConcat.combineAll([ball, ...Arr.map(marks, writeMark)])
 })
@@ -221,7 +221,7 @@ const writeBall = (ball: BattedBall, recordIndex: number): Written =>
       onNone: () => Result.succeed(String.empty),
       onSome: (location) => writeLocation(location, recordIndex),
     })
-    return "/" + type + location
+    return `/${type}${location}`
   })
 
 /** Write a location using only letters, digits and an optional final sign. */

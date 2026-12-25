@@ -45,7 +45,7 @@ export const writeAdvances = (
 
 const joinAdvances = (advances: ReadonlyArray<string>) =>
   Arr.isReadonlyArrayEmpty(advances)
-    ? String.empty : "." + Arr.join(advances, ";")
+    ? String.empty : `.${Arr.join(advances, ";")}`
 
 /** Render a single stated outcome and its credits and annotations. */
 const writeAdvance = (
@@ -93,7 +93,7 @@ const outDestination = (
   Arr.some(outcome.credits, mixedCredit)
     ? refuse(OutAdvanceWithMixedCredit, recordIndex, `${field}.credits`,
       "An error in the same credit group cancels the out")
-    : Result.succeed("X" + base)
+    : Result.succeed(`X${base}`)
 
 /** A safe advance can use X only for a putout canceled by an error. */
 const safeDestination = (
@@ -107,7 +107,7 @@ const safeDestination = (
   }
   const separator = !safeInMain && Arr.some(outcome.credits, mixedCredit)
     ? "X" : "-"
-  return Result.succeed(separator + base)
+  return Result.succeed(String.ReducerConcat.combineAll([separator, base]))
 }
 
 const writeDestination = (

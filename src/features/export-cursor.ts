@@ -55,8 +55,9 @@ export interface ExportCursor {
 /** Begin the scan after writing the setup. */
 export const initialCursor = (records: ReadonlyArray<ExportRecord>):
   ExportCursor => ({
-  records, leftOut: [], history: [], held: [], checkpoint: Option.none(),
-  placement: [], placed: false, stopped: false,
+  records, leftOut: Arr.empty(), history: Arr.empty(), held: Arr.empty(),
+  checkpoint: Option.none(),
+  placement: Arr.empty(), placed: false, stopped: false,
 })
 
 /** Append a record to the file. */
@@ -83,7 +84,7 @@ export const stopAt = (
   const waiting = Arr.appendAll(cursor.placement, heldRefs(cursor))
   return {
     ...omitEvents(cursor, Arr.appendAll(waiting, refs), reason),
-    held: [], placement: [], stopped: true,
+    held: Arr.empty(), placement: Arr.empty(), stopped: true,
   }
 }
 
@@ -123,7 +124,7 @@ export const continuingLine = (
     _tag: PitchMarker.enums.RunnerPlay,
   }),
   checkpoint: Option.orElse(heldCheckpoint(cursor), () => cursor.checkpoint),
-  held: [],
+  held: Arr.empty(),
 })
 
 /** Flush the held events, with an NP line even if none when requested. */
@@ -136,5 +137,5 @@ export const flushHeld = (
 /** Discard held events at a call or the end of an open appearance. */
 export const omitHeld = (cursor: ExportCursor): ExportCursor => ({
   ...omitEvents(cursor, heldRefs(cursor), LeftOutReason.enums.NotInSubset),
-  held: [],
+  held: Arr.empty(),
 })
