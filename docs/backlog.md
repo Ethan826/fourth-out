@@ -19,9 +19,9 @@ agrees on 24,488 games of 26,727. V02, Skills v6.0.0 with `src` fixed, is done
 tests on GitHub's runners, is done (session `my3hm6e1-2ifs9f`, 2026-12-25). The
 next work, split off from V02 by the owner on 2026-12-21, moves
 `tools/chadwick/**` out of `testFiles` in `eslint.config.js` and fixes the 442
-reports in 30 files that this adds. It is two tasks: V03 takes 18 files
-(`docs/plans/2026-12-25-V03-chadwick-lint-1-task.md`), and V04 the twelve that
-change values in place. Then T09h, the divergence mark's `com` record.
+reports in 30 files that this adds. It is two tasks. V03, 18 files, is done (session
+`my3j611h-4pimb9`, `a5ca54e`). V04 is next: the twelve files that change values in place,
+with 276 reports. Then T09h, the divergence mark's `com` record.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -46,6 +46,8 @@ That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
   `2157518`).
   T06g, the divergence mark in the core (session `mxxtqsey-s0r5r4`, `9924d5b`).
   V02, Skills v6.0.0 with `src` fixed (session `my3dmohm-x6pkut`, `2947799`).
+  Q02, core tests timed on GitHub's runners (session `my3hm6e1-2ifs9f`, `4719b53`).
+  V03, half of the checker's tools linted (session `my3j611h-4pimb9`, `a5ca54e`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -861,6 +863,10 @@ merge or push to `main`. One
 follow-up: `bun run engine` and its ESLint call pass test paths without a final
 `/`, and Vitest matches them as substrings, so a directory such as
 `test/domainx/` would run in CI unasked. None exists today.
+
+Proposed to the owner, not yet decided: give the job in `engine.yml` a limit of 15
+minutes, as `timing.yml` has. Without one, a run that hangs lasts until GitHub's own
+limit of six hours, and takes one of the 20 jobs all the owner's projects share.
 
 ## Found by T09d
 
