@@ -1,0 +1,44 @@
+# Times the core tests on GitHub's runners, to choose a limit for a timing
+# check there. The 1,250 ms limit in AGENTS.md was measured on the owner's
+# Mac. Three machines each run the tests three times with files in parallel
+# and once with one file at a time. This branch is for measurement and is not
+# meant to be merged.
+name: timing-calibration
+
+on:
+  push:
+    branches: ["perf/calibrate-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: lscpu | grep -E 'Model name|^CPU\(s\)'
+      - name: Time the core tests
+        run: |
+          core="test/domain test/features test/format test/lint"
+          for n in 1 2 3; do
+            bun --bun vitest run $core --reporter=json --outputFile="parallel-$n.json"
+          done
+          bun --bun vitest run $core --no-file-parallelism --reporter=json --outputFile="serial-1.json"
+      - name: Print the slowest tests of each run
+        if: always()
+        run: |
+          for f in parallel-*.json serial-*.json; do
+            jq -r --arg f "$f" '"TOTAL\t\($f)\t\(.numPassedTests) passed\t\(.numFailedTests) failed",
+              ([.testResults[].assertionResults[] | {d: (.duration // 0), n: .fullName}]
+               | sort_by(-.d) | .[:40][] | "TIME\t\($f)\t\(.d | round)\t\(.n)")' "$f"
+          done
