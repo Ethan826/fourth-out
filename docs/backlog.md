@@ -20,9 +20,9 @@ tests on GitHub's runners, is done (session `my3hm6e1-2ifs9f`, 2026-12-25). The
 next work, split off from V02 by the owner on 2026-12-21, moves
 `tools/chadwick/**` out of `testFiles` in `eslint.config.js` and fixes the 442
 reports in 30 files that this adds. It is three tasks. V03, 18 files, is done (session
-`my3j611h-4pimb9`, `a5ca54e`). V04 is next (`docs/plans/2026-12-25-V04-chadwick-lint-2-task.md`):
-five files that change values of their own, with 140 reports. V05 takes the last
-seven, with 136, which share one tally, one pitch cursor and one replay. Then T09h, the divergence mark's `com` record.
+`my3j611h-4pimb9`, `a5ca54e`). V04, five files, is done (session `my3pecm1-l4eyyg`, `58527a4`).
+V05 is next: the last seven, with 136 reports, which share one tally, one pitch
+cursor and one replay. Then T09h, the divergence mark's `com` record.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -49,6 +49,7 @@ That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
   V02, Skills v6.0.0 with `src` fixed (session `my3dmohm-x6pkut`, `2947799`).
   Q02, core tests timed on GitHub's runners (session `my3hm6e1-2ifs9f`, `4719b53`).
   V03, half of the checker's tools linted (session `my3j611h-4pimb9`, `a5ca54e`).
+  V04, five more of them (session `my3pecm1-l4eyyg`, `58527a4`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -841,6 +842,13 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
    another module and back. The modules in `src/` have no cycle of value
    imports (checked by hand on 2026-12-25), but nothing would fail if one
    appeared.
+
+## Left by V04
+
+1. **No lint rule puts imports first.** An implementer left two imports in the middle
+   of `tools/chadwick/input.ts`, and every check passed. No other file in `src/` or
+   `tools/chadwick/` had one. A rule belongs in the skills repository's lint, so it
+   is a proposal for the Skills session and needs the owner's OK.
 
 ## Q02: timing in CI
 
