@@ -19,10 +19,11 @@ agrees on 24,488 games of 26,727. V02, Skills v6.0.0 with `src` fixed, is done
 tests on GitHub's runners, is done (session `my3hm6e1-2ifs9f`, 2026-12-25). The
 next work, split off from V02 by the owner on 2026-12-21, moves
 `tools/chadwick/**` out of `testFiles` in `eslint.config.js` and fixes the 442
-reports in 30 files that this adds. It is three tasks. V03, 18 files, is done (session
+reports in 30 files that this adds. It is four tasks. V03, 18 files, is done (session
 `my3j611h-4pimb9`, `a5ca54e`). V04, five files, is done (session `my3pecm1-l4eyyg`, `58527a4`).
-V05 is next: the last seven, with 136 reports, which share one tally, one pitch
-cursor and one replay. Then T09h, the divergence mark's `com` record.
+The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05 is
+next: `credit-check`, `outcomes` and `pitches`, which add to a shared tally. V06 is
+`game`, `play`, `problem` and `replay`, with the pitch cursor and the replay. Then T09h, the divergence mark's `com` record.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
