@@ -50,8 +50,9 @@ it("keeps an out at third with a separate throwing error group", () => {
   })
   expect(counts).toEqual({ "read:advanceOut": 1, "read:advanceError": 1,
     forceRemovedAtOutFalse: 1 })
-  expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
-  expect(replay.state.outs).toBe(1)
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.outs).toBe(1)
 })
 
 it("keeps a safe attempt when the error is within the fielders' group", () => {
@@ -69,8 +70,9 @@ it("keeps a safe attempt when the error is within the fielders' group", () => {
     }] } },
   })
   expect(counts).toEqual({})
-  expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
-  expect(replay.state.bases[bases.Second]).toMatchObject({
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.bases[bases.Second]).toMatchObject({
     value: { player: before.BAT_ID },
   })
 })
@@ -97,8 +99,9 @@ it.each([
   expect(counts).toEqual({ "read:POCS": 1, "read:POCSOut": 1,
     "readFallback:location": 1, batterOutAtFirst: 1,
     forceRemovedAtOutFalse: 2 })
-  expect(applyPlay(replay, cursor, input, item.text, {})).toBeUndefined()
-  expect(replay.state.outs).toBe(2)
+  const played = applyPlay(replay, cursor, input, item.text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.outs).toBe(2)
 })
 
 it.each([
@@ -120,8 +123,9 @@ it.each([
   })
   expect(counts).toEqual({ "read:mainOut": 1, forceRemovedAtOutFalse: 1,
     ...(item.left ? { forcedRunnerLeft: 1 } : Rec.empty()) })
-  expect(applyPlay(replay, cursor, input, item.text, {})).toBeUndefined()
-  expect(replay.state.outs).toBe(item.outs === 2 ? 0 : 2)
+  const played = applyPlay(replay, cursor, input, item.text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.outs).toBe(item.outs === 2 ? 0 : 2)
 })
 
 it.each([
@@ -145,8 +149,9 @@ it.each([
   const reading = item.flag === "T" ? "read:advanceCause:" : "read:advance:"
   expect(counts).toEqual({ [Str.ReducerConcat.combineAll([reading, item.token])]: 1 })
   expectEquivalent(replay, input, text)
-  expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
-  expect(replay.state.score[Team.enums.VisitingTeam]).toBe(1)
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.score[Team.enums.VisitingTeam]).toBe(1)
 })
 
 it("reads a WP cause on an already flagged steal runner", () => {
@@ -163,8 +168,9 @@ it("reads a WP cause on an already flagged steal runner", () => {
   })
   expect(counts).toEqual({ "read:advanceCause:WP": 1 })
   const state = replay.state
-  expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
-  expectRunnerState(replay, state, { [bases.First]: Option.none(),
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expectRunnerState(played.replay, state, { [bases.First]: Option.none(),
     [bases.Second]: state.bases[bases.First],
     [bases.Third]: state.bases[bases.Second],
   })
@@ -182,8 +188,9 @@ it("marks a ground-rule double with fan interference", () => {
       [origins.First]: cross },
   })
   expect(counts).toEqual({ "read:DGR": 1, "read:interference": 1 })
-  expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
-  expect(replay.state.score[Team.enums.VisitingTeam]).toBe(1)
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.score[Team.enums.VisitingTeam]).toBe(1)
 })
 
 it.each([
@@ -208,8 +215,9 @@ it("charges a throwing error on an extra advance on a balk", () => {
       credits: [throwing(FieldingPosition.enums.Pitcher)] } },
   })
   expect(counts).toEqual({ "read:advanceError": 1 })
-  expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
-  expect(replay.state.bases[bases.Third]).toMatchObject({
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.bases[bases.Third]).toMatchObject({
     value: { player: before.BASE1_RUN_ID },
   })
 })

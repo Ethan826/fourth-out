@@ -1,5 +1,6 @@
-import { Array as Arr, HashSet, Number as Num, Option, Record as Rec,
+import { Array as Arr, HashMap, HashSet, Number as Num, Option, Record as Rec,
   String as Str } from "effect"
+import { constant } from "effect/Function"
 import { matchedPlay, readGames, readRows, type GameRecords,
   type Row } from "./input.ts"
 import { checkGame } from "./game.ts"
@@ -17,6 +18,14 @@ interface RowCursor {
 interface GameRows {
   readonly game: GameRecords
   readonly rows: ReadonlyArray<Row>
+}
+
+/** Checker results and the latest available replay for each identifier. */
+export interface CheckedFile {
+  /** Results in original game order. */
+  readonly results: ReadonlyArray<GameResult>
+  /** Last replay returned for each identifier, including problem games. */
+  readonly replays: HashMap.HashMap<string, Replay>
 }
 
 type CreditEntry = [string, ReadonlyArray<string>]
@@ -68,15 +77,27 @@ const notice = Str.ReducerConcat.combineAll([
 ])
 
 /** Checks every game of an event file against its associated CSV. */
-export const checkFile = (
-  events: string, csv: string, year: number,
-  observe?: (game: string, replay: Replay) => void,
-) => {
-  const check = ({ game, rows }: GameRows) => {
-    const observeGame = (replay: Replay) => observe?.(game.id, replay)
-    return checkGame(game, rows, year, observeGame)
-  }
+export const checkFile = (events: string, csv: string, year: number) => {
+  const check = ({ game, rows }: GameRows) => checkGame(game, rows, year).result
   return Arr.map(rowsForGames(readGames(events), readRows(csv)), check)
+}
+
+/** Checks an event file and retains the replays needed for its export. */
+export const checkFileWithReplays = (
+  events: string, csv: string, year: number,
+): CheckedFile => {
+  const games = rowsForGames(readGames(events), readRows(csv))
+  const check = (
+    replays: CheckedFile["replays"], { game, rows }: GameRows,
+  ): readonly [CheckedFile["replays"], GameResult] => {
+    const { result, replay } = checkGame(game, rows, year)
+    const retain = (played: Replay) => HashMap.set(replays, game.id, played)
+    const next = Option.getOrElse(Option.map(replay, retain), constant(replays))
+    return [next, result]
+  }
+  const [replays, results] = Arr.mapAccum(games,
+    HashMap.empty<string, Replay>(), check)
+  return { replays, results }
 }
 
 /** Partition rows in file order, retaining mismatches in their game. */

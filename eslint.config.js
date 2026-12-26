@@ -84,10 +84,6 @@ export default buildConfig({
   ],
   testFiles: [
     "test/**/*.ts",
-    "tools/chadwick/game.ts",
-    "tools/chadwick/play.ts",
-    "tools/chadwick/problem.ts",
-    "tools/chadwick/replay.ts",
   ],
   ignores: ["lint-fixtures/**", ".claude/skills/**", "tools/*",
     "!tools/chadwick/", "!tools/chadwick/**", "!tools/timing/", "!tools/timing/**"],

@@ -1,5 +1,5 @@
 import { assert, expect, it } from "@effect/vitest"
-import { Array as Arr, Option, Predicate, Record as Rec, Result } from "effect"
+import { Array as Arr, Option, Predicate, Result } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
@@ -53,12 +53,13 @@ it("counts two marked advances, including the flagged runner", () => {
   })
   expect(counts).toEqual({ [wildPitchReading]: 2 })
   const state = replay.state
-  expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
-  expectRunnerState(replay, { ...state, score: { ...state.score,
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expectRunnerState(played.replay, { ...state, score: { ...state.score,
     [Team.enums.VisitingTeam]: 1 } }, { [bases.First]: Option.none(),
     [bases.Second]: Option.none(), [bases.Third]: state.bases[bases.First],
   })
-  expect(replay.state.score[Team.enums.VisitingTeam]).toBe(1)
+  expect(played.replay.state.score[Team.enums.VisitingTeam]).toBe(1)
 })
 
 it("reads a passed ball on the runner from first", () => {
@@ -96,9 +97,9 @@ it.each([
     marks: Arr.empty(), alongside: [stealSecond], runners: item.outcomes,
   }, true)
   expect(counts).toEqual({ [wildPitchReading]: 1 })
-  expect(applyPitches(replay, cursor, item.pitches, input, Rec.empty()))
-    .toBeUndefined()
-  expectEquivalent(replay, input, item.text)
+  const played = applyPitches(replay, cursor, item.pitches, input)
+  expect(played.problem).toEqual(Option.none())
+  expectEquivalent(played.replay, input, item.text)
 })
 
 it.each([
@@ -115,9 +116,9 @@ it.each([
   })
   expect(counts).toEqual({ [wildPitchReading]: 1 })
   const state = replay.state
-  expect(applyPlay(replay, cursor, input, item.text, Rec.empty()))
-    .toBeUndefined()
-  expectRunnerState(replay, state, { [bases.First]: Option.none(),
+  const played = applyPlay(replay, cursor, input, item.text)
+  expect(played.problem).toEqual(Option.none())
+  expectRunnerState(played.replay, state, { [bases.First]: Option.none(),
     [bases.Second]: item.target === bases.Second ?
       state.bases[bases.First] : Option.none(),
     [bases.Third]: item.target === bases.Third ?
@@ -137,8 +138,9 @@ it("reads a balk with a cause on one of its two advances", () => {
   } })
   expect(counts).toEqual({ [wildPitchReading]: 1 })
   const state = replay.state
-  expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
-  expectRunnerState(replay, state, { [bases.First]: Option.none(),
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expectRunnerState(played.replay, state, { [bases.First]: Option.none(),
     [bases.Second]: state.bases[bases.First],
     [bases.Third]: state.bases[bases.Second],
   })

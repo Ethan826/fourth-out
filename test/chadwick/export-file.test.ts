@@ -20,7 +20,7 @@ import { prefixRows } from "./export-rows.ts"
 
 it("keeps the checker refusal ahead of header or projection", () => {
   const records = recordsOf("id,TEST2023001")
-  const checked = checkGame(records, [], 2023)
+  const { result: checked } = checkGame(records, [], 2023)
   const prepared = prepareOriginal(records, checked, undefined, [])
   expect(prepared).toMatchObject(Result.fail({ kind: checked.kind }))
 })

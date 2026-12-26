@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit && bun run lint && bun run recursion && bun run prose && bun run baseline",
+    "check": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json && bun run lint && bun run recursion && bun run prose && bun run baseline",
     "lint": "eslint --max-warnings 0 .",
     "recursion": "sh tools/recursion/audit.sh",
     "prose": "sh tools/prose/check.sh",

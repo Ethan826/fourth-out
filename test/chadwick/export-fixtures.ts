@@ -6,7 +6,6 @@ import { pairPlays } from "../../tools/chadwick/export-pair.ts"
 import { sourceKey, type PreparedGame } from "../../tools/chadwick/export-types.ts"
 import { checkGame } from "../../tools/chadwick/game.ts"
 import { readGames, matchedPlay, type Row } from "../../tools/chadwick/input.ts"
-import type { Replay } from "../../tools/chadwick/replay.ts"
 import { header } from "../support/export.ts"
 import { gameOf } from "../support/step-rows.ts"
 import { fixture } from "./game-fixture.ts"
@@ -75,11 +74,8 @@ export const originalFixture = () => {
 export const originalPrepared = () => {
   const { events, rows } = originalFixture()
   const game = recordsOf(events)
-  let played: Option.Option<Replay> = Option.none()
-  const checked = checkGame(game, rows, 2023, (replay) => {
-    played = Option.some(replay)
-  })
-  const prepared = prepareOriginal(game, checked, Option.getOrUndefined(played),
+  const { result: checked, replay } = checkGame(game, rows, 2023)
+  const prepared = prepareOriginal(game, checked, Option.getOrUndefined(replay),
     events.split("\n"))
   assert(Result.isSuccess(prepared))
   return prepared.success

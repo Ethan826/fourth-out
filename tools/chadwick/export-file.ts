@@ -1,12 +1,11 @@
-import { Array as Arr, MutableHashMap, Number as Num, Option, Record as Rec,
+import { Array as Arr, HashMap, Number as Num, Option, Record as Rec,
   Result, String as Str } from "effect"
 import { checkExport, omissionCounts, prepareOriginal, unpaired } from "./export-check.ts"
 import { checkedRows, validateCsv } from "./export-input.ts"
 import { ExportFileFailure, type ExportIO } from "./export-io.ts"
 import type { ExportCheck, PreparedGame } from "./export-types.ts"
 import { readGames, type GameRecords, type Row } from "./input.ts"
-import type { Replay } from "./replay.ts"
-import { checkFile, rowsForGames } from "./report.ts"
+import { checkFileWithReplays, rowsForGames } from "./report.ts"
 
 type Prepared = Result.Result<PreparedGame, ExportCheck>
 
@@ -65,17 +64,14 @@ const checkReadFile = (
   io: ExportIO, name: string, year: string, events: string, csv: string,
   ids: ReadonlyArray<string>, games: ReadonlyArray<GameRecords>,
 ): FileChecks => {
-  const replays = MutableHashMap.empty<string, Replay>()
-  const observe = (id: string, played: Replay) =>
-    MutableHashMap.set(replays, id, played)
-  const checked = checkFile(events, csv, Number(year), observe)
+  const { results, replays } = checkFileWithReplays(events, csv, Number(year))
   const originalLines = events.split(/\r?\n/u)
   const prepare = (game: GameRecords, index: number) => {
-    const result = checked[index]
+    const result = results[index]
     return result === undefined ? Result.fail(unpaired(game.id,
       "checkerResultMissing", game)) :
       prepareOriginal(game, result,
-        Option.getOrUndefined(MutableHashMap.get(replays, game.id)),
+        Option.getOrUndefined(HashMap.get(replays, game.id)),
         originalLines)
   }
   return checkPreparedFile(io, year, year, name, ids, Arr.map(games, prepare))

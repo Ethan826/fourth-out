@@ -5,11 +5,12 @@ import type { GameEvent } from "../../src/domain/events.ts"
 import { RunnerPlayKind } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
+import { previewEvent } from "../../tools/chadwick/replay.ts"
 import { checkFile, report } from "../../tools/chadwick/report.ts"
 import { tallySum } from "../../tools/chadwick/tally.ts"
 import { translate, translateLegacy } from "../../tools/chadwick/translate.ts"
 import { auditCredits, creditPlay } from "../../tools/chadwick/credit-check.ts"
-import { Untranslated, type Counts } from "../../tools/chadwick/problem.ts"
+import { Untranslated } from "../../tools/chadwick/problem.ts"
 import { csv, expectEvent, row, setupText } from "./fixtures.ts"
 import { expectEquivalent, home, part, reached, runnerPlay } from
   "./cause-fixtures.ts"
@@ -82,12 +83,13 @@ it("keeps the old readings when the third strike is ineligible", () => {
   const { replay, cursor, before } = withRunners([1], 1)
   const input = { ...before, EVENT_CD: "3", RUN1_SB_FL: "T", WP_FL: "T",
     RUN1_DEST_ID: "2", BAT_DEST_ID: "1", COUNT_TX: "02", PITCH_SEQ_TX: "CCS" }
-  const counts: Counts = Rec.empty()
   const prior = replay.events.length
-  expect(applyPlay(replay, cursor, input, "K+SB2.B-1(WP)", counts))
-    .toBe("stepRefused:BatterMayNotRun")
-  expect(replay.events).toHaveLength(prior + 3)
-  expect(counts).toEqual({ "read:pitchExtension": 1, "read:pitchItem:C": 2,
+  const played = applyPlay(replay, cursor, input, "K+SB2.B-1(WP)")
+  expect(played.problem)
+    .toMatchObject({ value: { kind: "stepRefused:BatterMayNotRun" } })
+  expect(played.replay.events).toHaveLength(prior + 3)
+  expect(played.tally).toEqual({
+    "read:pitchExtension": 1, "read:pitchItem:C": 2,
     "read:pitchItem:S": 1, creditsAgree: 1, advanceCauseKept: 1 })
 })
 
@@ -107,7 +109,7 @@ it.each([
   const next = translate(input, text, false).value
   assert(Result.isSuccess(next))
   expect(next.success).not.toEqual(credited)
-  const proposed = replay.preview(next.success)
+  const proposed = previewEvent(replay, next.success)
   assert(Result.isSuccess(proposed))
   const preview = (event: GameEvent) => Equal.equals(event, credited) ?
     item.previous(proposed.success) : proposed

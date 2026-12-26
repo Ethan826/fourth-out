@@ -1,5 +1,5 @@
 import { assert, expect, it } from "@effect/vitest"
-import { Array as Arr, Record as Rec, Result, String as Str } from "effect"
+import { Option, Array as Arr, Result, String as Str } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { encodeGameEvent, GameEventKind } from "../../src/domain/events.ts"
@@ -157,10 +157,11 @@ it("keeps the balk's extra advance (2011 DET, CSV line 1541)", () => {
   expect(credited(input, "BK.1-3(E1/TH)", expected)).toEqual({
     "read:advanceError": 1, creditsAgree: 1,
   })
-  const counts = Rec.empty<string, number>()
-  expect(applyPlay(replay, cursor, input, text, counts)).toBeUndefined()
-  expect(counts).toMatchObject({ "read:advanceError": 1, creditsAgree: 1 })
-  expect(replay.state.bases[bases.Third]).toMatchObject({
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.tally)
+    .toMatchObject({ "read:advanceError": 1, creditsAgree: 1 })
+  expect(played.replay.state.bases[bases.Third]).toMatchObject({
     value: { player: before.BASE1_RUN_ID },
   })
 })

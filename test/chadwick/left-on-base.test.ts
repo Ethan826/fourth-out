@@ -1,9 +1,3 @@
-// T08a5 ruling 3: on a play whose outs end the half, a runner Chadwick
-// keeps on his base beside a runner forced onto it is left unstated and
-// counted as forcedRunnerLeft, once per runner; the step keeps him there.
-// A written advance is stated from the text, and off the third out the
-// translation and the refusal are as before. Ruling 5: the report says
-// so. And the export writes no advance for him and re-imports the play.
 import { assert, expect, it } from "@effect/vitest"
 import { Array as Arr, Option, Record as Rec, Result, String } from "effect"
 import { Base, DestinationKind, RunnerOrigin } from
@@ -13,12 +7,17 @@ import { prepareOriginal } from "../../tools/chadwick/export-check.ts"
 import { checkGame } from "../../tools/chadwick/game.ts"
 import { outcomesFor } from "../../tools/chadwick/outcomes.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
-import type { Replay } from "../../tools/chadwick/replay.ts"
 import { report } from "../../tools/chadwick/report.ts"
 import { recordsOf } from "./export-fixtures.ts"
 import { leftGame } from "./left-game.ts"
 import { withRunners } from "./text-fixtures.ts"
 
+// T08a5 ruling 3: on a play whose outs end the half, a runner Chadwick
+// keeps on his base beside a runner forced onto it is left unstated and
+// counted as forcedRunnerLeft, once per runner; the step keeps him there.
+// A written advance is stated from the text, and off the third out the
+// translation and the refusal are as before. Ruling 5: the report says
+// so. And the export writes no advance for him and re-imports the play.
 const origins = RunnerOrigin.enums
 const { First, Third } = Base.enums
 const reachedAt = (base: Base) =>
@@ -34,8 +33,9 @@ const forcing = (
     BATTEDBALL_CD: "G", PITCH_SEQ_TX: "X", ...destinations }
   const { value: outcomes, tally: counts } = outcomesFor(input, text, true)
   assert(Result.isSuccess(outcomes))
-  const problem = applyPlay(replay, cursor, input, text, Rec.empty())
-  return { outcomes: outcomes.success, counts, problem, replay }
+  const played = applyPlay(replay, cursor, input, text)
+  const problem = Option.getOrUndefined(played.problem)?.kind
+  return { outcomes: outcomes.success, counts, problem, replay: played.replay }
 }
 
 it("keeps the stated stay of an unaffected runner on third", () => {
@@ -81,12 +81,9 @@ it("keeps today's translation and refusal off the third out", () => {
 const exported = (forced: Record<string, string>, advance: string) => {
   const { events, rows } = leftGame(forced, advance)
   const game = recordsOf(events)
-  let played: Option.Option<Replay> = Option.none()
-  const checked = checkGame(game, rows, 2023, (replay) => {
-    played = Option.some(replay)
-  })
+  const { result: checked, replay } = checkGame(game, rows, 2023)
   const prepared = prepareOriginal(game, checked,
-    Option.getOrUndefined(played), events.split("\n"))
+    Option.getOrUndefined(replay), events.split("\n"))
   assert(Result.isSuccess(prepared), JSON.stringify(checked.kind))
   const line = prepared.success.text.split("\n")
     .find((each) => each.startsWith("play,1,0,v5,"))

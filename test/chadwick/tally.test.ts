@@ -7,8 +7,8 @@ import { addCreditExamples } from "../../tools/chadwick/credit-check.ts"
 import { outcomesFor } from "../../tools/chadwick/outcomes.ts"
 import { newPitches, pitchItems } from "../../tools/chadwick/pitches.ts"
 import { applyPitches, applyPlay } from "../../tools/chadwick/play.ts"
-import { Untranslated, type Counts } from "../../tools/chadwick/problem.ts"
-import { tallySum } from "../../tools/chadwick/tally.ts"
+import { Untranslated } from "../../tools/chadwick/problem.ts"
+import { emptyTally, tallySum, totalTallies } from "../../tools/chadwick/tally.ts"
 import { translate } from "../../tools/chadwick/translate.ts"
 import { row } from "./fixtures.ts"
 import { withRunners } from "./text-fixtures.ts"
@@ -26,10 +26,10 @@ it("keeps counts through the first refused runner and through applyPlay", () => 
   expect(outcomesFor(input, "8", true)).toEqual({
     value: refusal("destination:7"), tally: outReadings,
   })
-  const counts: Counts = {}
-  expect(applyPlay(replay, cursor, input, "8", counts))
-    .toBe("rowNotTranslated:destination:7")
-  expect(counts).toEqual({
+  const played = applyPlay(replay, cursor, input, "8")
+  expect(played.problem)
+    .toMatchObject({ value: { kind: "rowNotTranslated:destination:7" } })
+  expect(played.tally).toEqual({
     "read:pitchExtension": 1, "read:pitchItem:X": 1, ...outReadings,
   })
 })
@@ -51,10 +51,10 @@ it("counts throw markers across the whole pitch suffix before any refusal", () =
     value: refusal("pitch:Z"), tally: { runnerGoingBeforeThrow: 2 },
   })
   const { replay, cursor } = withRunners([], 0)
-  const counts: Counts = {}
-  expect(applyPitches(replay, cursor, "Z>+1>2", undefined, counts))
-    .toBe("rowNotTranslated:pitch:Z")
-  expect(counts).toEqual({ runnerGoingBeforeThrow: 2 })
+  const played = applyPitches(replay, cursor, "Z>+1>2", undefined)
+  expect(played.problem)
+    .toMatchObject({ value: { kind: "rowNotTranslated:pitch:Z" } })
+  expect(played.tally).toEqual({ runnerGoingBeforeThrow: 2 })
 })
 
 const pitch = (outcome: PitchOutcome, catcherBlocked = false, runnerGoing = false) =>
@@ -106,6 +106,21 @@ it("combines a play's tally without changing the earlier record", () => {
   expect(tallySum.combine(counts, { creditsDiffer: 1, assists: 1 }))
     .toEqual({ creditsDiffer: 2, assists: 1 })
   expect(counts).toEqual({ creditsDiffer: 1 })
+})
+
+it("totals shared names in the order they first appear across tallies", () => {
+  const total = totalTallies([
+    { skip: 2, reading: 1 },
+    { reading: 3, crossingOrder: 1 },
+    { finish: 1, skip: 5, reading: 2 },
+  ])
+  expect(Object.entries(total)).toEqual([
+    ["skip", 7], ["reading", 6], ["crossingOrder", 1], ["finish", 1],
+  ])
+})
+
+it("returns an empty tally when there are no tallies", () => {
+  expect(totalTallies([])).toEqual(emptyTally)
 })
 
 it("keeps only the old reading's out counts when the cause preview refuses", () => {

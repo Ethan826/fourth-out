@@ -1,4 +1,4 @@
-import { Array as Arr, Number as Num, Option, Predicate, Record as Rec,
+import { Array as Arr, HashMap, Number as Num, Option, Predicate, Record as Rec,
   Result, String as Str } from "effect"
 import { ExportResultKind, type ExportHeader, type LeftOut } from
   "../../src/domain/export.ts"
@@ -87,8 +87,8 @@ export const prepareOriginal = (
   const originals = new Map(folded.events.flatMap(({ ref }): Array<
     readonly [string, OriginalPlay]
   > => {
-    const play = replay.originals.get(ref.item)
-    return play === undefined ? Arr.empty() : [[sourceKey(ref), play]]
+    const play = HashMap.get(replay.originals, ref.item)
+    return Option.isNone(play) ? Arr.empty() : [[sourceKey(ref), play.value]]
   }))
   return prepareGame(folded, header.success, originals, originalLines)
 }

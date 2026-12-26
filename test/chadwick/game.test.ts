@@ -207,7 +207,7 @@ it("names a pre-2020 extra inning before comparing placement", () => {
       }
     }
   }
-  const result = checkGame(gameOf(lines.join("\n")), rows, 2019)
+  const { result } = checkGame(gameOf(lines.join("\n")), rows, 2019)
   expect(result).toMatchObject({
     kind: "noPlacedRunnerBefore2020", eventId: 55, unexamined: 5,
   })
@@ -215,7 +215,7 @@ it("names a pre-2020 extra inning before comparing placement", () => {
 
 it("reports every game and caps examples per result category", () => {
   const data = fixture()
-  const result = checkGame(gameOf(data.events), data.rows, 2023)
+  const { result } = checkGame(gameOf(data.events), data.rows, 2023)
   const results = Array.from({ length: 7 }, (_, index) =>
     ({ ...result, game: "GAME" + String(index) }))
   const rendered = report([...results, { ...result, kind: "rowsDoNotMatch" }],

@@ -1,4 +1,4 @@
-import { Array as Arr, Predicate, Result } from "effect"
+import { Array as Arr, HashMap, Option, Predicate, Result } from "effect"
 import type { GameEvent } from "../../src/domain/events.ts"
 import { GameId, type GameSetup } from "../../src/domain/game.ts"
 import type { Game, GameEntry } from "../../src/domain/game-ledger.ts"
@@ -19,82 +19,100 @@ export interface OriginalPlay {
   readonly row: Row
 }
 
-const device = DeviceId.make("chadwick-check")
-const tagOf = ({ _tag }: { readonly _tag: string }) => _tag
-
-/** Incremental replay of a single game's ledger (ruling 4). */
-export class Replay {
+/** Incremental replay of one game's ledger. */
+export interface Replay {
   /** Root entry from the start decision. */
   readonly root: GameEntry
   /** Successfully applied events in game order, for one record entry. */
-  readonly events: Array<GameEvent> = []
+  readonly events: ReadonlyArray<GameEvent>
   /** Original plays keyed by zero-based ledger event item. */
-  readonly originals = new Map<number, OriginalPlay>()
+  readonly originals: HashMap.HashMap<number, OriginalPlay>
   /** Effective game after the most recent successful fold, if still current. */
-  folded: Game | undefined
+  readonly folded: Game | undefined
   /** Current state following the last applied event. */
-  state: GameState
-
-  constructor(entry: GameEntry, state: GameState) {
-    this.root = entry
-    this.state = state
-  }
-
-  /** Applies one event through the step at its exact ledger item. */
-  apply(event: GameEvent): Result.Result<void, Untranslated> {
-    const stepped = this.preview(event)
-    if (Result.isFailure(stepped)) return Result.fail(stepped.failure)
-    this.events.push(event)
-    this.folded = undefined
-    this.state = stepped.success
-    return Result.void
-  }
-
-  /** Computes the next state at the same reference without recording it. */
-  preview(event: GameEvent): Result.Result<GameState, Untranslated> {
-    const id = this.recordId()
-    const stepped = step(this.state, {
-      event, ref: { entry: id, version: id, item: this.events.length },
-      versions: [id],
-    })
-    if (Result.isFailure(stepped)) {
-      return Result.fail(new Untranslated({ detail: tagOf(stepped.failure) }))
-    }
-    return Result.succeed(stepped.success.after)
-  }
-
-  /** Folds the complete applied ledger once and names a refusal. */
-  fold(): Result.Result<void, Untranslated> {
-    return Result.mapBoth(foldLedger(this.ledger()), {
-      onSuccess: (game) => { this.folded = game },
-      onFailure: (errors) => new Untranslated({
-        detail: errors.map(tagOf).join(","),
-      }),
-    })
-  }
-
-  /** The record's identifier stays fixed while its event list grows. */
-  private recordId() {
-    return { device, counter: Counter.make(this.root.id.counter + 1) }
-  }
-
-  /** Builds the root and one record of all successfully applied events. */
-  ledger(): ReadonlyArray<GameEntry> {
-    if (!Arr.isReadonlyArrayNonEmpty(this.events)) return [this.root]
-    return [this.root, {
-      id: this.recordId(), parents: [this.root.id], act: {
-        _tag: EntryKind.enums.Record, anchor: this.root.id, events: this.events,
-      },
-    }]
-  }
+  readonly state: GameState
 }
+
+/** The next replay and any refusal from folding its ledger. */
+export interface ReplayFold {
+  /** Replay with a folded game only when the fold succeeded. */
+  readonly replay: Replay
+  /** Named refusal, absent on success. */
+  readonly refusal: Option.Option<Untranslated>
+}
+
+const device = DeviceId.make("chadwick-check")
+const tagOf = ({ _tag }: { readonly _tag: string }) => _tag
 
 /** Starts the replay using the core decision for a new game. */
 export const beginReplay = (
   id: string, setup: GameSetup,
-): Result.Result<Replay, Untranslated> =>
-  Result.flatMap(Result.mapError(decideStart(device, GameId.make(id), setup),
-    (error) => new Untranslated({ detail: tagOf(error) })), (decided) =>
-    Predicate.isTagged(decided.replay, ReplayResult.enums.Replayed) ?
-      Result.succeed(new Replay(decided.entry, decided.replay.initial)) :
-      Result.fail(new Untranslated({ detail: tagOf(decided.replay.refusal) })))
+): Result.Result<Replay, Untranslated> => {
+  const started = decideStart(device, GameId.make(id), setup)
+  return Result.flatMap(Result.mapError(started, refusal), fromStart)
+}
+
+/** Applies one event at its exact ledger item and invalidates the fold. */
+export const applyEvent = (
+  replay: Replay, event: GameEvent,
+): Result.Result<Replay, Untranslated> => {
+  const applied = (state: GameState): Replay => ({
+    ...replay, events: Arr.append(replay.events, event), state,
+    folded: undefined,
+  })
+  return Result.map(previewEvent(replay, event), applied)
+}
+
+/** Computes the next state at the same reference without recording it. */
+export const previewEvent = (
+  replay: Replay, event: GameEvent,
+): Result.Result<GameState, Untranslated> => {
+  const id = recordId(replay)
+  const stepped = step(replay.state, {
+    event, ref: { entry: id, version: id, item: Arr.length(replay.events) },
+    versions: [id],
+  })
+  const stateAfter = ({ after }: { readonly after: GameState }) => after
+  return Result.mapBoth(stepped, { onSuccess: stateAfter, onFailure: refusal })
+}
+
+/** Folds the applied ledger and clears the folded game on refusal. */
+export const foldReplay = (replay: Replay): ReplayFold => {
+  const accept = (folded: Game) =>
+    ({ replay: { ...replay, folded }, refusal: Option.none() })
+  const refuse = (errors: ReadonlyArray<{ readonly _tag: string }>) => {
+    const detail = Arr.join(Arr.map(errors, tagOf), ",")
+    return { replay: { ...replay, folded: undefined },
+      refusal: Option.some(new Untranslated({ detail })) }
+  }
+  return Result.match(foldLedger(replayLedger(replay)), {
+    onSuccess: accept, onFailure: refuse,
+  })
+}
+
+/** Lists the root and, when nonempty, one record of all applied events. */
+export const replayLedger = (replay: Replay): ReadonlyArray<GameEntry> => {
+  const { root, events } = replay
+  if (!Arr.isReadonlyArrayNonEmpty(events)) return [root]
+  return [root, {
+    id: recordId(replay), parents: [root.id], act: {
+      _tag: EntryKind.enums.Record, anchor: root.id, events,
+    },
+  }]
+}
+
+const refusal = (error: { readonly _tag: string }): Untranslated =>
+  new Untranslated({ detail: tagOf(error) })
+
+const fromStart = (
+  decided: Result.Result.Success<ReturnType<typeof decideStart>>,
+) =>
+  Predicate.isTagged(decided.replay, ReplayResult.enums.Replayed) ?
+    Result.succeed({
+      root: decided.entry, state: decided.replay.initial, events: Arr.empty(),
+      originals: HashMap.empty<number, OriginalPlay>(), folded: undefined,
+    }) : Result.fail(refusal(decided.replay.refusal))
+
+/** The record's identifier stays fixed while its event list grows. */
+const recordId = ({ root }: Replay) =>
+  ({ device, counter: Counter.make(root.id.counter + 1) })

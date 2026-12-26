@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Result } from "effect"
+import { Option, Result } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
@@ -44,8 +44,9 @@ it("reads a tag at third rather than a force at second", () => {
   })
   expect(counts).toEqual({ "read:advanceOut": 1, crossingOrder: 1,
     "read:outOrder": 1, forceRemovedAtOutFalse: 1 })
-  expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
-  expect(replay.state.score[Team.enums.VisitingTeam]).toBe(1)
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.score[Team.enums.VisitingTeam]).toBe(1)
 })
 
 const doublePlays = [
@@ -91,8 +92,9 @@ it.each(doublePlays)("reads the written order of $text", (item) => {
   })
   expect(counts).toEqual({ ...item.counts, forceRemovedAtOutFalse: 2,
     crossingOrder: 1, "read:outOrder": 1 })
-  expect(applyPlay(replay, cursor, input, item.text, {})).toBeUndefined()
-  expect(replay.state.score[Team.enums.VisitingTeam]).toBe(item.runs)
+  const played = applyPlay(replay, cursor, input, item.text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.score[Team.enums.VisitingTeam]).toBe(item.runs)
 })
 
 it("orders a strikeout before the alongside caught stealing", () => {
@@ -113,8 +115,9 @@ it("orders a strikeout before the alongside caught stealing", () => {
     "readFallback:location": 2, forceRemovedAtOutFalse: 2,
     crossingOrder: 1, "read:outOrder": 1, "read:batterOutOrder": 1,
     "read:alongsideOutOrder": 1 })
-  expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
-  expect(replay.state.score[Team.enums.VisitingTeam]).toBe(1)
+  const played = applyPlay(replay, cursor, input, text)
+  expect(played.problem).toEqual(Option.none())
+  expect(played.replay.state.score[Team.enums.VisitingTeam]).toBe(1)
 })
 
 it("falls back on a read out whose destination says safe", () => {

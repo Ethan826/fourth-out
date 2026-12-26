@@ -1,4 +1,4 @@
-import { Array as Arr, Number as Num, Option, Order, Record as Rec,
+import { Array as Arr, Iterable, Number as Num, Option, Order, Record as Rec,
   type Reducer } from "effect"
 import { constant } from "effect/Function"
 
@@ -29,6 +29,15 @@ export const counted = <Value>(
 export const tallyNames = (...names: ReadonlyArray<string>): Tally =>
   Arr.reduce(names, emptyTally, increment)
 
+/**
+ * Sums counts by name in first-appearance order across tallies.
+ * With no entries, the result is empty.
+ */
+export const totalTallies = (tallies: Iterable<Tally>): Tally => {
+  const entries = Iterable.flatMap(tallies, Rec.toEntries)
+  return Rec.map(Arr.groupBy(entries, tallyName), totalAmounts)
+}
+
 /** Records one additional occurrence of a name. */
 export const increment = (tally: Tally, name: string): Tally => {
   const previous = Option.getOrElse(Rec.get(tally, name),
@@ -42,3 +51,10 @@ export const sortedTally = (tally: Tally): Array<[string, number]> =>
 
 const entryText = ([name, amount]: [string, number]): string =>
   `${name},${String(amount)}`
+
+const tallyName = ([name]: [string, number]): string => name
+
+const tallyAmount = ([, amount]: [string, number]): number => amount
+
+const totalAmounts = (entries: ReadonlyArray<[string, number]>): number =>
+  Num.ReducerSum.combineAll(Arr.map(entries, tallyAmount))

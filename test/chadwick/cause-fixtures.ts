@@ -6,7 +6,8 @@ import { GameEventKind } from "../../src/domain/events.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { creditPlay } from "../../tools/chadwick/credit-check.ts"
 import type { Row } from "../../tools/chadwick/input.ts"
-import type { Replay } from "../../tools/chadwick/replay.ts"
+import { previewEvent, replayLedger, type Replay } from
+  "../../tools/chadwick/replay.ts"
 import { translate, translateLegacy } from "../../tools/chadwick/translate.ts"
 
 /** Compares both fully credited events at the same next ledger reference. */
@@ -16,9 +17,9 @@ export const expectEquivalent = (replay: Replay, input: Row, text: string) => {
   const next = translate(input, text, onPitch).value
   assert(Result.isSuccess(old))
   assert(Result.isSuccess(next))
-  const oldState = replay.preview(creditPlay(old.success, text).event)
+  const oldState = previewEvent(replay, creditPlay(old.success, text).event)
   assert(Result.isSuccess(oldState))
-  expect(replay.preview(next.success)).toEqual(oldState)
+  expect(previewEvent(replay, next.success)).toEqual(oldState)
 }
 
 /** Expected runner part with no fielding credits. */
@@ -45,7 +46,7 @@ export const runnerPlay = { _tag: GameEventKind.enums.RunnerPlay,
 /** The full state of a scoreless, outless runner play opening the PA. */
 export const expectRunnerState = (replay: Replay, before: GameState,
   bases: GameState["bases"]) => {
-  const record = replay.ledger().at(-1)
+  const record = replayLedger(replay).at(-1)
   assert(record !== undefined)
   const ref = { entry: record.id, version: record.id,
     item: replay.events.length - 1 }
