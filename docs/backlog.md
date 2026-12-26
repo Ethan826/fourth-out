@@ -21,9 +21,10 @@ next work, split off from V02 by the owner on 2026-12-21, moves
 `tools/chadwick/**` out of `testFiles` in `eslint.config.js` and fixes the 442
 reports in 30 files that this adds. It is four tasks. V03, 18 files, is done (session
 `my3j611h-4pimb9`, `a5ca54e`). V04, five files, is done (session `my3pecm1-l4eyyg`, `58527a4`).
-The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05 is
-next: `credit-check`, `outcomes` and `pitches`, which add to a shared tally. V06 is
-`game`, `play`, `problem` and `replay`, with the pitch cursor and the replay. Then T09h, the divergence mark's `com` record.
+The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05,
+`credit-check`, `outcomes` and `pitches`, is done (session `my3to1tk-v5l7af`,
+`7afb8ec`). V06 is next: `game`, `play`, `problem` and `replay`, with 86 reports, which
+share the pitch cursor and the replay. Then T09h, the divergence mark's `com` record.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -51,6 +52,7 @@ That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
   Q02, core tests timed on GitHub's runners (session `my3hm6e1-2ifs9f`, `4719b53`).
   V03, half of the checker's tools linted (session `my3j611h-4pimb9`, `a5ca54e`).
   V04, five more of them (session `my3pecm1-l4eyyg`, `58527a4`).
+  V05, three more, with the tally returned (session `my3to1tk-v5l7af`, `7afb8ec`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -850,6 +852,16 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
    of `tools/chadwick/input.ts`, and every check passed. No other file in `src/` or
    `tools/chadwick/` had one. A rule belongs in the skills repository's lint, so it
    is a proposal for the Skills session and needs the owner's OK.
+
+## Left by V05
+
+1. **`bun run verify` can pass on a tree that CI refuses.** CI type-checks with
+   `tsconfig.engine.json`, which leaves out `tools/chadwick/node.d.ts`. A Format test
+   imports `translate.ts`, so a new import there can bring a file with Node calls into
+   that program. V05's first tree did, and only `bun run engine` showed it. Proposal:
+   `bun run check` also runs `tsc --noEmit -p tsconfig.engine.json`. It changes a gate,
+   so it needs the owner's OK. Until then, a task that touches `tools/chadwick/` names
+   `bun run engine` in its "Done when".
 
 ## Q02: timing in CI
 
