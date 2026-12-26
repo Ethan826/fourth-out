@@ -1,4 +1,5 @@
-import { Array as Arr, Result, String as Str } from "effect"
+import { Array as Arr, Option, Record as Rec, Result,
+  String as Str } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from
   "../../src/domain/bases.ts"
 import { RunMark } from "../../src/domain/plays.ts"
@@ -7,194 +8,235 @@ import { baseCodes, batterColumn, runnerColumns } from "./columns.ts"
 import { errorCredits, outReadings, type OutReading, pickoffCaughtCode } from
   "./event-text.ts"
 import type { Row } from "./input.ts"
-import { count, type Counts, Untranslated } from "./problem.ts"
+import { Untranslated } from "./problem.ts"
+import { counted, emptyTally, increment, tallyNames, tallySum, type Counted,
+  type Tally } from "./tally.ts"
 
 type OriginColumns = typeof batterColumn | typeof runnerColumns[number]
+type Outcomes = Readonly<Record<string, object>>
+type ReadOutcomes = Result.Result<Outcomes, Untranslated>
+type ReadDestination = Result.Result<object, Untranslated>
 
 const homeCodes = ["4", "5", "6"]
+const batterBeforeRunners = Arr.prepend(runnerColumns, batterColumn)
+const reached = DestinationKind.enums.Reached
 const hitOutBases: Readonly<Record<string, PlateBase>> = {
   "20": PlateBase.enums.Second,
   "21": PlateBase.enums.Third,
   "22": PlateBase.enums.HomePlate,
 }
-
-/** The inferred out location, under the readings of ruling 7. */
-export const outLocation = (
-  row: Row, columns: OriginColumns, counts: Counts, text: string,
-): PlateBase => {
-  if (columns.origin === RunnerOrigin.enums.Batter) {
-    const hitBase = hitOutBases[row.EVENT_CD ?? ""]
-    count(counts, hitBase === undefined ? "batterOutAtFirst" : "outAfterHit")
-    return hitBase ?? PlateBase.enums.First
-  }
-  if (row[columns.force] === "T") {
-    count(counts, "forceOutBase")
-    return columns.next
-  }
-  if (row[columns.steal] === "T" || row[columns.caught] === "T" ||
-      (row[columns.pickoff] === "T" && text.startsWith(pickoffCaughtCode))) {
-    count(counts, "stealOutBase")
-    return columns.next
-  }
-  if (row[columns.pickoff] === "T") {
-    count(counts, "pickoffOutBase")
-    return columns.origin
-  }
-  count(counts, "runnerOutAtNextBase")
-  return columns.next
-}
-
-const destination = (
-  row: Row, columns: OriginColumns, counts: Counts, text: string,
-  readings: ReadonlyArray<OutReading>,
-): Result.Result<object, Untranslated> => {
-  const code = row[columns.destination] ?? ""
-  const credits = errorCredits(text, columns.origin, counts)
-  const matches = readings.filter((each) => each.origin === columns.origin)
-  if (code !== "0" && matches.length > 0) {
-    count(counts, "readFallback:location")
-  }
-  const base = baseCodes[code]
-  if (base !== undefined) {
-    return Result.succeed({ _tag: DestinationKind.enums.Reached,
-      base, credits })
-  }
-  if (homeCodes.includes(code)) {
-    const runMark = code === "5" ? RunMark.enums.Unearned :
-      code === "6" ? RunMark.enums.TeamUnearned : undefined
-    return Result.succeed({ _tag: DestinationKind.enums.Home, credits,
-      ...(runMark === undefined ? {} : { runMark }) })
-  }
-  if (code === "0") {
-    count(counts, "forceRemovedAtOutFalse")
-    return Result.succeed({
-      _tag: DestinationKind.enums.Out, credits,
-      at: locatedOut(row, columns, counts, text, matches),
-    })
-  }
-  return Result.fail(new Untranslated({ detail: "destination:" + code }))
-}
-
-/** Use one unambiguous reading; otherwise retain T08a's location rule. */
-const locatedOut = (
-  row: Row, columns: OriginColumns, counts: Counts, text: string,
-  matches: ReadonlyArray<OutReading>,
-): PlateBase => {
-  const reading = matches[0]
-  if (matches.length === 1 && reading?.at !== undefined) {
-    count(counts, reading.reading)
-    return reading.at
-  }
-  count(counts, "readFallback:location")
-  return outLocation(row, columns, counts, text)
-}
+const forceRemoved = "forceRemovedAtOutFalse"
+const locationFallback = "readFallback:location"
 
 /** Reads destinations for occupied origins, including stated run marks. */
 export const outcomesFor = (
-  row: Row, text: string, includeBatter: boolean, counts: Counts,
-): Result.Result<Record<string, object>, Untranslated> => {
-  const origins = includeBatter ?
-    [...runnerColumns, batterColumn] : runnerColumns
-  const invalid = origins.find((columns) =>
+  row: Row, text: string, includeBatter: boolean,
+): Counted<ReadOutcomes> => {
+  const origins = includeBatter ? Arr.append(runnerColumns, batterColumn) :
+    runnerColumns
+  const invalid = Arr.findFirst(origins, (columns) =>
     !row[columns.player] && row[columns.destination] !== "0")
-  if (invalid !== undefined) return Result.fail(new Untranslated({
-    detail: "destinationOnEmptyBase:" + invalid.destination,
-  }))
-  const occupied = origins.filter((columns) => Boolean(row[columns.player]))
+  if (Option.isSome(invalid)) return counted(Result.fail(new Untranslated({
+    detail: `destinationOnEmptyBase:${invalid.value.destination}`,
+  })))
+  const occupied = Arr.filter(origins, (each) => Boolean(row[each.player]))
   const readings = outReadings(row, text)
-  const left = forcedRunnersLeft(row, occupied, counts)
-  const outcomes: Record<string, object> = {}
-  for (const columns of occupied.filter((each) => !left.includes(each))) {
-    const outcome = destination(row, columns, counts, text, readings)
-    if (Result.isFailure(outcome)) return Result.fail(outcome.failure)
-    outcomes[columns.origin] = outcome.success
-  }
-  for (const origin of new Set(readings.map((each) => each.origin))) {
-    if (!occupied.some((each) => each.origin === origin)) {
-      count(counts, "readFallback:location")
-    }
-  }
-  inferOrder(row, occupied, outcomes, counts, readings)
-  return Result.succeed(outcomes)
+  const left = forcedRunnersLeft(row, occupied)
+  const remaining = Arr.filter(occupied, (each) =>
+    !Arr.contains(left.value, each))
+  const resolved = Arr.reduce(remaining, counted<ReadOutcomes>(
+    Result.succeed(Rec.empty()), left.tally), readOrigin(row, text, readings))
+  if (Result.isFailure(resolved.value)) return resolved
+  const missing = missingLocations(occupied, readings)
+  const ordered = inferOrder(row, occupied, resolved.value.success, readings)
+  return counted(Result.succeed(ordered.value),
+    tallySum.combineAll([resolved.tally, missing, ordered.tally]))
 }
 
-/**
- * The runners a third-out play leaves on their bases unwritten, each
- * counted as `forcedRunnerLeft`. Chadwick keeps such a runner on his base
- * beside the runner forced onto it; the step accepts him there only with
- * his outcome unstated (design section 7.7 as amended on 2026-12-19, T08a5
- * ruling 3). A runner is left when a runner behind him ends on his base,
- * or would have, had the runner on that base been moved on: so with the
- * bases loaded and nothing written, the runners from first and second are
- * both left.
- */
-const forcedRunnersLeft = (
-  row: Row, occupied: ReadonlyArray<OriginColumns>, counts: Counts,
-): ReadonlyArray<OriginColumns> => {
-  const outs = occupied.filter((each) => row[each.destination] === "0")
-  if (Number(row.OUTS_CT) + outs.length !== outsPerHalf) return Arr.empty()
-  const ends = new Map(occupied.map((each) =>
-    [each, row[each.destination] ?? Str.empty] as const))
-  const ordered = [batterColumn, ...runnerColumns]
-  const left = Arr.empty<OriginColumns>()
-  for (const [index, runner] of runnerColumns.entries()) {
-    const code = String(index + 1)
-    const behind = ordered.slice(0, index + 1)
-    if (ends.get(runner) === code &&
-        behind.some((each) => ends.get(each) === code)) {
-      ends.set(runner, String(Number(code) + 1))
-      left.push(runner)
-      count(counts, "forcedRunnerLeft")
-    }
+const readOrigin = (
+  row: Row, text: string, readings: ReadonlyArray<OutReading>,
+) => (previous: Counted<ReadOutcomes>, columns: OriginColumns):
+  Counted<ReadOutcomes> => {
+  if (Result.isFailure(previous.value)) return previous
+  const outcome = destination(row, columns, text, readings)
+  const outcomes = previous.value.success
+  const updated = Result.map(outcome.value, (value) =>
+    Rec.set(outcomes, columns.origin, value))
+  return counted(updated, tallySum.combine(previous.tally, outcome.tally))
+}
+
+const destination = (
+  row: Row, columns: OriginColumns, text: string,
+  readings: ReadonlyArray<OutReading>,
+): Counted<ReadDestination> => {
+  const code = row[columns.destination] ?? Str.empty
+  const credits = errorCredits(text, columns.origin)
+  const matches = Arr.filter(readings, (each) => each.origin === columns.origin)
+  if (code === "0") return readOut(row, columns, text, matches, credits)
+  const tally = Arr.isReadonlyArrayNonEmpty(matches) ?
+    increment(credits.tally, locationFallback) : credits.tally
+  const base = Rec.get(baseCodes, code)
+  if (Option.isSome(base)) {
+    return counted(Result.succeed({ _tag: reached, base: base.value,
+      credits: credits.value }), tally)
   }
-  return left
+  if (Arr.contains(homeCodes, code)) return counted(
+    Result.succeed(homeDestination(code, credits.value)), tally)
+  const refusal = new Untranslated({ detail: `destination:${code}` })
+  return counted(Result.fail(refusal), tally)
+}
+
+const homeDestination = (code: string, credits: ReadonlyArray<object>) => {
+  const runMark = code === "5" ? RunMark.enums.Unearned :
+    code === "6" ? RunMark.enums.TeamUnearned : undefined
+  const home = { _tag: DestinationKind.enums.Home, credits }
+  return runMark === undefined ? home : { ...home, runMark }
+}
+
+const readOut = (
+  row: Row, columns: OriginColumns, text: string,
+  matches: ReadonlyArray<OutReading>, credits: Counted<ReadonlyArray<object>>,
+): Counted<ReadDestination> => {
+  const location = locatedOut(row, columns, text, matches)
+  return counted(Result.succeed({ _tag: DestinationKind.enums.Out,
+    credits: credits.value, at: location.value }),
+  tallySum.combine(increment(credits.tally, forceRemoved), location.tally))
+}
+
+/** Use one unambiguous reading or retain T08a's location rule. */
+const locatedOut = (
+  row: Row, columns: OriginColumns, text: string,
+  matches: ReadonlyArray<OutReading>,
+): Counted<PlateBase> => {
+  const reading = Option.getOrUndefined(Arr.head(matches))
+  if (Arr.length(matches) === 1 && reading?.at !== undefined) {
+    return counted(reading.at, tallyNames(reading.reading))
+  }
+  const fallback = outLocation(row, columns, text)
+  return counted(fallback.value, tallyNames(locationFallback, fallback.reading))
+}
+
+const outLocation = (row: Row, columns: OriginColumns, text: string) => {
+  if (columns.origin === RunnerOrigin.enums.Batter) {
+    const hitBase = Rec.get(hitOutBases, row.EVENT_CD ?? Str.empty)
+    const first = { value: PlateBase.enums.First, reading: "batterOutAtFirst" }
+    return Option.match(hitBase, {
+      onNone: () => first,
+      onSome: (value) => ({ value, reading: "outAfterHit" }),
+    })
+  }
+  if (row[columns.force] === "T") {
+    return { value: columns.next, reading: "forceOutBase" }
+  }
+  const pickoff = row[columns.pickoff] === "T"
+  if (row[columns.steal] === "T" || row[columns.caught] === "T" ||
+      (pickoff && Str.startsWith(text, pickoffCaughtCode))) {
+    return { value: columns.next, reading: "stealOutBase" }
+  }
+  if (pickoff) {
+    return { value: columns.origin, reading: "pickoffOutBase" }
+  }
+  return { value: columns.next, reading: "runnerOutAtNextBase" }
+}
+
+const missingLocations = (
+  occupied: ReadonlyArray<OriginColumns>, readings: ReadonlyArray<OutReading>,
+): Tally => {
+  const origins = Arr.dedupe(Arr.map(readings, (each) => each.origin))
+  const missing = Arr.filter(origins, (origin) =>
+    !Arr.some(occupied, (each) => each.origin === origin))
+  return Arr.isReadonlyArrayEmpty(missing) ? emptyTally :
+    { [locationFallback]: Arr.length(missing) }
+}
+
+interface ForcedRunners {
+  readonly ends: Readonly<Record<string, string>>
+  readonly left: ReadonlyArray<OriginColumns>
+}
+
+const writtenOuts = (row: Row, occupied: ReadonlyArray<OriginColumns>) =>
+  Arr.filter(occupied, (each) => row[each.destination] === "0")
+
+/** On the third out, each unwritten runner can force the one ahead onward. */
+const forcedRunnersLeft = (
+  row: Row, occupied: ReadonlyArray<OriginColumns>,
+): Counted<ReadonlyArray<OriginColumns>> => {
+  const outs = writtenOuts(row, occupied)
+  if (Number(row.OUTS_CT) + Arr.length(outs) !== outsPerHalf) {
+    return counted(Arr.empty())
+  }
+  const ends = Rec.fromEntries(Arr.map(occupied, (each) =>
+    [each.destination, row[each.destination] ?? Str.empty] as const))
+  const initial = { ends, left: Arr.empty<OriginColumns>() }
+  const { left } = Arr.reduce(runnerColumns, initial, moveForcedRunner)
+  return counted(left, Arr.isReadonlyArrayEmpty(left) ? emptyTally :
+    { forcedRunnerLeft: Arr.length(left) })
+}
+
+const moveForcedRunner = (
+  state: ForcedRunners, runner: OriginColumns, index: number,
+): ForcedRunners => {
+  const base = index + 1
+  const code = String(base)
+  const behind = Arr.take(batterBeforeRunners, base)
+  if (state.ends[runner.destination] !== code ||
+      !Arr.some(behind, (each) => state.ends[each.destination] === code)) {
+    return state
+  }
+  const nextCode = String(base + 1)
+  return { ends: Rec.set(state.ends, runner.destination, nextCode),
+    left: Arr.append(state.left, runner) }
 }
 
 /** Read the complete out order or retain the entire origin order. */
 const orderedOuts = (
   outs: ReadonlyArray<OriginColumns>, readings: ReadonlyArray<OutReading>,
-  counts: Counts,
-): ReadonlyArray<OriginColumns> => {
-  const placed = readings.flatMap((reading) =>
-    outs.filter((each) => each.origin === reading.origin))
-  if (placed.length === outs.length && readings.length === outs.length &&
-      new Set(placed).size === outs.length) {
-    count(counts, "read:outOrder")
-    for (const reading of readings) {
-      if (reading.at === undefined) count(counts, reading.reading)
-    }
-    return placed
+): Counted<ReadonlyArray<OriginColumns>> => {
+  const placed = Arr.flatMap(readings, (reading) =>
+    Arr.filter(outs, (each) => each.origin === reading.origin))
+  const length = Arr.length(outs)
+  if (Arr.length(placed) === length && Arr.length(readings) === length &&
+      Arr.length(Arr.dedupe(placed)) === length) {
+    const unnamed = Arr.filter(readings, (reading) => reading.at === undefined)
+    return counted(placed, tallyNames("read:outOrder",
+      ...Arr.map(unnamed, (reading) => reading.reading)))
   }
-  count(counts, "readFallback:order")
-  count(counts, "order")
-  return outs
+  return counted(outs, tallyNames("readFallback:order", "order"))
 }
 
 /** Orders crossings and outs using Chadwick's run count (ruling 7). */
 const inferOrder = (
   row: Row, origins: ReadonlyArray<OriginColumns>,
-  outcomes: Record<string, object>, counts: Counts,
-  readings: ReadonlyArray<OutReading>,
-): void => {
-  const outs = origins.filter((columns) => row[columns.destination] === "0")
-  const crossingOrigins = origins.filter((columns) =>
-    homeCodes.includes(row[columns.destination] ?? ""))
-  const crossings = [
-    ...crossingOrigins.filter((columns) =>
-      columns.origin !== RunnerOrigin.enums.Batter).reverse(),
-    ...crossingOrigins.filter((columns) =>
-      columns.origin === RunnerOrigin.enums.Batter),
-  ]
-  if (Number(row.OUTS_CT) + outs.length !== outsPerHalf ||
-      crossings.length === 0) {
-    return
-  }
-  count(counts, "crossingOrder")
-  const runs = Number(row.EVENT_RUNS_CT)
-  const ordered = [...crossings.slice(0, runs),
-    ...orderedOuts(outs, readings, counts),
-    ...crossings.slice(runs)]
-  ordered.forEach((columns, index) => {
-    outcomes[columns.origin] = { ...outcomes[columns.origin], order: index + 1 }
-  })
+  outcomes: Outcomes, readings: ReadonlyArray<OutReading>,
+): Counted<Outcomes> => {
+  const outs = writtenOuts(row, origins)
+  const crossingOrigins = Arr.filter(origins, (columns) =>
+    Arr.contains(homeCodes, row[columns.destination] ?? Str.empty))
+  if (Number(row.OUTS_CT) + Arr.length(outs) !== outsPerHalf ||
+      Arr.isReadonlyArrayEmpty(crossingOrigins)) return counted(outcomes)
+  const crossings = crossingOrder(crossingOrigins)
+  const ordered = orderedOuts(outs, readings)
+  const split = runSplit(Number(row.EVENT_RUNS_CT), Arr.length(crossings))
+  const placed = [...Arr.take(crossings, split), ...ordered.value,
+    ...Arr.drop(crossings, split)]
+  return counted(Arr.reduce(placed, outcomes, placeOrder),
+    tallySum.combine(tallyNames("crossingOrder"), ordered.tally))
 }
+
+const crossingOrder = (origins: ReadonlyArray<OriginColumns>) => {
+  const batterOrigin = RunnerOrigin.enums.Batter
+  const runners = Arr.filter(origins, (each) => each.origin !== batterOrigin)
+  const batter = Arr.filter(origins, (each) => each.origin === batterOrigin)
+  return Arr.appendAll(Arr.reverse(runners), batter)
+}
+
+/** Match the legacy slice offset even for negative or malformed run counts. */
+const runSplit = (runs: number, length: number): number => {
+  const offset = Math.trunc(runs)
+  if (Number.isNaN(offset)) return 0
+  return offset < 0 ? Math.max(0, length + offset) : Math.min(length, offset)
+}
+
+const placeOrder = (
+  outcomes: Outcomes, { origin }: OriginColumns, index: number,
+) => Rec.set(outcomes, origin, { ...outcomes[origin], order: index + 1 })

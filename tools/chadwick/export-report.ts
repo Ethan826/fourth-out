@@ -1,8 +1,8 @@
-import { Array as Arr, HashMap, Option, Predicate, Result, Schema,
+import { Array as Arr, HashMap, Option, Predicate,
   String as Str } from "effect"
-import { identity } from "effect/Function"
 import type { FileChecks } from "./export-file.ts"
 import type { ExportCheck, Occurrence } from "./export-types.ts"
+import { reportJson } from "./report-json.ts"
 import { emptyTally, increment, sortedTally, tallySum, type Tally } from
   "./tally.ts"
 
@@ -37,7 +37,6 @@ const exampleLimit = 5
 const occurrenceLimit = 3
 const percent = 100
 const percentagePlaces = 2
-const encodeJson = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown))
 
 /** An export report before any files are checked. */
 export const emptyExportReport: ExportReport = {
@@ -75,13 +74,6 @@ export const renderExportReport = (
     "### File failures", ...report.failures,
     "### All games", ...report.inventory,
 ], "\n\n")
-
-/** Encode evidence, spelling out missing values and encoding failures. */
-export const reportJson = (detail: unknown): string =>
-  Predicate.isUndefined(detail) ? "undefined" :
-    Result.match(encodeJson(detail), {
-      onSuccess: identity, onFailure: jsonFailure,
-    })
 
 /** Report the real and synthetic checks with the required source notice. */
 export const exportReport = (
@@ -183,5 +175,3 @@ const differenceSections = (report: ExportReport): Array<string> => {
 }
 
 const renderEvidence = (detail: unknown) => `    ${reportJson(detail)}`
-const jsonFailure = (error: Schema.SchemaError) =>
-  `not written as JSON: ${String(error)}`

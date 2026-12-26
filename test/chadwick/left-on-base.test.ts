@@ -13,7 +13,6 @@ import { prepareOriginal } from "../../tools/chadwick/export-check.ts"
 import { checkGame } from "../../tools/chadwick/game.ts"
 import { outcomesFor } from "../../tools/chadwick/outcomes.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
-import type { Counts } from "../../tools/chadwick/problem.ts"
 import type { Replay } from "../../tools/chadwick/replay.ts"
 import { report } from "../../tools/chadwick/report.ts"
 import { recordsOf } from "./export-fixtures.ts"
@@ -33,8 +32,7 @@ const forcing = (
   const { replay, cursor, before } = withRunners(bases, outs)
   const input = { ...before, EVENT_CD: "19", BAT_DEST_ID: "1",
     BATTEDBALL_CD: "G", PITCH_SEQ_TX: "X", ...destinations }
-  const counts: Counts = Rec.empty()
-  const outcomes = outcomesFor(input, text, true, counts)
+  const { value: outcomes, tally: counts } = outcomesFor(input, text, true)
   assert(Result.isSuccess(outcomes))
   const problem = applyPlay(replay, cursor, input, text, Rec.empty())
   return { outcomes: outcomes.success, counts, problem, replay }

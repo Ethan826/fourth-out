@@ -10,15 +10,15 @@ import { headerOf } from "./export-input.ts"
 import { pairPlays } from "./export-pair.ts"
 import { sourceKey, type ExportCheck, type PreparedGame } from "./export-types.ts"
 import { matchedPlay, matchingIndex, readGames, type GameRecords, type Row } from "./input.ts"
-import { count, type Counts } from "./problem.ts"
 import type { OriginalPlay, Replay } from "./replay.ts"
 import type { GameResult } from "./result.ts"
+import { emptyTally, increment, type Tally } from "./tally.ts"
 
 const tagOf = ({ _tag }: { readonly _tag: string }) => _tag
 
 /** A result without paired differences, including a refusal's details. */
 export const unpaired = (
-  game: string, kind: string, detail: unknown, leftOut: Counts = Rec.empty(),
+  game: string, kind: string, detail: unknown, leftOut: Tally = emptyTally,
 ): ExportCheck => ({
   game, kind, detail, leftOut, occurrences: Arr.empty(),
 })
@@ -26,18 +26,24 @@ export const unpaired = (
 /** Count every omission, including omissions in complete projections. */
 export const omissionCounts = (
   game: Game, projected: PreparedGame["export"],
-): Counts => {
-  const counts: Counts = Rec.empty()
-  const events = new Map(game.events.map(({ ref, event }) => [sourceKey(ref), event]))
-  const countOmission = (omitted: LeftOut) => {
-    const event = events.get(sourceKey(omitted.event))
-    count(counts, `reason:${omitted.reason}`)
-    const tag = event === undefined ? "sourceNotFound" : tagOf(event)
-    count(counts, `event:${tag}`)
-  }
-  Arr.forEach(projected.projection.leftOut, countOmission)
-  return counts
+): Tally => {
+  const events = Rec.fromEntries(Arr.map(game.events, ({ ref, event }) =>
+    [sourceKey(ref), event] as const))
+  return Arr.reduce(projected.projection.leftOut, emptyTally,
+    countOmission(events))
 }
+
+const countOmission = (
+  events: Readonly<Record<string, { readonly _tag: string }>>,
+) =>
+  (tally: Tally, omitted: LeftOut): Tally => {
+    const event = Rec.get(events, sourceKey(omitted.event))
+    const tag = Option.match(event, {
+      onNone: () => "sourceNotFound", onSome: tagOf,
+    })
+    const reasons = increment(tally, `reason:${omitted.reason}`)
+    return increment(reasons, `event:${tag}`)
+  }
 
 /** Project and encode through the core, retaining the full refusal location. */
 export const prepareGame = (

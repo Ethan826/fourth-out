@@ -23,8 +23,7 @@ const group = (digits: string, error: string = Str.empty, throwing = false) => (
 
 const credited = (text: string, changes: Row) => {
   const input = row(changes)
-  const counts = {}
-  const translated = translate(input, text, false, counts)
+  const { value: translated, tally: counts } = translate(input, text, false)
   assert(Result.isSuccess(translated))
   expect(counts).toMatchObject({ creditsAgree: 1 })
   const encoded = encodeGameEvent(translated.success)
@@ -226,7 +225,7 @@ it("keeps repeated putouts and repeated assists across separate outs", () => {
     PO1_FLD_CD: "4", PO2_FLD_CD: "4", PO3_FLD_CD: "3",
     ASS1_FLD_CD: "4", ASS2_FLD_CD: "6", ASS3_FLD_CD: "4",
     ASS4_FLD_CD: "6" })
-  const original = translateLegacy(input, text, false, {})
+  const original = translateLegacy(input, text, false).value
   assert(Result.isSuccess(original))
   const play = creditPlay(original.success, text)
   expect(play.unread).toBeUndefined()
@@ -236,7 +235,6 @@ it("keeps repeated putouts and repeated assists across separate outs", () => {
   expect(creditDifferences(play.event, input)).toEqual([])
   const changed = { ...input, PO2_FLD_CD: "0", ASS5_FLD_CD: "1" }
   expect(creditDifferences(play.event, changed)).toEqual(["putouts", "assists"])
-  const counts = {}
-  auditCredits(play, changed, text, counts)
+  const { tally: counts } = auditCredits(play, changed, text)
   expect(counts).toEqual({ creditsDiffer: 1, putouts: 1, assists: 1 })
 })

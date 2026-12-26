@@ -34,11 +34,11 @@ const pitch = (outcome: string, catcherBlocked = false, runnerGoing = false) =>
     divergence: Option.none() })
 
 it.each(cases)("decodes pitch %s", (letter, outcome) => {
-  expect(pitchItems(letter)).toEqual(Result.succeed([pitch(outcome)]))
+  expect(pitchItems(letter).value).toEqual(Result.succeed([pitch(outcome)]))
 })
 
 it("attaches combined markers to the next pitch or throw only", () => {
-  expect(pitchItems("B*>C+123.!?#-F")).toEqual(Result.succeed([
+  expect(pitchItems("B*>C+123.!?#-F").value).toEqual(Result.succeed([
     pitch(outcomes.Ball), pitch(outcomes.CalledStrike, true, true),
     { _tag: GameEventKind.enums.PickoffThrow, base: Base.enums.First,
       byCatcher: true },
@@ -48,18 +48,18 @@ it("attaches combined markers to the next pitch or throw only", () => {
       byCatcher: false },
     pitch(outcomes.Foul),
   ]))
-  expect(pitchItems("X+")).toEqual(Result.succeed([pitch(outcomes.InPlay)]))
+  expect(pitchItems("X+").value).toEqual(Result.succeed([pitch(outcomes.InPlay)]))
 })
 
 it("reads only the added suffix of a growing pitch string", () => {
-  expect(newPitches("BC", "BCF"))
+  expect(newPitches("BC", "BCF").value)
     .toEqual(Result.succeed([pitch(outcomes.Foul)]))
-  expect(newPitches("BC", "BC")).toEqual(Result.succeed([]))
-  expect(newPitches("BC", "")).toEqual(Result.succeed([]))
-  expect(newPitches("BC", "BX")).toMatchObject({
+  expect(newPitches("BC", "BC").value).toEqual(Result.succeed([]))
+  expect(newPitches("BC", "").value).toEqual(Result.succeed([]))
+  expect(newPitches("BC", "BX").value).toMatchObject({
     failure: { detail: "pitchPrefix" },
   })
-  expect(newPitches("", "B")).toEqual(Result.succeed([pitch(outcomes.Ball)]))
+  expect(newPitches("", "B").value).toEqual(Result.succeed([pitch(outcomes.Ball)]))
 })
 
 const replayForTest = () => {
@@ -152,10 +152,9 @@ it("resets pitches after a third out on the bases mid-count", () => {
 it("compares the count before retaining the interference pitch", () => {
   const replay = replayForTest()
   const cursor = { sequence: "" }
-  const counts: Counts = {}
   const input = row({ EVENT_CD: "17", BAT_DEST_ID: "1",
     PITCH_SEQ_TX: "CCBX", COUNT_TX: "12", ERR1_FLD_CD: "2" })
-  expectEvent(input, "C/E2", {
+  const readings = expectEvent(input, "C/E2", {
     _tag: GameEventKind.enums.BatterPlay,
     result: BatterResult.enums.CatchersInterference,
     assertedBatter: "v1", fielders: [FieldingPosition.enums.Catcher],
@@ -164,8 +163,9 @@ it("compares the count before retaining the interference pitch", () => {
       _tag: DestinationKind.enums.Reached, base: Base.enums.First,
       credits: [],
     } },
-  }, counts)
-  expect(counts).toEqual({})
+  })
+  expect(readings).toEqual({})
+  const counts: Counts = { ...readings }
   expect(applyPlay(replay, cursor, input, "C/E2", counts)).toBeUndefined()
   expect(counts).toEqual({ "read:pitchExtension": 1, "read:pitchItem:C": 2,
     "read:pitchItem:B": 1, "read:pitchItem:X": 1, creditsAgree: 1 })
@@ -181,11 +181,12 @@ it("compares the count before retaining the interference pitch", () => {
 
 it("ignores moving dots in a cumulative pitch string", () => {
   const counts: Counts = {}
-  expect(newPitches("CBLBFF", ".CBLBFFBFB", counts)).toEqual(Result.succeed([
+  const extension = newPitches("CBLBFF", ".CBLBFFBFB")
+  expect(extension.value).toEqual(Result.succeed([
     pitch(outcomes.Ball), pitch(outcomes.Foul), pitch(outcomes.Ball),
   ]))
-  expect(counts).toEqual({})
-  expect(newPitches("C.BLBFF", "CBLBFF")).toEqual(Result.succeed([]))
+  expect(extension.tally).toEqual({})
+  expect(newPitches("C.BLBFF", "CBLBFF").value).toEqual(Result.succeed([]))
   const replay = replayForTest()
   const cursor = { sequence: "" }
   expect(applyPitches(replay, cursor, "CBLBFF")).toBeUndefined()
@@ -200,11 +201,10 @@ it("ignores moving dots in a cumulative pitch string", () => {
 
 it("drops and counts a runner-going marker before a pickoff throw", () => {
   const { replay, cursor, before } = withRunners([1], 0)
-  const counts: Counts = {}
   const input = { ...before, EVENT_CD: "8", RUN1_PK_FL: "T",
     RUN1_CS_FL: "T", RUN1_DEST_ID: "0", PITCH_SEQ_TX: "C>1",
     COUNT_TX: "01" }
-  expectEvent(input, "POCS2(134)", {
+  const readings = expectEvent(input, "POCS2(134)", {
     _tag: GameEventKind.enums.RunnerPlay,
     timing: RunnerPlayTiming.enums.BetweenPitches,
     parts: [{ _tag: RunnerPlayKind.enums.PickoffCaughtStealing,
@@ -213,9 +213,10 @@ it("drops and counts a runner-going marker before a pickoff throw", () => {
     runners: { [RunnerOrigin.enums.First]: {
       _tag: DestinationKind.enums.Out, at: Base.enums.Second, credits: [],
     } },
-  }, counts)
-  expect(counts).toEqual({ "read:POCS": 1, "read:POCSOut": 1,
+  })
+  expect(readings).toEqual({ "read:POCS": 1, "read:POCSOut": 1,
     forceRemovedAtOutFalse: 1 })
+  const counts: Counts = { ...readings }
   expect(applyPlay(replay, cursor, input, "POCS2(134)", counts))
     .toBeUndefined()
   expect(counts.runnerGoingBeforeThrow).toBe(1)
@@ -228,8 +229,8 @@ it("drops and counts a runner-going marker before a pickoff throw", () => {
     pitch(outcomes.Ball),
   ])
   expect(counts.runnerGoingBeforeThrow).toBe(1)
-  const catcherCounts: Counts = {}
-  expect(pitchItems("C>+1B", catcherCounts)).toEqual(Result.succeed([
+  const { value: catcherPitches, tally: catcherCounts } = pitchItems("C>+1B")
+  expect(catcherPitches).toEqual(Result.succeed([
     pitch(outcomes.CalledStrike),
     { _tag: GameEventKind.enums.PickoffThrow, base: Base.enums.First,
       byCatcher: true },

@@ -73,6 +73,6 @@ it("translates a pickoff alongside a strikeout", () => {
 
 it("refuses a balk code marked as a batter event", () => {
   expect(translate(row({ EVENT_CD: "11", BAT_EVENT_FL: "T",
-    BASE1_RUN_ID: "v9", RUN1_DEST_ID: "2" }), "K+BK", false, {}))
+    BASE1_RUN_ID: "v9", RUN1_DEST_ID: "2" }), "K+BK", false).value)
     .toMatchObject({ failure: { detail: "balkAlongside" } })
 })

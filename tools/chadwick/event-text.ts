@@ -4,7 +4,7 @@ import { BatterResult, BattedBallType } from "../../src/domain/plays.ts"
 import { baseCodes, batterCodes, batterColumn, battedBallCodes,
   positionCodes, runnerColumns } from "./columns.ts"
 import type { Row } from "./input.ts"
-import { count, type Counts } from "./problem.ts"
+import { counted, emptyTally, type Counted } from "./tally.ts"
 
 /** One possible out read from the event field, in text order. */
 export interface OutReading {
@@ -59,19 +59,19 @@ export const pickoffCaught = (text: string, base: PlateBase): boolean =>
 
 /** Reads standalone error groups on the named runner's advance. */
 export const errorCredits = (
-  text: string, origin: RunnerOrigin, counts: Counts,
-): ReadonlyArray<object> => {
+  text: string, origin: RunnerOrigin,
+): Counted<ReadonlyArray<object>> => {
   const credits = advances(text).filter((advance) =>
     origins[advance.charAt(0)] === origin).flatMap((advance) =>
     Array.from(advance.matchAll(advanceErrorPattern))
       .flatMap((match) => {
         const position = positionCodes[match[1] ?? Str.empty]
         if (position === undefined) return Arr.empty()
-        count(counts, "read:advanceError")
         return [{ handlers: [{ position, madeError: true }],
           throwingError: match[2] !== undefined }]
       }))
-  return credits
+  return counted(credits, Arr.isReadonlyArrayEmpty(credits) ? emptyTally :
+    { "read:advanceError": Arr.length(credits) })
 }
 
 /** Reads potential outs in the order specified by T08a2 ruling 2. */

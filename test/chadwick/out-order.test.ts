@@ -8,7 +8,6 @@ import { BatterResult, BattedBallType, PlayMark, RunnerPlayKind } from
   "../../src/domain/plays.ts"
 import { outcomesFor } from "../../tools/chadwick/outcomes.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
-import type { Counts } from "../../tools/chadwick/problem.ts"
 import { expectEvent, row } from "./fixtures.ts"
 import { positionCodes } from "../../tools/chadwick/columns.ts"
 import { withRunners } from "./text-fixtures.ts"
@@ -35,15 +34,14 @@ it("reads a tag at third rather than a force at second", () => {
     RUN2_DEST_ID: "4", RUN1_DEST_ID: "0", EVENT_RUNS_CT: "1",
     BASE2_FORCE_FL: "T", PITCH_SEQ_TX: "X" }
   const text = "S7.2-H;1X3(75)"
-  const counts: Counts = {}
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     _tag: GameEventKind.enums.BatterPlay, result: bat.Single,
     assertedBatter: before.BAT_ID, fielders: fielders("7"),
     marks: [], alongside: [],
     runners: { [origins.Batter]: reached(bases.First),
       [origins.First]: { ...out(bases.Third, 2), credits: [handled("75")] },
       [origins.Second]: cross(1) },
-  }, counts)
+  })
   expect(counts).toEqual({ "read:advanceOut": 1, crossingOrder: 1,
     "read:outOrder": 1, forceRemovedAtOutFalse: 1 })
   expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
@@ -77,8 +75,7 @@ it.each(doublePlays)("reads the written order of $text", (item) => {
     RUN1_DEST_ID: "0", RUN3_DEST_ID: "4",
     EVENT_RUNS_CT: String(item.runs), PITCH_SEQ_TX: "X" }
   const batterFirst = item.first === origins.Batter
-  const counts: Counts = {}
-  expectEvent(input, item.text, {
+  const counts = expectEvent(input, item.text, {
     _tag: GameEventKind.enums.BatterPlay, result: bat.FieldedOut,
     assertedBatter: before.BAT_ID, fielders: fielders(item.batterFielders),
     alongside: [],
@@ -91,7 +88,7 @@ it.each(doublePlays)("reads the written order of $text", (item) => {
         credits: [handled(item.runnerFielders)] },
       [origins.Third]: cross(item.runs === 1 ? 1 : 3),
     },
-  }, counts)
+  })
   expect(counts).toEqual({ ...item.counts, forceRemovedAtOutFalse: 2,
     crossingOrder: 1, "read:outOrder": 1 })
   expect(applyPlay(replay, cursor, input, item.text, {})).toBeUndefined()
@@ -104,15 +101,14 @@ it("orders a strikeout before the alongside caught stealing", () => {
     RUN1_DEST_ID: "0", RUN1_CS_FL: "T", RUN3_DEST_ID: "4",
     EVENT_RUNS_CT: "1", PITCH_SEQ_TX: "CCC", COUNT_TX: "02" }
   const text = "K+CS2(243)/DP.3-H(NR)"
-  const counts: Counts = {}
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     _tag: GameEventKind.enums.BatterPlay, result: bat.Strikeout,
     assertedBatter: before.BAT_ID, fielders: [], marks: [mark.DoublePlay],
     alongside: [{ _tag: RunnerPlayKind.enums.CaughtStealing,
       base: bases.Second, fielders: fielders("243") }],
     runners: { [origins.Batter]: out(bases.First, 2),
       [origins.First]: out(bases.Second, 3), [origins.Third]: cross(1) },
-  }, counts)
+  })
   expect(counts).toEqual({ batterOutAtFirst: 1, stealOutBase: 1,
     "readFallback:location": 2, forceRemovedAtOutFalse: 2,
     crossingOrder: 1, "read:outOrder": 1, "read:batterOutOrder": 1,
@@ -122,18 +118,18 @@ it("orders a strikeout before the alongside caught stealing", () => {
 })
 
 it("falls back on a read out whose destination says safe", () => {
-  const counts: Counts = {}
-  expect(outcomesFor(row({ EVENT_CD: "20", BAT_DEST_ID: "2" }),
-    "S7.BX3(56)", true, counts)).toEqual(Result.succeed({
+  const { value, tally: counts } = outcomesFor(row({ EVENT_CD: "20", BAT_DEST_ID: "2" }),
+    "S7.BX3(56)", true)
+  expect(value).toEqual(Result.succeed({
     [origins.Batter]: reached(bases.Second),
   }))
   expect(counts).toEqual({ "readFallback:location": 1 })
 })
 
 it("falls back on duplicate out locations for the same origin", () => {
-  const counts: Counts = {}
-  expect(outcomesFor(row({ EVENT_CD: "20", BAT_DEST_ID: "1",
-    BASE1_RUN_ID: "v9" }), "S7.1X3(75);1XH(72)", true, counts))
+  const { value, tally: counts } = outcomesFor(row({ EVENT_CD: "20", BAT_DEST_ID: "1",
+    BASE1_RUN_ID: "v9" }), "S7.1X3(75);1XH(72)", true)
+  expect(value)
     .toEqual(Result.succeed({ [origins.Batter]: reached(bases.First),
       [origins.First]: { _tag: kind.Out, at: bases.Second, credits: [] } }))
   expect(counts).toEqual({ "readFallback:location": 1,
@@ -141,10 +137,10 @@ it("falls back on duplicate out locations for the same origin", () => {
 })
 
 it("falls back on the entire order if an out is missing from the text", () => {
-  const counts: Counts = {}
   const input = row({ OUTS_CT: "1", BASE1_RUN_ID: "v8",
     BASE3_RUN_ID: "v9", RUN3_DEST_ID: "4", EVENT_RUNS_CT: "0" })
-  expect(outcomesFor(input, "43(B).3-H", true, counts))
+  const { value, tally: counts } = outcomesFor(input, "43(B).3-H", true)
+  expect(value)
     .toEqual(Result.succeed({ [origins.Batter]: out(bases.First, 2),
       [origins.First]: out(bases.Second, 1), [origins.Third]: cross(3) }))
   expect(counts).toEqual({ "read:mainOut": 1, "readFallback:location": 1,

@@ -6,9 +6,9 @@ import { GameEventKind } from "../../src/domain/events.ts"
 import { BatterResult, BattedBallType, PlayMark, RunnerPlayKind,
   RunnerPlayTiming, RunMark } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
+import { tallySum } from "../../tools/chadwick/tally.ts"
 import { outcomesFor } from "../../tools/chadwick/outcomes.ts"
 import { translate } from "../../tools/chadwick/translate.ts"
-import type { Counts } from "../../tools/chadwick/problem.ts"
 import { expectEvent, row } from "./fixtures.ts"
 
 const bat = BatterResult.enums
@@ -114,12 +114,12 @@ it("reads the signaled walk and the full batter play description", () => {
 })
 
 it("names an unknown code", () => {
-  expect(translate(row({ EVENT_CD: "7" }), "", false, {}))
+  expect(translate(row({ EVENT_CD: "7" }), "", false).value)
     .toMatchObject({ failure: { detail: "eventCode:7" } })
 })
 
 it("names an unsupported combination", () => {
-  expect(translate(row({ WP_FL: "T", PB_FL: "T" }), "", false, {}))
+  expect(translate(row({ WP_FL: "T", PB_FL: "T" }), "", false).value)
     .toMatchObject({ failure: { detail: "wildPitchAndPassedBall" } })
 })
 
@@ -137,7 +137,7 @@ it("reads multiple runner parts and on-pitch timing", () => {
       [origins.First]: reachedAt(Base.enums.Second),
       [origins.Second]: reachedAt(Base.enums.Third),
     },
-  }, {}, true)
+  }, true)
 })
 
 it("reads a passed ball alongside a strikeout", () => {
@@ -162,10 +162,10 @@ const destinationCases = [
 it.each(destinationCases)("reads destination %s only on occupied bases",
   (code, outcome) => {
     const input = row({ RUN1_DEST_ID: code, BASE1_RUN_ID: "v9" })
-    expect(outcomesFor(input, "", false, {})).toEqual(Result.succeed({
+    expect(outcomesFor(input, "", false).value).toEqual(Result.succeed({
       [origins.First]: outcome,
     }))
-    const empty = outcomesFor({ ...input, BASE1_RUN_ID: "" }, "", false, {})
+    const empty = outcomesFor({ ...input, BASE1_RUN_ID: "" }, "", false).value
     if (code === "0") expect(empty).toEqual(Result.succeed({}))
     else expect(empty).toMatchObject({
       failure: { detail: "destinationOnEmptyBase:RUN1_DEST_ID" },
@@ -173,7 +173,6 @@ it.each(destinationCases)("reads destination %s only on occupied bases",
   })
 
 it("counts each out-location inference by name, twice", () => {
-  const counts: Counts = {}
   const cases = [
     row(), row({ EVENT_CD: "20" }),
     row({ BASE1_RUN_ID: "v9", BASE2_FORCE_FL: "T" }),
@@ -181,9 +180,8 @@ it("counts each out-location inference by name, twice", () => {
     row({ BASE1_RUN_ID: "v9", RUN1_PK_FL: "T" }),
     row({ BASE1_RUN_ID: "v9" }),
   ]
-  for (const input of [...cases, ...cases]) {
-    outcomesFor(input, "", true, counts)
-  }
+  const counts = tallySum.combineAll([...cases, ...cases].map((input) =>
+    outcomesFor(input, "", true).tally))
   expect(counts).toEqual({
     batterOutAtFirst: 10, outAfterHit: 2, forceOutBase: 2,
     stealOutBase: 2, pickoffOutBase: 2, runnerOutAtNextBase: 2,
@@ -193,23 +191,24 @@ it("counts each out-location inference by name, twice", () => {
 })
 
 it("infers order with counted crossings before outs", () => {
-  const counts: Counts = {}
   const input = row({ OUTS_CT: "2", BASE3_RUN_ID: "v9",
     RUN3_DEST_ID: "4", EVENT_RUNS_CT: "0" })
-  expect(outcomesFor(input, "", true, counts)).toEqual(Result.succeed({
+  const first = outcomesFor(input, "", true)
+  expect(first.value).toEqual(Result.succeed({
     [origins.Batter]: { ...outAt(PlateBase.enums.First), order: 1 },
     [origins.Third]: { ...crossed, order: 2 },
   }))
-  expect(counts.order).toBe(1)
+  expect(first.tally.order).toBe(1)
   const counted = row({ OUTS_CT: "2", EVENT_CD: "20", BAT_DEST_ID: "1",
     BASE1_RUN_ID: "v7", BASE2_RUN_ID: "v8", BASE3_RUN_ID: "v9",
     RUN1_DEST_ID: "0", RUN2_DEST_ID: "4", RUN3_DEST_ID: "4",
     EVENT_RUNS_CT: "1" })
-  expect(outcomesFor(counted, "", true, counts)).toEqual(Result.succeed({
+  const second = outcomesFor(counted, "", true)
+  expect(second.value).toEqual(Result.succeed({
     [origins.Batter]: reachedAt(Base.enums.First),
     [origins.First]: { ...outAt(PlateBase.enums.Second), order: 2 },
     [origins.Second]: { ...crossed, order: 3 },
     [origins.Third]: { ...crossed, order: 1 },
   }))
-  expect(counts.order).toBe(2)
+  expect(tallySum.combine(first.tally, second.tally).order).toBe(2)
 })

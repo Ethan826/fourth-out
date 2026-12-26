@@ -1,18 +1,18 @@
-import { Array as Arr, Predicate, Result, String as Str } from "effect"
+import { Array as Arr, Option, Predicate, Result, String as Str } from "effect"
 import { decodeGameEvent, GameEventKind, type GameEvent } from
   "../../src/domain/events.ts"
 import { BatterResult, PlayMark, RunnerPlayKind,
   RunnerPlayTiming } from "../../src/domain/plays.ts"
+import type { GameState } from "../../src/domain/state.ts"
+import { translateCauses, type AuditedTranslation } from "./advance-causes.ts"
 import { batterCodes, battedBallCodes, positionCodes, runnerColumns } from
   "./columns.ts"
 import { advances, interference, pickoffCaught, pickoffCaughtCode } from
   "./event-text.ts"
 import type { Row } from "./input.ts"
 import { outcomesFor } from "./outcomes.ts"
-import { addCounts, count, type Counts, Untranslated } from "./problem.ts"
-import type { CreditExamples } from "./credit-check.ts"
-import { translateCauses } from "./advance-causes.ts"
-import type { GameState } from "../../src/domain/state.ts"
+import { Untranslated } from "./problem.ts"
+import { counted, tallyNames, tallySum, type Counted } from "./tally.ts"
 
 const batter = BatterResult.enums
 const runner = RunnerPlayKind.enums
@@ -47,10 +47,8 @@ export const batterResult = (row: Row, text: string) => {
 }
 
 const part = (kind: string) => ({ _tag: kind, fielders: Arr.empty() })
-
 const isFlagKind = (kind: string): boolean =>
-  [runner.StolenBase, runner.CaughtStealing, runner.Pickoff]
-    .some((each) => each === kind)
+  Arr.contains([runner.StolenBase, runner.CaughtStealing, runner.Pickoff], kind)
 
 const flaggedParts = (row: Row, text: string) => runnerColumns.flatMap(
   (columns) => {
@@ -79,82 +77,95 @@ const alongside = (row: Row, text: string) => [
   ...(row.PB_FL === "T" ? [part(runner.PassedBall)] : Arr.empty()),
 ]
 
+type Translation = Result.Result<GameEvent, Untranslated>
+
 /** Translates a row and audits the credits before replay (T08a3). */
 export const translate = (
-  row: Row, text: string, onPitch: boolean, counts: Counts,
-  examples?: CreditExamples,
+  row: Row, text: string, onPitch: boolean,
   preview?: (event: GameEvent) => Result.Result<GameState, Untranslated>,
-): Result.Result<GameEvent, Untranslated> => translateCauses(
-  translateColumns, row, text, onPitch, counts, examples, preview)
+): AuditedTranslation =>
+  translateCauses(translateColumns, row, text, onPitch, preview)
 
 /** T08a2's column translation, retained in full when credits are unread. */
-export const translateLegacy = (
-  row: Row, text: string, onPitch: boolean, counts: Counts,
-): Result.Result<GameEvent, Untranslated> =>
-  translateColumns(row, text, onPitch, counts)
+export const translateLegacy = (row: Row, text: string, onPitch: boolean):
+  Counted<Translation> => translateColumns(row, text, onPitch)
 
 /** A cause reading can remove only the tokens used to infer mixed parts. */
 const translateColumns = (
-  row: Row, text: string, onPitch: boolean, counts: Counts,
-  mixedText = text,
-): Result.Result<GameEvent, Untranslated> => {
+  row: Row, text: string, onPitch: boolean, mixedText = text,
+): Counted<Translation> => {
   const result = batterResult(row, text)
   const kind = runnerCodes[row.EVENT_CD ?? Str.empty]
-  const flags = flaggedParts(row, text)
-  if (result === batter.GroundRuleDouble) count(counts, "read:DGR")
-  if (kind === runner.Pickoff && text.startsWith(pickoffCaughtCode)) {
-    count(counts, "read:POCS")
+  const hasFlags = Arr.isReadonlyArrayNonEmpty(flaggedParts(row, text))
+  const readings = tallyNames(...Arr.getSomes([
+    readingWhen(result === batter.GroundRuleDouble, "read:DGR"),
+    readingWhen(kind === runner.Pickoff && text.startsWith(pickoffCaughtCode),
+      "read:POCS"),
+  ]))
+  const early = earlyRefusal(row, result, kind, hasFlags)
+  if (early !== undefined) return counted(refuse(early), readings)
+  const mixed = mixedPart(row, mixedText, kind, hasFlags)
+  const tally = tallySum.combine(readings, mixed.tally)
+  if (Result.isFailure(mixed.value)) {
+    return counted(Result.fail(mixed.value.failure), tally)
   }
-  if (result === undefined && kind === undefined) {
-    return Result.fail(new Untranslated({
-      detail: `eventCode:${String(row.EVENT_CD)}`,
-    }))
-  }
-  if (kind === runner.Balk && row.BAT_EVENT_FL === "T") {
-    return Result.fail(new Untranslated({ detail: "balkAlongside" }))
-  }
-  const hasFlags = Arr.isArrayNonEmpty(flags)
-  if (kind !== undefined && isFlagKind(kind) && !hasFlags) {
-    return Result.fail(new Untranslated({ detail: "runnerPartFlags" }))
-  }
-  if (result === batter.HomeRun && row.BAT_DEST_ID === "0") {
-    return Result.fail(new Untranslated({ detail: "batterOutAfterHomeRun" }))
-  }
-  if (row.WP_FL === "T" && row.PB_FL === "T") {
-    return Result.fail(new Untranslated({ detail: "wildPitchAndPassedBall" }))
-  }
-  const mixed = mixedPart(row, mixedText, kind, hasFlags, counts)
-  if (Result.isFailure(mixed)) {
-    return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
-  }
-  if (kind !== undefined && mixed.success === undefined &&
-      isFlagKind(kind) !== hasFlags) {
-    return Result.fail(new Untranslated({ detail: "runnerPartFlags" }))
-  }
-  if (row.BATTEDBALL_CD && battedBallCodes[row.BATTEDBALL_CD] === undefined) {
-    return Result.fail(new Untranslated({ detail: "battedBallCode" }))
-  }
-  if (row.FLD_CD && row.FLD_CD !== "0" &&
-      positionCodes[row.FLD_CD] === undefined) {
-    return Result.fail(new Untranslated({ detail: "fieldingCode" }))
-  }
-  const outcomes = outcomesFor(row, text,
-    result !== undefined && result !== batter.FoulFlyError, counts)
-  if (Result.isFailure(outcomes)) return Result.fail(outcomes.failure)
-  if (result !== undefined) {
-    if (interference(text)) count(counts, "read:interference")
-    if (text.includes(`+${pickoffCaughtCode}`) && flags.some((each) =>
-      Predicate.isTagged(each, runner.PickoffCaughtStealing))) {
-      count(counts, "read:POCS")
-    }
-    return checked(batterEvent(row, text, result, outcomes.success))
-  }
-  if (kind !== undefined) {
-    return checked(runnerEvent(row, text, kind, onPitch, outcomes.success,
-      mixed.success))
-  }
-  return Result.fail(new Untranslated({ detail: "unknownPlay" }))
+  const late = columnRefusal(row, kind, hasFlags, mixed.value.success)
+  if (late !== undefined) return counted(refuse(late), tally)
+  const extra = mixed.value.success
+  const translated = readPlay(row, text, onPitch, result, kind, extra)
+  return counted(translated.value, tallySum.combine(tally, translated.tally))
 }
+
+const earlyRefusal = (row: Row, result: BatterResult | undefined,
+  kind: string | undefined, hasFlags: boolean): string | undefined => {
+  if (result === undefined && kind === undefined) {
+    return `eventCode:${String(row.EVENT_CD)}`
+  }
+  if (kind === runner.Balk && row.BAT_EVENT_FL === "T") return "balkAlongside"
+  const missingFlags = kind !== undefined && isFlagKind(kind) && !hasFlags
+  if (missingFlags) return "runnerPartFlags"
+  if (result === batter.HomeRun && row.BAT_DEST_ID === "0") {
+    return "batterOutAfterHomeRun"
+  }
+  if (row.WP_FL === "T" && row.PB_FL === "T") return "wildPitchAndPassedBall"
+  return undefined
+}
+
+const columnRefusal = (row: Row, kind: string | undefined, hasFlags: boolean,
+  mixed: string | undefined): string | undefined => {
+  if (mixed === undefined && kind !== undefined &&
+      isFlagKind(kind) !== hasFlags) {
+    return "runnerPartFlags"
+  }
+  const ball = row.BATTEDBALL_CD
+  if (ball && battedBallCodes[ball] === undefined) return "battedBallCode"
+  const field = row.FLD_CD
+  return field && field !== "0" && positionCodes[field] === undefined ?
+    "fieldingCode" : undefined
+}
+
+const readPlay = (row: Row, text: string, onPitch: boolean,
+  result: BatterResult | undefined, kind: string | undefined,
+  mixed: string | undefined): Counted<Translation> => {
+  const includeBatter = result !== undefined && result !== batter.FoulFlyError
+  const { value, tally } = outcomesFor(row, text, includeBatter)
+  if (Result.isFailure(value)) return counted(Result.fail(value.failure), tally)
+  if (result !== undefined) {
+    const caught = Predicate.isTagged(runner.PickoffCaughtStealing)
+    const pickoffRead = text.includes(`+${pickoffCaughtCode}`) &&
+      flaggedParts(row, text).some(caught)
+    const names = Arr.getSomes([
+      readingWhen(interference(text), "read:interference"),
+      readingWhen(pickoffRead, "read:POCS")])
+    return counted(checked(batterEvent(row, text, result, value.success)),
+      tallySum.combine(tally, tallyNames(...names)))
+  }
+  return counted(kind === undefined ? refuse("unknownPlay") :
+    checked(runnerEvent(row, text, kind, onPitch, value.success, mixed)), tally)
+}
+const refuse = (detail: string) => Result.fail(new Untranslated({ detail }))
+const readingWhen = (condition: boolean, name: string) =>
+  condition ? Option.some(name) : Option.none()
 
 const batterEvent = (
   row: Row, text: string, result: BatterResult, runners: object,
@@ -191,30 +202,27 @@ const runnerEvent = (
 /** Ruling 5 permits a WP/PB advance by a different, unflagged runner. */
 const mixedPart = (
   row: Row, text: string, kind: string | undefined, hasFlags: boolean,
-  counts: Counts,
-): Result.Result<string | undefined, Untranslated> => {
-  if (kind === undefined) return Result.succeed(undefined)
+): Counted<Result.Result<string | undefined, Untranslated>> => {
+  if (kind === undefined) return counted(Result.succeed(undefined))
   const clauses = advances(text)
   const wild = kind === runner.WildPitch || row.WP_FL === "T" ||
     clauses.some((advance) => hasAdvanceCode(advance, advanceCodes.wildPitch))
   const passed = kind === runner.PassedBall || row.PB_FL === "T" ||
     clauses.some((advance) => hasAdvanceCode(advance, advanceCodes.passedBall))
-  if (wild && passed) {
-    return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
-  }
+  if (wild && passed) return counted(refuse("combinedRunnerPlay"))
   const extra = wild ? advanceCodes.wildPitch :
     passed ? advanceCodes.passedBall : undefined
-  if (extra === undefined) return Result.succeed(undefined)
+  if (extra === undefined) return counted(Result.succeed(undefined))
   const extraKind = extra === advanceCodes.wildPitch ?
     runner.WildPitch : runner.PassedBall
-  if (!hasFlags && kind === extraKind) return Result.succeed(undefined)
+  if (!hasFlags && kind === extraKind) return counted(Result.succeed(undefined))
   const marked = clauses.filter((advance) => hasAdvanceCode(advance, extra))
   const valid = Arr.isArrayNonEmpty(marked) && mixedAdvancesMatch(row, marked)
   if (!hasFlags || !(isFlagKind(kind) || kind === extraKind) || !valid) {
-    return Result.fail(new Untranslated({ detail: "combinedRunnerPlay" }))
+    return counted(refuse("combinedRunnerPlay"))
   }
-  addCounts(counts, { [`read:advance:${extra}`]: Arr.length(marked) })
-  return Result.succeed(extraKind)
+  const tally = { [`read:advance:${extra}`]: Arr.length(marked) }
+  return counted(Result.succeed(extraKind), tally)
 }
 
 /** A WP or PB token must occur in its own parenthesized advance group. */

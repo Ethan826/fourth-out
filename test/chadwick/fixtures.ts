@@ -3,7 +3,6 @@ import { expect } from "@effect/vitest"
 import { encodeGameEvent } from "../../src/domain/events.ts"
 import type { Row } from "../../tools/chadwick/input.ts"
 import { translate } from "../../tools/chadwick/translate.ts"
-import { addCounts, type Counts } from "../../tools/chadwick/problem.ts"
 import { isCreditCount } from "../../tools/chadwick/credit-check.ts"
 
 /** Empty Chadwick fielding-credit columns for synthetic rows. */
@@ -28,15 +27,13 @@ export const row = (changes: Row = {}): Row => ({
 
 /** Asserts every encoded field of the full translation and retains readings. */
 export const expectEvent = (
-  input: Row, text: string, expected: object, counts: Counts = {},
+  input: Row, text: string, expected: object,
   onPitch = false,
 ) => {
-  const readings: Counts = Rec.empty()
-  const translated = translate(input, text, onPitch, readings)
-  addCounts(counts, Object.fromEntries(Object.entries(readings)
-    .filter(([name]) => !isCreditCount(name))))
+  const { value: translated, tally } = translate(input, text, onPitch)
   expect(Result.flatMap(translated, encodeGameEvent))
     .toEqual(Result.succeed(expected))
+  return Rec.filter(tally, (_, name) => !isCreditCount(name))
 }
 
 /** A non-DH starting lineup on each side, with quoted names. */

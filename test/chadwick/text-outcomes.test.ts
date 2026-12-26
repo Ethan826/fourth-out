@@ -8,7 +8,6 @@ import { BatterResult, BattedBallType, PlayMark, RunnerPlayKind,
   RunnerPlayTiming } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
-import type { Counts } from "../../tools/chadwick/problem.ts"
 import { expectEvent, row } from "./fixtures.ts"
 import { expectEquivalent, expectRunnerState } from "./cause-fixtures.ts"
 import { positionCodes } from "../../tools/chadwick/columns.ts"
@@ -42,14 +41,13 @@ const handled = (digits: string) => ({
 it("keeps an out at third with a separate throwing error group", () => {
   const { replay, cursor, before } = withRunners([], 0)
   const input = { ...before, EVENT_CD: "20", PITCH_SEQ_TX: "X" }
-  const counts: Counts = {}
   const text = "S7.BX3(56)(E9/TH)"
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     ...batterPlay(before.BAT_ID, bat.Single),
     fielders: fielders("7"),
     runners: { [origins.Batter]: { ...out(bases.Third),
       credits: [handled("56"), throwing(FieldingPosition.enums.RightField)] } },
-  }, counts)
+  })
   expect(counts).toEqual({ "read:advanceOut": 1, "read:advanceError": 1,
     forceRemovedAtOutFalse: 1 })
   expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
@@ -60,9 +58,8 @@ it("keeps a safe attempt when the error is within the fielders' group", () => {
   const { replay, cursor, before } = withRunners([], 0)
   const input = { ...before, EVENT_CD: "20", BAT_DEST_ID: "2",
     PITCH_SEQ_TX: "X" }
-  const counts: Counts = {}
   const text = "S7.BX2(7E4)"
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     ...batterPlay(before.BAT_ID, bat.Single),
     fielders: fielders("7"),
     runners: { [origins.Batter]: { ...reached(bases.Second), credits: [{
@@ -70,7 +67,7 @@ it("keeps a safe attempt when the error is within the fielders' group", () => {
         { position: FieldingPosition.enums.SecondBase, madeError: true }],
       throwingError: false,
     }] } },
-  }, counts)
+  })
   expect(counts).toEqual({})
   expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
   expect(replay.state.bases[bases.Second]).toMatchObject({
@@ -89,15 +86,14 @@ it.each([
     ["RUN" + String(item.base) + "_CS_FL"]: "T",
     ["RUN" + String(item.base) + "_DEST_ID"]: "0",
     PITCH_SEQ_TX: "CCC", COUNT_TX: "02" }
-  const counts: Counts = {}
-  expectEvent(input, item.text, {
+  const counts = expectEvent(input, item.text, {
     ...batterPlay(before.BAT_ID, bat.Strikeout),
     marks: [PlayMark.enums.DoublePlay],
     alongside: [{ ...part(runner.PickoffCaughtStealing), base: item.target,
       fielders: fielders(item.base === 1 ? "2343" : "2512") }],
     runners: { [origins.Batter]: out(bases.First),
       [origin]: out(item.target) },
-  }, counts)
+  })
   expect(counts).toEqual({ "read:POCS": 1, "read:POCSOut": 1,
     "readFallback:location": 1, batterOutAtFirst: 1,
     forceRemovedAtOutFalse: 2 })
@@ -114,15 +110,14 @@ it.each([
   const input = { ...before, EVENT_CD: "19", BAT_DEST_ID: "1",
     RUN1_DEST_ID: item.dest, RUN2_DEST_ID: "0", BATTEDBALL_CD: "G",
     PITCH_SEQ_TX: "X" }
-  const counts: Counts = {}
   const advanced = { [origins.First]: reached(bases.Second) }
-  expectEvent(input, item.text, {
+  const counts = expectEvent(input, item.text, {
     ...batterPlay(before.BAT_ID, bat.FieldersChoice),
     battedBall: { type: BattedBallType.enums.Ground },
     runners: { [origins.Batter]: reached(bases.First),
       ...(item.left ? Rec.empty() : advanced),
       [origins.Second]: { ...out(bases.Third), credits: [handled("5")] } },
-  }, counts)
+  })
   expect(counts).toEqual({ "read:mainOut": 1, forceRemovedAtOutFalse: 1,
     ...(item.left ? { forcedRunnerLeft: 1 } : Rec.empty()) })
   expect(applyPlay(replay, cursor, input, item.text, {})).toBeUndefined()
@@ -139,15 +134,14 @@ it.each([
     RUN1_DEST_ID: "2", RUN3_DEST_ID: "4", EVENT_RUNS_CT: "1",
     [item.token + "_FL"]: item.flag }
   const text = "SB2.3-H(" + item.token + ")"
-  const counts: Counts = Rec.empty()
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     ...runnerPlay,
     parts: [{ ...part(runner.StolenBase), base: bases.Second },
       ...(item.flag === "T" ? Arr.empty() : [part(item.kind)])],
     runners: { [origins.First]: reached(bases.Second),
       [origins.Third]: { ...cross, ...(item.flag === "T" ?
         { cause: part(item.kind) } : Rec.empty()) } },
-  }, counts)
+  })
   const reading = item.flag === "T" ? "read:advanceCause:" : "read:advance:"
   expect(counts).toEqual({ [Str.ReducerConcat.combineAll([reading, item.token])]: 1 })
   expectEquivalent(replay, input, text)
@@ -160,14 +154,13 @@ it("reads a WP cause on an already flagged steal runner", () => {
   const input = { ...before, EVENT_CD: "4",
     RUN1_SB_FL: "T", RUN2_SB_FL: "T", RUN1_DEST_ID: "2", RUN2_DEST_ID: "3",
     WP_FL: "T" }
-  const counts: Counts = Rec.empty()
   const text = "SB3;SB2.1-2(WP)"
-  expectEvent(input, text, { ...runnerPlay,
+  const counts = expectEvent(input, text, { ...runnerPlay,
     parts: [{ ...part(runner.StolenBase), base: bases.Second },
       { ...part(runner.StolenBase), base: bases.Third }],
     runners: { [origins.First]: { ...reached(bases.Second),
       cause: part(runner.WildPitch) }, [origins.Second]: reached(bases.Third) },
-  }, counts)
+  })
   expect(counts).toEqual({ "read:advanceCause:WP": 1 })
   const state = replay.state
   expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
@@ -181,14 +174,13 @@ it("marks a ground-rule double with fan interference", () => {
   const { replay, cursor, before } = withRunners([1], 0)
   const input = { ...before, EVENT_CD: "21", BAT_DEST_ID: "2",
     RUN1_DEST_ID: "4", EVENT_RUNS_CT: "1", PITCH_SEQ_TX: "X" }
-  const counts: Counts = {}
   const text = "DGR/7/FINT.1-H"
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     ...batterPlay(before.BAT_ID, bat.GroundRuleDouble),
     marks: [PlayMark.enums.Interference],
     runners: { [origins.Batter]: reached(bases.Second),
       [origins.First]: cross },
-  }, counts)
+  })
   expect(counts).toEqual({ "read:DGR": 1, "read:interference": 1 })
   expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
   expect(replay.state.score[Team.enums.VisitingTeam]).toBe(1)
@@ -197,13 +189,12 @@ it("marks a ground-rule double with fan interference", () => {
 it.each([
   { text: "S8/INT", marked: true }, { text: "S8/BR", marked: false },
 ])("reads only interference modifiers in $text", (item) => {
-  const counts: Counts = {}
-  expectEvent(row({ EVENT_CD: "20", BAT_DEST_ID: "1" }), item.text, {
+  const counts = expectEvent(row({ EVENT_CD: "20", BAT_DEST_ID: "1" }), item.text, {
     ...batterPlay("v1", bat.Single),
     fielders: fielders("8"),
     marks: item.marked ? [PlayMark.enums.Interference] : [],
     runners: { [origins.Batter]: reached(bases.First) },
-  }, counts)
+  })
   expect(counts).toEqual(item.marked ? { "read:interference": 1 } : {})
 })
 
@@ -211,12 +202,11 @@ it("charges a throwing error on an extra advance on a balk", () => {
   const { replay, cursor, before } = withRunners([1], 0)
   const input = { ...before, EVENT_CD: "11", RUN1_DEST_ID: "3" }
   const text = "BK.1-3(E1/TH)"
-  const counts: Counts = {}
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     ...runnerPlay, parts: [part(runner.Balk)],
     runners: { [origins.First]: { ...reached(bases.Third),
       credits: [throwing(FieldingPosition.enums.Pitcher)] } },
-  }, counts)
+  })
   expect(counts).toEqual({ "read:advanceError": 1 })
   expect(applyPlay(replay, cursor, input, text, {})).toBeUndefined()
   expect(replay.state.bases[bases.Third]).toMatchObject({

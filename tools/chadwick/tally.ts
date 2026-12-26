@@ -12,6 +12,23 @@ export const emptyTally: Tally = Rec.empty()
 export const tallySum: Reducer.Reducer<Tally> =
   Rec.makeReducerUnion(Num.ReducerSum)
 
+/** A value paired with the counts accumulated while finding it. */
+export interface Counted<Value> {
+  /** The value, including a refusal when the operation returns a Result. */
+  readonly value: Value
+  /** Counts in first occurrence order, including those before any refusal. */
+  readonly tally: Tally
+}
+
+/** Pairs a value with its tally, empty when nothing was counted. */
+export const counted = <Value>(
+  value: Value, tally = emptyTally,
+): Counted<Value> => ({ value, tally })
+
+/** Counts each supplied name once, in encounter order. */
+export const tallyNames = (...names: ReadonlyArray<string>): Tally =>
+  Arr.reduce(names, emptyTally, increment)
+
 /** Records one additional occurrence of a name. */
 export const increment = (tally: Tally, name: string): Tally => {
   const previous = Option.getOrElse(Rec.get(tally, name),

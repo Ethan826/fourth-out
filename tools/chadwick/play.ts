@@ -3,10 +3,10 @@ import { GameEventKind } from "../../src/domain/events.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { beforeFields, countFields, firstDifference } from "./compare.ts"
-import type { CreditExamples } from "./credit-check.ts"
+import { addCreditExamples, type CreditExamples } from "./credit-check.ts"
 import type { Row } from "./input.ts"
 import { newPitches } from "./pitches.ts"
-import { count, type Counts } from "./problem.ts"
+import { addCounts, count, type Counts } from "./problem.ts"
 import type { Replay } from "./replay.ts"
 import { batterResult, isRunnerRow, translate } from "./translate.ts"
 
@@ -31,7 +31,8 @@ export const applyPitches = (
 ): string | undefined => {
   const normalized = sequence.replaceAll(".", "")
   const previous = cursor.sequence.replaceAll(".", "")
-  const result = newPitches(cursor.sequence, sequence, counts)
+  const { value: result, tally } = newPitches(cursor.sequence, sequence)
+  addCounts(counts, tally)
   if (Result.isFailure(result)) {
     return "rowNotTranslated:" + result.failure.detail
   }
@@ -123,8 +124,12 @@ const completePlay = (
   replay: Replay, cursor: PitchCursor, row: Row, text: string, counts: Counts,
 ): string | undefined => {
   const before = replay.state
-  const translated = translate(row, text, before.plateAppearance.afterPitch,
-    counts, cursor.creditExamples, (event) => replay.preview(event))
+  const { value: translated, tally, examples } = translate(row, text,
+    before.plateAppearance.afterPitch, (event) => replay.preview(event))
+  addCounts(counts, tally)
+  if (cursor.creditExamples !== undefined) {
+    cursor.creditExamples = addCreditExamples(cursor.creditExamples, examples)
+  }
   if (Result.isFailure(translated)) {
     return "rowNotTranslated:" + translated.failure.detail
   }

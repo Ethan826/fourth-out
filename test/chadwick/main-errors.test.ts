@@ -73,8 +73,7 @@ const cases = [
 ]
 
 it.each(cases)("places every credit and destination for $text", (item) => {
-  const counts = Rec.empty<string, number>()
-  const translated = translate(item.changes, item.text, false, counts)
+  const { value: translated, tally: counts } = translate(item.changes, item.text, false)
   assert(Result.isSuccess(translated))
   expect(Result.flatMap(translated, encodeGameEvent))
     .toEqual(Result.succeed(item.play))
@@ -112,27 +111,25 @@ const unread = [
 ]
 
 it.each(unread)("keeps the entire legacy play for $text", (item) => {
-  const counts = Rec.empty<string, number>()
-  const legacyCounts = Rec.empty<string, number>()
-  const legacy = translateLegacy(item.changes, item.text, false, legacyCounts)
+  const { value: legacy, tally: legacyCounts } = translateLegacy(item.changes, item.text, false)
   assert(Result.isSuccess(legacy))
-  expect(translate(item.changes, item.text, false, counts)).toEqual(legacy)
+  const { value: translated, tally: counts } = translate(item.changes, item.text, false)
+  expect(translated).toEqual(legacy)
   expect(counts).toEqual({ ...legacyCounts, creditsNotRead: 1,
     [`creditsNotRead:${item.reason}`]: 1 })
 })
 
 it("keeps the legacy play when a main-part error is not a fielded out", () => {
   const changes = input({ EVENT_CD: "18" })
-  const counts = Rec.empty<string, number>()
-  const legacyCounts = Rec.empty<string, number>()
-  const translated = translate(changes, "3E1/G34", false, counts)
+  const { value: translated, tally: counts } = translate(changes, "3E1/G34", false)
+  const { value: legacy, tally: legacyCounts } = translateLegacy(changes, "3E1/G34", false)
   expect(Result.flatMap(translated, encodeGameEvent)).toEqual(Result.succeed(
     batterPlay(BatterResult.enums.ReachedOnError, "v1", {
       battedBall: { type: BattedBallType.enums.Ground },
       fielders: [FirstBase], runners: { [B]: reached(First) },
     })))
   expect(translated)
-    .toEqual(translateLegacy(changes, "3E1/G34", false, legacyCounts))
+    .toEqual(legacy)
   expect(counts).toEqual({ ...legacyCounts, creditsNotRead: 1,
     "creditsNotRead:outcomePlacement": 1 })
 })

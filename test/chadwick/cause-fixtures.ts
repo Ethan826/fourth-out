@@ -12,8 +12,8 @@ import { translate, translateLegacy } from "../../tools/chadwick/translate.ts"
 /** Compares both fully credited events at the same next ledger reference. */
 export const expectEquivalent = (replay: Replay, input: Row, text: string) => {
   const onPitch = replay.state.plateAppearance.afterPitch
-  const old = translateLegacy(input, text, onPitch, Rec.empty())
-  const next = translate(input, text, onPitch, Rec.empty())
+  const old = translateLegacy(input, text, onPitch).value
+  const next = translate(input, text, onPitch).value
   assert(Result.isSuccess(old))
   assert(Result.isSuccess(next))
   const oldState = replay.preview(creditPlay(old.success, text).event)

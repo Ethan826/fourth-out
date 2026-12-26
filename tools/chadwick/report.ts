@@ -6,7 +6,7 @@ import { checkGame } from "./game.ts"
 import type { GameResult } from "./result.ts"
 import type { Replay } from "./replay.ts"
 import { creditExampleLimit } from "./credit-check.ts"
-import { reportJson } from "./export-report.ts"
+import { reportJson } from "./report-json.ts"
 import { sortedTally, tallySum } from "./tally.ts"
 
 interface RowCursor {

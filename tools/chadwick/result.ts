@@ -1,8 +1,8 @@
-import type { GameState } from "../../src/domain/state.ts"
-import type { FileRecord, Row } from "./input.ts"
-import type { Counts } from "./problem.ts"
 import { Array as Arr, Option, Record as Rec, String as Str } from "effect"
+import type { GameState } from "../../src/domain/state.ts"
 import type { CreditExamples } from "./credit-check.ts"
+import type { FileRecord, Row } from "./input.ts"
+import type { Tally } from "./tally.ts"
 
 /** One game's first result and the exact location of its evidence. */
 export interface GameResult {
@@ -21,7 +21,7 @@ export interface GameResult {
   /** State at the comparison or refusal, if setup succeeded. */
   readonly derived: GameState | undefined
   /** Named readings, skips and inferences counted for this game. */
-  readonly counts: Counts
+  readonly counts: Tally
   /** Number of matching rows after the one examined last. */
   readonly unexamined: number
   /** Named per-play readings and inferences with event and line locations. */
@@ -32,7 +32,7 @@ export interface GameResult {
 
 /** A result at a particular point in a game. */
 export const gameResult = (
-  game: string, kind: string, counts: Counts, unexamined: number,
+  game: string, kind: string, counts: Tally, unexamined: number,
   record?: FileRecord, row?: Row, state?: GameState,
   uses: ReadonlyArray<string> = Arr.empty(),
   creditExamples: CreditExamples = Rec.empty(),

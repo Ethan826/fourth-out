@@ -10,7 +10,6 @@ import { isCreditCount } from "../../tools/chadwick/credit-check.ts"
 import { creditDifferences } from "../../tools/chadwick/credit-oracle.ts"
 import type { Row } from "../../tools/chadwick/input.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
-import type { Counts } from "../../tools/chadwick/problem.ts"
 import { translate, translateLegacy } from "../../tools/chadwick/translate.ts"
 import { row } from "./fixtures.ts"
 import { withRunners } from "./text-fixtures.ts"
@@ -42,8 +41,7 @@ const runnerPlay = { _tag: GameEventKind.enums.RunnerPlay,
   timing: RunnerPlayTiming.enums.BetweenPitches }
 
 const credited = (input: Row, text: string, expected: object) => {
-  const counts = Rec.empty<string, number>()
-  const translated = translate(input, text, false, counts)
+  const { value: translated, tally: counts } = translate(input, text, false)
   assert(Result.isSuccess(translated))
   expect(Result.flatMap(translated, encodeGameEvent))
     .toEqual(Result.succeed(expected))
@@ -168,11 +166,10 @@ it("keeps the balk's extra advance (2011 DET, CSV line 1541)", () => {
 })
 
 const expectUnread = (input: Row, text: string, reason: string) => {
-  const legacyCounts: Counts = Rec.empty()
-  const counts: Counts = Rec.empty()
-  const legacy = translateLegacy(input, text, false, legacyCounts)
+  const { value: legacy, tally: legacyCounts } = translateLegacy(input, text, false)
   assert(Result.isSuccess(legacy))
-  expect(translate(input, text, false, counts)).toEqual(legacy)
+  const { value: translated, tally: counts } = translate(input, text, false)
+  expect(translated).toEqual(legacy)
   expect(counts).toEqual({ ...legacyCounts, creditsNotRead: 1,
     [Str.ReducerConcat.combineAll(["creditsNotRead:", reason])]: 1 })
   return legacy

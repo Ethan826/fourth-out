@@ -10,6 +10,6 @@ it.each(Object.values(PitchOutcome.enums))(
   "the checker reads back the writer's %s pitch", (outcome) => {
     const item = { ...pitch(outcome), divergence: Option.none() }
     const text = success(encodePitches([item]))
-    expect(pitchItems(text)).toEqual(Result.succeed([item]))
+    expect(pitchItems(text).value).toEqual(Result.succeed([item]))
   },
 )

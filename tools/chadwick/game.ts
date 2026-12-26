@@ -94,13 +94,13 @@ const checkRecords = (
       count(counts, kind)
       return gameResult(game.id, foldedKind(replay, kind, counts), counts,
         rows.length - index, record, row ?? rows[index],
-        cursor.mismatchState ?? replay.state, uses, creditExamples)
+        cursor.mismatchState ?? replay.state, uses, cursor.creditExamples)
     }
   }
   const last = rows.at(-1)
   const kind = finish(replay, last, counts)
   return gameResult(game.id, foldedKind(replay, kind, counts), counts, 0,
-    lastRecord, last, replay.state, uses, creditExamples)
+    lastRecord, last, replay.state, uses, cursor.creditExamples)
 }
 
 /** Folds once after the last applied event, retaining the first result. */

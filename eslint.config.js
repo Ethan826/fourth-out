@@ -84,10 +84,7 @@ export default buildConfig({
   ],
   testFiles: [
     "test/**/*.ts",
-    "tools/chadwick/credit-check.ts",
     "tools/chadwick/game.ts",
-    "tools/chadwick/outcomes.ts",
-    "tools/chadwick/pitches.ts",
     "tools/chadwick/play.ts",
     "tools/chadwick/problem.ts",
     "tools/chadwick/replay.ts",

@@ -9,7 +9,6 @@ import { FieldingPosition } from "../../src/domain/positions.ts"
 import { encodeEventField } from "../../src/format/retrosheet/event.ts"
 import { applyPlay, applyPitches } from "../../tools/chadwick/play.ts"
 import { translate } from "../../tools/chadwick/translate.ts"
-import type { Counts } from "../../tools/chadwick/problem.ts"
 import { expectEvent } from "./fixtures.ts"
 import { withRunners } from "./text-fixtures.ts"
 import { expectEquivalent, expectRunnerState, home, part, reached,
@@ -29,14 +28,13 @@ it("reads NR without changing the outcome and writes the advance cause", () => {
   const { replay, before } = withRunners([3, 1], 0)
   const input = { ...before, ...stealRow }
   const text = "SB2.3-H(WP)(NR)"
-  const counts: Counts = Rec.empty()
-  expectEvent(input, text, { ...runnerPlay, parts: [stealSecond],
+  const counts = expectEvent(input, text, { ...runnerPlay, parts: [stealSecond],
     runners: { [origins.First]: reached(bases.Second),
       [origins.Third]: home(runner.WildPitch) },
-  }, counts)
+  })
   expect(counts).toEqual({ [wildPitchReading]: 1 })
   expectEquivalent(replay, input, text)
-  const translated = translate(input, text, false, Rec.empty())
+  const translated = translate(input, text, false).value
   assert(Result.isSuccess(translated))
   assert(Predicate.isTagged(translated.success, GameEventKind.enums.RunnerPlay))
   expect(encodeEventField(translated.success))
@@ -46,14 +44,13 @@ it("reads NR without changing the outcome and writes the advance cause", () => {
 it("counts two marked advances, including the flagged runner", () => {
   const { replay, cursor, before } = withRunners([3, 1], 0)
   const input = { ...before, ...stealRow, RUN1_DEST_ID: "3" }
-  const counts: Counts = Rec.empty()
   const text = "SB2.3-H(WP)(NR);1-3(WP)"
-  expectEvent(input, text, {
+  const counts = expectEvent(input, text, {
     ...runnerPlay, parts: [stealSecond], runners: {
       [origins.First]: reached(bases.Third, runner.WildPitch),
       [origins.Third]: home(runner.WildPitch),
     },
-  }, counts)
+  })
   expect(counts).toEqual({ [wildPitchReading]: 2 })
   const state = replay.state
   expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
@@ -68,11 +65,10 @@ it("reads a passed ball on the runner from first", () => {
   const { replay, before } = withRunners([2, 1], 0)
   const input = { ...before, EVENT_CD: "4", RUN2_SB_FL: "T",
     RUN1_DEST_ID: "2", RUN2_DEST_ID: "3", PB_FL: "T" }
-  const counts: Counts = Rec.empty()
-  expectEvent(input, "SB3.1-2(PB)", { ...runnerPlay, parts: [stealThird],
+  const counts = expectEvent(input, "SB3.1-2(PB)", { ...runnerPlay, parts: [stealThird],
     runners: { [origins.First]: reached(bases.Second, runner.PassedBall),
       [origins.Second]: reached(bases.Third) },
-  }, counts)
+  })
   expect(counts).toEqual({ [passedBallReading]: 1 })
   expectEquivalent(replay, input, "SB3.1-2(PB)")
 })
@@ -95,11 +91,10 @@ it.each([
   const input = { ...before, ...item.changes, EVENT_CD: item.code,
     RUN1_SB_FL: "T", WP_FL: "T", PITCH_SEQ_TX: item.pitches,
     COUNT_TX: item.count }
-  const counts: Counts = Rec.empty()
-  expectEvent(input, item.text, { _tag: GameEventKind.enums.BatterPlay,
+  const counts = expectEvent(input, item.text, { _tag: GameEventKind.enums.BatterPlay,
     result: item.result, assertedBatter: before.BAT_ID, fielders: Arr.empty(),
     marks: Arr.empty(), alongside: [stealSecond], runners: item.outcomes,
-  }, counts, true)
+  }, true)
   expect(counts).toEqual({ [wildPitchReading]: 1 })
   expect(applyPitches(replay, cursor, item.pitches, input, Rec.empty()))
     .toBeUndefined()
@@ -115,10 +110,9 @@ it.each([
   const { replay, cursor, before } = withRunners([1], 0)
   const input = { ...before, EVENT_CD: item.code, RUN1_DEST_ID: item.dest,
     WP_FL: "T" }
-  const counts: Counts = Rec.empty()
-  expectEvent(input, item.text, { ...runnerPlay, parts: [part(item.kind)],
+  const counts = expectEvent(input, item.text, { ...runnerPlay, parts: [part(item.kind)],
     runners: { [origins.First]: reached(item.target, runner.WildPitch) },
-  }, counts)
+  })
   expect(counts).toEqual({ [wildPitchReading]: 1 })
   const state = replay.state
   expect(applyPlay(replay, cursor, input, item.text, Rec.empty()))
@@ -135,13 +129,12 @@ it("reads a balk with a cause on one of its two advances", () => {
   const { replay, cursor, before } = withRunners([2, 1], 0)
   const input = { ...before, EVENT_CD: "11", WP_FL: "T", RUN1_DEST_ID: "2",
     RUN2_DEST_ID: "3" }
-  const counts: Counts = Rec.empty()
   const text = "BK.1-2;2-3(WP)"
-  expectEvent(input, text, { ...runnerPlay, parts: [part(runner.Balk)],
+  const counts = expectEvent(input, text, { ...runnerPlay, parts: [part(runner.Balk)],
     runners: {
     [origins.First]: reached(bases.Second),
     [origins.Second]: reached(bases.Third, runner.WildPitch),
-  } }, counts)
+  } })
   expect(counts).toEqual({ [wildPitchReading]: 1 })
   const state = replay.state
   expect(applyPlay(replay, cursor, input, text, Rec.empty())).toBeUndefined()
@@ -170,12 +163,11 @@ it.each([
   const { replay, before } = withRunners(item.runners, 0)
   const input = { ...before, ...item.changes, EVENT_CD: item.code,
     RUN1_DEST_ID: "0", [item.flag]: "T", [item.causeFlag]: "T" }
-  const counts: Counts = Rec.empty()
-  expectEvent(input, item.text, { ...runnerPlay,
+  const counts = expectEvent(input, item.text, { ...runnerPlay,
     parts: [{ _tag: item.partKind, base: item.at, fielders: item.fielders }],
     runners: { ...item.outcomes, [origins.First]: {
       _tag: DestinationKind.enums.Out, at: item.at, credits: Arr.empty() } },
-  }, counts)
+  })
   expect(counts).toEqual({ [item.count]: 1, [item.reading]: 1,
     "readFallback:location": 1, forceRemovedAtOutFalse: 1 })
   expectEquivalent(replay, input, item.text)
@@ -184,15 +176,14 @@ it.each([
 it("keeps an error credit on the outcome with the cause", () => {
   const { replay, before } = withRunners([3, 1], 0)
   const input = { ...before, ...stealRow, ERR1_FLD_CD: "2" }
-  const counts: Counts = Rec.empty()
   const text = "SB2.3-H(WP)(E2)"
-  expectEvent(input, text, { ...runnerPlay, parts: [stealSecond], runners: {
+  const counts = expectEvent(input, text, { ...runnerPlay, parts: [stealSecond], runners: {
     [origins.First]: reached(bases.Second), [origins.Third]: {
       ...home(runner.WildPitch), credits: [{
       handlers: [{ position: FieldingPosition.enums.Catcher, madeError: true }],
       throwingError: false,
     }] },
-  } }, counts)
+  } })
   expect(counts).toEqual({ [wildPitchReading]: 1, "read:advanceError": 1 })
   expectEquivalent(replay, input, text)
 })

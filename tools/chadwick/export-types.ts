@@ -8,7 +8,7 @@ import type { Count } from "../../src/domain/pitch.ts"
 import type { OriginalPlay } from "./replay.ts"
 import type { Comparison } from "./compare.ts"
 import type { Row } from "./input.ts"
-import type { Counts } from "./problem.ts"
+import type { Tally } from "./tally.ts"
 
 /** Unambiguous key for an effective event's entry, version and item. */
 export const sourceKey = ({ entry, version, item }: EventRef) =>
@@ -97,7 +97,7 @@ export interface ExportCheck {
   /** Every differing field in row and comparison order. */
   readonly occurrences: ReadonlyArray<Occurrence>
   /** Counts of omissions by reason and event kind. */
-  readonly leftOut: Counts
+  readonly leftOut: Tally
 }
 
 /** Paired plays and the end state of the effective replay. */

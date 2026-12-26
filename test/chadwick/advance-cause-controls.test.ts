@@ -6,6 +6,7 @@ import { RunnerPlayKind } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { applyPlay } from "../../tools/chadwick/play.ts"
 import { checkFile, report } from "../../tools/chadwick/report.ts"
+import { tallySum } from "../../tools/chadwick/tally.ts"
 import { translate, translateLegacy } from "../../tools/chadwick/translate.ts"
 import { auditCredits, creditPlay } from "../../tools/chadwick/credit-check.ts"
 import { Untranslated, type Counts } from "../../tools/chadwick/problem.ts"
@@ -30,11 +31,10 @@ it.each([
   ])
   const input = { ...before, EVENT_CD: "9", WP_FL: "T",
     [destination]: item.dest }
-  const counts: Counts = Rec.empty()
-  expectEvent(input, item.text, { ...runnerPlay,
+  const counts = expectEvent(input, item.text, { ...runnerPlay,
     parts: [part(runner.WildPitch)],
     runners: { [item.origin]: reached(item.target) },
-  }, counts)
+  })
   expect(counts).toEqual(Rec.empty())
   expectEquivalent(replay, input, item.text)
 })
@@ -50,16 +50,14 @@ it.each([
   const input = row({ EVENT_CD: "4", BASE1_RUN_ID: "v2", BASE3_RUN_ID: "v1",
     RUN1_DEST_ID: "2", RUN3_DEST_ID: "4", RUN1_SB_FL: "T", EVENT_RUNS_CT: "1",
     WP_FL: item.flag, PB_FL: item.other })
-  const oldCounts: Counts = Rec.empty()
-  const newCounts: Counts = Rec.empty()
-  const old = translateLegacy(input, item.text, false, oldCounts)
-  const next = translate(input, item.text, false, newCounts)
-  expect(next).toEqual(Result.map(old, (event) => {
-    const credited = creditPlay(event, item.text)
-    auditCredits(credited, input, item.text, oldCounts)
-    return credited.event
-  }))
-  expect(newCounts).toEqual(oldCounts)
+  const { value: old, tally: oldCounts } = translateLegacy(input, item.text, false)
+  const { value: next, tally: newCounts } = translate(input, item.text, false)
+  const expected = Result.map(old, (event) => creditPlay(event, item.text))
+  expect(next).toEqual(Result.map(expected, (play) => play.event))
+  const audit = Result.map(expected, (play) => auditCredits(play, input, item.text))
+  const expectedCounts = Result.isSuccess(audit) ?
+    tallySum.combine(oldCounts, audit.success.tally) : oldCounts
+  expect(newCounts).toEqual(expectedCounts)
   expect(newCounts["read:advanceCause:WP"]).toBeUndefined()
   expect(newCounts["read:advanceCause:PB"]).toBeUndefined()
   if (item.other === "T") expect(next).toMatchObject({
@@ -71,12 +69,11 @@ it("does not invent a cause for an unmarked crossing", () => {
   const { replay, before } = withRunners([3, 1], 0)
   const input = { ...before, EVENT_CD: "4", RUN1_SB_FL: "T",
     RUN1_DEST_ID: "2", RUN3_DEST_ID: "4", EVENT_RUNS_CT: "1" }
-  const counts: Counts = Rec.empty()
-  expectEvent(input, "SB2.3-H", { ...runnerPlay,
+  const counts = expectEvent(input, "SB2.3-H", { ...runnerPlay,
     parts: [{ ...part(runner.StolenBase), base: bases.Second }],
     runners: { [origins.First]: reached(bases.Second),
       [origins.Third]: home() },
-  }, counts)
+  })
   expect(counts).toEqual(Rec.empty())
   expectEquivalent(replay, input, "SB2.3-H")
 })
@@ -104,18 +101,18 @@ it.each([
   const input = { ...before, EVENT_CD: "4", RUN1_SB_FL: "T", WP_FL: "T",
     RUN1_DEST_ID: "2", RUN3_DEST_ID: "4", EVENT_RUNS_CT: "1" }
   const text = "SB2.3-H(WP)"
-  const old = translateLegacy(input, text, false, Rec.empty())
+  const old = translateLegacy(input, text, false).value
   assert(Result.isSuccess(old))
   const credited = creditPlay(old.success, text).event
-  const next = translate(input, text, false, Rec.empty())
+  const next = translate(input, text, false).value
   assert(Result.isSuccess(next))
   expect(next.success).not.toEqual(credited)
   const proposed = replay.preview(next.success)
   assert(Result.isSuccess(proposed))
   const preview = (event: GameEvent) => Equal.equals(event, credited) ?
     item.previous(proposed.success) : proposed
-  const counts: Counts = Rec.empty()
-  expect(translate(input, text, false, counts, undefined, preview))
+  const { value, tally: counts } = translate(input, text, false, preview)
+  expect(value)
     .toEqual(Result.succeed(credited))
   expect(counts).toEqual({ "read:advance:WP": 1, creditsAgree: 1,
     advanceCauseKept: 1 })

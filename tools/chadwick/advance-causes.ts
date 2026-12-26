@@ -11,12 +11,20 @@ import { auditCredits, creditPlay, type CreditExamples } from
   "./credit-check.ts"
 import { advances } from "./event-text.ts"
 import type { Row } from "./input.ts"
-import { addCounts, count, type Counts, type Untranslated } from "./problem.ts"
+import type { Untranslated } from "./problem.ts"
+import { counted, increment, tallyNames, tallySum, type Counted } from
+  "./tally.ts"
 
 type Translation = Result.Result<GameEvent, Untranslated>
-type Columns = (row: Row, text: string, onPitch: boolean, counts: Counts,
-  mixedText?: string) => Translation
+type Columns = (row: Row, text: string, onPitch: boolean,
+  mixedText?: string) => Counted<Translation>
 type Preview = (event: GameEvent) => Result.Result<GameState, Untranslated>
+
+/** The selected translation with its counts and one play's credit evidence. */
+export interface AuditedTranslation extends Counted<Translation> {
+  /** Bounded evidence by credit kind, empty when translation was refused. */
+  readonly examples: CreditExamples
+}
 interface Cause {
   readonly origin: RunnerOrigin
   readonly token: string
@@ -180,46 +188,49 @@ const acceptable = (next: GameEvent, old: Translation, text: string,
     Equal.equals(previous.success, proposed.success)
 }
 
-const finish = (translated: Translation, readings: Counts, row: Row,
-  text: string, counts: Counts, examples: CreditExamples | undefined,
-): Translation => {
-  addCounts(counts, readings)
-  return Result.map(translated, (event) => {
-    const credited = creditPlay(event, text)
-    auditCredits(credited, row, text, counts, examples)
-    return credited.event
-  })
+const finish = (translated: Counted<Translation>, row: Row,
+  text: string): AuditedTranslation => {
+  if (Result.isFailure(translated.value)) {
+    return { ...translated, examples: Rec.empty() }
+  }
+  const credited = creditPlay(translated.value.success, text)
+  const audit = auditCredits(credited, row, text)
+  return { value: Result.succeed(credited.event), examples: audit.value,
+    tally: tallySum.combine(translated.tally, audit.tally) }
 }
 
 /** T08a6 tries a cause reading atomically against T08a2's column reading. */
 export const translateCauses = (columns: Columns, row: Row, text: string,
-  onPitch: boolean, counts: Counts, examples?: CreditExamples,
-  preview?: Preview): Translation => {
-  const oldCounts: Counts = Rec.empty()
-  const old = columns(row, text, onPitch, oldCounts)
+  onPitch: boolean, preview?: Preview): AuditedTranslation => {
+  const old = columns(row, text, onPitch)
   const causes = causesOf(row, text)
   const code = mainCode(row, text)
-  if (Arr.isReadonlyArrayEmpty(causes) || code === undefined ||
-      (Result.isFailure(old) && old.failure.detail !== "combinedRunnerPlay")) {
-    return finish(old, oldCounts, row, text, counts, examples)
+  if (code === undefined || Arr.isReadonlyArrayEmpty(causes) ||
+      cannotRetry(old.value)) {
+    return finish(old, row, text)
   }
-  const newCounts: Counts = Rec.empty()
   const candidate = columns({ ...row, EVENT_CD: code, WP_FL: "F", PB_FL: "F" },
-    text, onPitch, newCounts, text.replaceAll(causePattern, Str.empty))
-  if (Result.isSuccess(candidate) && partsMatch(candidate.success, text)) {
-    const event = attach(candidate.success, causes)
-    if (!allCausesPlaced(event, causes)) {
-      return finish(old, oldCounts, row, text, counts, examples)
-    }
-    if (acceptable(event, old, text, preview)) {
-      const countCause = ({ token }: Cause) => {
-        count(newCounts, `read:advanceCause:${token}`)
-      }
-      Arr.forEach(causes, countCause)
-      return finish(Result.succeed(event), newCounts, row, text, counts,
-        examples)
-    }
-    count(oldCounts, "advanceCauseKept")
+    text, onPitch, text.replaceAll(causePattern, Str.empty))
+  return finish(selectReading(old, candidate, causes, text, preview), row, text)
+}
+
+const cannotRetry = (old: Translation): boolean =>
+  Result.isFailure(old) && old.failure.detail !== "combinedRunnerPlay"
+
+const selectReading = (
+  old: Counted<Translation>, candidate: Counted<Translation>,
+  causes: ReadonlyArray<Cause>, text: string, preview: Preview | undefined,
+): Counted<Translation> => {
+  if (Result.isFailure(candidate.value) ||
+      !partsMatch(candidate.value.success, text)) {
+    return old
   }
-  return finish(old, oldCounts, row, text, counts, examples)
+  const event = attach(candidate.value.success, causes)
+  if (!allCausesPlaced(event, causes)) return old
+  if (!acceptable(event, old.value, text, preview)) {
+    return counted(old.value, increment(old.tally, "advanceCauseKept"))
+  }
+  const names = Arr.map(causes, ({ token }) => `read:advanceCause:${token}`)
+  return counted(Result.succeed(event), tallySum.combine(candidate.tally,
+    tallyNames(...names)))
 }

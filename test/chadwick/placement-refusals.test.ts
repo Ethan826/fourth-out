@@ -17,7 +17,7 @@ const runnersSafe = row({
 it.each([
   "S.1X2(63)", "S.2X3(63)", "S.3XH(63)", "S.BX2(63)",
 ])("refuses the lone incompatible outcome in %s", (text) => {
-  const event = translateLegacy(runnersSafe, text, false, {})
+  const event = translateLegacy(runnersSafe, text, false).value
   assert(Result.isSuccess(event))
   expect(creditPlay(event.success, text).unread).toBe("outcomePlacement")
 })

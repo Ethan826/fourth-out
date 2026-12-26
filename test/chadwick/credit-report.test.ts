@@ -47,3 +47,44 @@ it("counts credits only through the game's first result", () => {
   expect(stopped.counts.creditsAgree).toBe(1)
   expect(stopped.unexamined).toBe(rows.length - 2)
 })
+
+it("keeps the first five event IDs, the first kind order and the exact evidence", () => {
+  const game = fixture()
+  const rows = game.rows.map((each, index) => ({
+    ...emptyCreditColumns(), ...each,
+    PO1_FLD_CD: index < 6 ? "1" : each.EVENT_CD === "2" ? "8" : "0",
+    ERR1_FLD_CD: index === 0 ? "2" : "0",
+    ASS1_FLD_CD: index === 1 ? "3" : "0",
+  }))
+  const checked = checkFile(game.events, csv(rows), 2023)[0]
+  assert(checked !== undefined)
+  expect(checked.kind).toBe("agrees")
+  expect(checked.counts.creditsDiffer).toBe(6)
+  expect(Object.keys(checked.creditExamples)).toEqual([
+    "creditsDiffer", "putouts", "errors", "assists", "creditsAgree",
+  ])
+  expect(checked.creditExamples.creditsDiffer?.map((example) =>
+    /EVENT_ID (\d+)/u.exec(example)?.[1])).toEqual(["1", "2", "3", "4", "5"])
+  expect(checked.creditExamples.putouts?.map((example) =>
+    /EVENT_ID (\d+)/u.exec(example)?.[1])).toEqual(["1", "2", "3", "4", "5"])
+  expect(checked.creditExamples.creditsDiffer?.[0]).toBe(
+    'TEST2023001, EVENT_ID 1, S | derived {"putouts":[],"assists":[],"errors":[]}' +
+    ' | Chadwick {"putouts":["pitcher"],"assists":[],"errors":["catcher"]}',
+  )
+})
+
+it("keeps the audited credit and example when replay refuses the play", () => {
+  const game = fixture()
+  const rows = game.rows.map((each, index) => index === 1 ?
+    { ...each, EVENT_CD: "20", BAT_DEST_ID: "1", PO1_FLD_CD: "1" } : each)
+  const events = game.events.replace("play,1,0,v2,??,,8", "play,1,0,v2,??,,S")
+  const checked = checkFile(events, csv(rows), 2023)[0]
+  assert(checked !== undefined)
+  expect(checked.kind).toBe("stepRefused:RunnersOnOneBase")
+  expect(checked.eventId).toBe(2)
+  expect(checked.counts).toMatchObject({ creditsAgree: 1, creditsDiffer: 1, putouts: 1 })
+  expect(checked.creditExamples.creditsDiffer).toEqual([
+    'TEST2023001, EVENT_ID 2, S | derived {"putouts":[],"assists":[],"errors":[]}' +
+    ' | Chadwick {"putouts":["pitcher"],"assists":[],"errors":[]}',
+  ])
+})
