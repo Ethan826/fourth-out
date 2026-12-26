@@ -864,9 +864,9 @@ follow-up: `bun run engine` and its ESLint call pass test paths without a final
 `/`, and Vitest matches them as substrings, so a directory such as
 `test/domainx/` would run in CI unasked. None exists today.
 
-Proposed to the owner, not yet decided: give the job in `engine.yml` a limit of 15
-minutes, as `timing.yml` has. Without one, a run that hangs lasts until GitHub's own
-limit of six hours, and takes one of the 20 jobs all the owner's projects share.
+The job in `engine.yml` has a limit of 15 minutes, as `timing.yml` has (owner,
+2026-12-25). Without one, a run that hangs lasts until GitHub's own limit of six
+hours, and takes one of the 20 jobs all the owner's projects share.
 
 ## Found by T09d
 
