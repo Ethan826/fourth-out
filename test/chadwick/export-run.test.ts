@@ -3,6 +3,7 @@ import { Result } from "effect"
 import { ExportFileFailure, type ExportIO } from
   "../../tools/chadwick/export-io.ts"
 import { runExport } from "../../tools/chadwick/export-run.ts"
+import { renderExportReport } from "../../tools/chadwick/export-report.ts"
 import { originalFixture } from "./export-fixtures.ts"
 import { csv } from "./fixtures.ts"
 
@@ -82,7 +83,7 @@ it("reports a failed TEAM copy and checks the next season", () => {
   const { io, trace, progress } = fixture(undefined, "2019")
   const checked = runExport(io, names, progress)
   assert(Result.isSuccess(checked))
-  const report = checked.success.real.render("Real games")
+  const report = renderExportReport(checked.success.real, "Real games")
   expect(report).toContain("teamNotCopied (2, 50.00%)")
   expect(report).toContain("cweventFailed (2, 50.00%)")
   expect(trace).toEqual([

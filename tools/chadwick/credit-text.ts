@@ -1,4 +1,5 @@
-import { Array as Arr, Data, Result, String } from "effect"
+import { Array as Arr, Data, Iterable, Option, Record as Rec, Result,
+  Predicate, String } from "effect"
 import { RunnerOrigin } from "../../src/domain/bases.ts"
 import type { FieldingPosition } from "../../src/domain/positions.ts"
 import type { CreditGroup } from "../../src/domain/outcomes.ts"
@@ -56,175 +57,193 @@ const throwToken = /(?<=[/(])TH[^/().;]*/gu
 const validThrowToken = /^TH[123H]?$/u
 const runnerToken = /^(?:BK|DI|OA|WP|PB|SB[23H](?:\((?:UR|TUR)\))?)$/u
 const alongsidePrefix = /^(?:K[1-9]*|W|IW)$/u
-
+const throwModifier = "TH"
+const modifierError = /^E[1-9]/u
+const strikeoutError = /^(K[1-9!+-]*)\+(E[1-9])$/u
+const advancePattern = /^([B123])[-X][123H]((?:\([^()]*\))*)$/u
+const advanceGroup = /\(([^()]*)\)/gu
 /** Reads supported credits or names the form requiring the old translation. */
 export const readCredits = (
   text: string,
 ): Result.Result<CreditText, CreditsUnread> =>
   Result.flatMap(dropThrowTargets(text), readPlainCredits)
 
-/** T08a4 drops a whole target token and refuses a malformed one by name. */
-const dropThrowTargets = (text: string): Result.Result<string, CreditsUnread> => {
-  const tokens = Array.from(String.matchAll(text, throwToken))
-  if (Arr.some(tokens, (token) => !validThrowToken.test(token[0]))) {
-    return unread("throwTargetForm")
-  }
-  return Result.succeed(String.replace(text, throwToken, "TH"))
+/** Drop a whole throw target token or name the malformed form. */
+const dropThrowTargets = (text: string) => {
+  const valid = (token: string) => validThrowToken.test(token)
+  const invalid = (token: RegExpMatchArray) =>
+    !Option.exists(Arr.head(token), valid)
+  const malformed = Iterable.some(String.matchAll(text, throwToken), invalid)
+  if (malformed) return unread("throwTargetForm")
+  return Result.succeed(String.replace(text, throwToken, throwModifier))
 }
-
-const readPlainCredits = (
-  text: string,
-): Result.Result<CreditText, CreditsUnread> => {
-  const main = text.split(".")[0] ?? String.empty
-  const normalized = main.replace(/^C\/E/u, "C~E")
-  const [tokens = String.empty, ...modifiers] =
-    normalized.split(/\/(?![^()]*\))/u)
-  if (modifiers.some((modifier) => /^E[1-9]/u.test(modifier))) {
-    return unread("modifierError")
-  }
-  if (mainError.test(tokens.replace(markers, String.empty)) &&
-    modifiers.includes("TH")) return unread("main:$E$/TH")
-  const read = readMain(tokens.replace("C~E", "C/E"), modifiers.includes("TH"))
+const readPlainCredits = (text: string) => {
+  const [main] = String.split(text, ".")
+  const normalized = String.replace(main, /^C\/E/u, "C~E")
+  const [tokens, ...modifiers] = String.split(normalized, /\/(?![^()]*\))/u)
+  const hasError = (modifier: string) => modifierError.test(modifier)
+  if (Arr.some(modifiers, hasError)) return unread("modifierError")
+  const throwing = Arr.contains(modifiers, throwModifier)
+  if (mainError.test(unmarked(tokens)) && throwing) return unread("main:$E$/TH")
+  const read = readMain(String.replace(tokens, "C~E", "C/E"), throwing)
   if (Result.isFailure(read)) return read
-  const extra = readAdvances(text)
-  return Result.map(extra, (groups) => ({
-    ...read.success, groups: [...read.success.groups, ...groups],
-  }))
+  const addAdvances = (groups: ReadonlyArray<OriginCredit>) => ({
+    ...read.success, groups: Arr.appendAll(read.success.groups, groups),
+  })
+  return Result.map(readAdvances(text), addAdvances)
 }
 
 const unread = (detail: string) =>
   Result.fail(new CreditsUnread({ detail }))
+const unreadForm = (kind: string, token: string) =>
+  unread(`${kind}:${form(token)}`)
 
 /** The grammar's dollar sign stands for a run of fielder digits. */
-const form = (token: string) => token.replace(/[1-9]+/gu, "$")
-
+const form = (token: string) => String.replace(token, /[1-9]+/gu, "$")
+const unmarked = (text: string) => String.replace(text, markers, String.empty)
 const positions = (digits: string): Array<FieldingPosition> =>
-  Array.from(digits).flatMap((digit) => {
-    const position = positionCodes[digit]
-    return position === undefined ? Arr.empty() : [position]
-  })
+  Arr.getSomes(Arr.map(Arr.fromIterable(digits), positionOf))
+const positionOf = (digit: string) => Rec.get(positionCodes, digit)
 
 /** A credit group preserves repeated handlers and flags its final error. */
 const readGroup = (text: string) => {
-  const match = groupPattern.exec(text.replace(markers, String.empty))
-  if (match === null) return unread(String.ReducerConcat.combineAll([
-    "groupForm:", form(text),
-  ]))
-  const handlers = positions(match[1] ?? String.empty).map((position) =>
-    ({ position, madeError: false }))
-  const error = positionCodes[match[2] ?? String.empty]
-  const all = error === undefined ? handlers :
-    [...handlers, { position: error, madeError: true }]
+  const match = groupPattern.exec(unmarked(text))
+  if (Predicate.isNull(match)) return unreadForm("groupForm", text)
+  const [, digits = String.empty, errorCode = String.empty, throwMark] = match
+  const handlers = Arr.map(positions(digits), handler)
+  const error = Option.map(positionOf(errorCode), errorHandler)
+  const all = Arr.appendAll(handlers, Option.toArray(error))
   if (!Arr.isArrayNonEmpty(all)) return unread("emptyGroup")
   const group: typeof CreditGroup.Type = {
-    handlers: all, throwingError: error !== undefined && match[3] !== undefined,
+    handlers: all, throwingError: Option.isSome(error) &&
+      !Predicate.isUndefined(throwMark),
   }
   return Result.succeed(group)
 }
+const handler = (position: FieldingPosition) => ({ position, madeError: false })
+const errorHandler = (position: FieldingPosition) =>
+  ({ position, madeError: true })
 
 const readMain = (text: string, throwing: boolean):
   Result.Result<CreditText, CreditsUnread> => {
-  const strikeoutError = /^(K[1-9!+-]*)\+(E[1-9])$/u.exec(text)
-  if (strikeoutError !== null) {
-    return readStrikeoutError(strikeoutError, throwing)
+  const strikeout = strikeoutError.exec(text)
+  if (Predicate.isNotNull(strikeout)) {
+    return readStrikeoutError(strikeout, throwing)
   }
-  const tokens = text.split(/;|\+(?=[A-Z])/u)
-  if (!validCombination(tokens)) return unread(String.ReducerConcat.combineAll([
-    "combinedMain:", form(text),
-  ]))
-  let reading = emptyReading()
-  for (const token of tokens) {
-    const next = mainToken(token.replace(markers, String.empty))
-    if (Result.isFailure(next)) return next
-    reading = {
-      fielders: [...reading.fielders, ...next.success.fielders],
-      groups: [...reading.groups, ...next.success.groups],
-      parts: [...reading.parts, ...next.success.parts],
-    }
-  }
-  return Result.succeed(reading)
+  const tokens = String.split(text, /;|\+(?=[A-Z])/u)
+  if (!validCombination(tokens)) return unreadForm("combinedMain", text)
+  const readToken = (token: string) => mainToken(unmarked(token))
+  return Result.map(Result.all(Iterable.map(tokens, readToken)), mergeReadings)
 }
+const mergeReadings = (readings: ReadonlyArray<CreditText>): CreditText => ({
+  fielders: Arr.flatMap(readings, fieldersOf),
+  groups: Arr.flatMap(readings, groupsOf),
+  parts: Arr.flatMap(readings, partsOf),
+})
+const fieldersOf = ({ fielders }: CreditText) => fielders
+const groupsOf = ({ groups }: CreditText) => groups
+const partsOf = ({ parts }: CreditText) => parts
 
 /** The error following K cancels the batter's out, as an outcome credit. */
-const readStrikeoutError = (match: RegExpExecArray, throwing: boolean) =>
-  Result.map(readGroup(match[2] ?? String.empty), (group): CreditText => ({
-    ...emptyReading(), fielders: positions((match[1] ?? String.empty)
-      .replace(/[^1-9]/gu, String.empty)),
+const readStrikeoutError = (
+  [, token = String.empty, error = String.empty]: RegExpExecArray,
+  throwing: boolean,
+) => {
+  const fielders = positions(String.replace(token, /[^1-9]/gu, String.empty))
+  const reading = (group: typeof CreditGroup.Type): CreditText => ({
+    ...emptyReading, fielders,
     groups: [{ origin: RunnerOrigin.enums.Batter,
       advance: true, group: { ...group, throwingError: throwing } }],
-  }))
+  })
+  return Result.map(readGroup(error), reading)
+}
 
 /** Alongside tokens follow a terminal pitch result or another runner part. */
 const validCombination = (tokens: ReadonlyArray<string>): boolean => {
-  if (tokens.length === 1) return true
-  const [first = String.empty, ...rest] = tokens.map((token) =>
-    token.replace(markers, String.empty))
+  if (Arr.length(tokens) === 1) return true
+  const [first = String.empty, ...rest] = Arr.map(tokens, unmarked)
   const runner = (token: string) =>
     runnerToken.test(token) || partToken.test(token)
-  return (alongsidePrefix.test(first) || runner(first)) && rest.every(runner)
+  return (alongsidePrefix.test(first) || runner(first)) &&
+    Arr.every(rest, runner)
 }
 
-const emptyReading = (): CreditText => ({
+const emptyReading: CreditText = {
   fielders: Arr.empty(), groups: Arr.empty(), parts: Arr.empty(),
-})
-
+}
 const mainToken = (token: string): Result.Result<CreditText, CreditsUnread> => {
   if (mainError.test(token)) return Result.map(readGroup(token), (group) => ({
-    ...emptyReading(), groups: [{ origin: RunnerOrigin.enums.Batter,
+    ...emptyReading, groups: [{ origin: RunnerOrigin.enums.Batter,
       group, advance: false }],
   }))
-  if (token !== String.empty && mainOut.test(token)) return readOuts(token)
+  if (String.isNonEmpty(token) && mainOut.test(token)) return readOuts(token)
   const batter = batterToken.exec(token)
-  if (batter !== null) return Result.succeed({
-    ...emptyReading(), fielders: positions(batter[1] ?? String.empty),
+  if (Predicate.isNotNull(batter)) return Result.succeed({
+    ...emptyReading, fielders: positions(batter[1] ?? String.empty),
   })
   const part = partToken.exec(token)
-  if (part !== null) return Result.map(readGroup(part[3] ?? String.empty),
-    (group) => ({ ...emptyReading(), parts: [{
-      token: String.ReducerConcat.combineAll([part[1] ?? String.empty,
-        part[2] ?? String.empty]), group,
-    }] }))
-  if (noCredit.test(token)) return Result.succeed(emptyReading())
-  return unread(String.ReducerConcat.combineAll(["main:", form(token)]))
+  if (Predicate.isNotNull(part)) return readPart(part)
+  if (noCredit.test(token)) return Result.succeed(emptyReading)
+  return unreadForm("main", token)
+}
+const readPart = (match: RegExpExecArray) => {
+  const [, name, target, credit] = match
+  const token = String.ReducerConcat.combineAll([
+    name ?? String.empty, target ?? String.empty])
+  const reading = (group: typeof CreditGroup.Type): CreditText =>
+    ({ ...emptyReading, parts: [{ token, group }] })
+  return Result.map(readGroup(credit ?? String.empty), reading)
 }
 
 /** The previous putout starts the next run unless it is already present. */
 const readOuts = (token: string): Result.Result<CreditText, CreditsUnread> => {
-  const groups = Arr.empty<OriginCredit>()
-  let previous: string = String.empty
-  for (const match of token.matchAll(outRun)) {
-    const run = match[1] ?? String.empty
-    const chained = run.startsWith(previous) ? run :
-      String.ReducerConcat.combineAll([previous, run])
-    const group = readGroup(chained)
-    if (Result.isFailure(group)) return Result.fail(group.failure)
-    const origin = origins[match[2] ?? batterCode]
-    if (origin === undefined) return unread("outOrigin")
-    groups.push({ origin, group: group.success, advance: false })
-    previous = run.slice(-1)
+  const matches = Arr.fromIterable(String.matchAll(token, outRun))
+  const read = (match: RegExpMatchArray, index: number) => {
+    const previous = Option.map(Arr.get(matches, index - 1), lastHandler)
+    return readOut(match, Option.getOrElse(previous, emptyText))
   }
-  return Result.succeed({ ...emptyReading(), groups })
+  const reading = (groups: Array<OriginCredit>) =>
+    ({ ...emptyReading, groups })
+  return Result.map(Result.all(Iterable.map(matches, read)), reading)
 }
 
-const readAdvances = (text: string): Result.Result<
-  Array<OriginCredit>, CreditsUnread
-> => {
-  const groups = Arr.empty<OriginCredit>()
-  for (const advance of advances(text)) {
-    if (advance === String.empty) continue
-    const match = /^([B123])[-X][123H]((?:\([^()]*\))*)$/u.exec(advance)
-    if (match === null) return unread(String.ReducerConcat.combineAll([
-      "advanceForm:", form(advance),
-    ]))
-    const origin = origins[match[1] ?? String.empty]
-    if (origin === undefined) return unread("advanceOrigin")
-    for (const item of (match[2] ?? String.empty).matchAll(/\(([^()]*)\)/gu)) {
-      const token = item[1] ?? String.empty
-      if (nonCreditGroup.test(token)) continue
-      const group = readGroup(token)
-      if (Result.isFailure(group)) return Result.fail(group.failure)
-      groups.push({ origin, group: group.success, advance: true })
-    }
-  }
-  return Result.succeed(groups)
+const emptyText = () => String.empty
+const runOf = (match: RegExpMatchArray) => match[1] ?? String.empty
+const lastHandler = (match: RegExpMatchArray) => String.slice(runOf(match), -1)
+
+const readOut = (
+  [, run = String.empty, code = batterCode]: RegExpMatchArray, previous: string,
+) => {
+  const chained = String.startsWith(run, previous) ? run :
+    String.ReducerConcat.combineAll([previous, run])
+  const group = readGroup(chained)
+  if (Result.isFailure(group)) return Result.fail(group.failure)
+  const origin = Rec.get(origins, code)
+  const credit = (origin: RunnerOrigin): OriginCredit =>
+    ({ origin, group: group.success, advance: false })
+  return Result.map(Result.fromOption(origin, () =>
+    new CreditsUnread({ detail: "outOrigin" })), credit)
+}
+const readAdvances = (text: string) => Result.map(
+  Result.all(Iterable.map(Arr.filter<string>(advances(text), String.isNonEmpty),
+    readAdvance)),
+  Arr.flatten,
+)
+
+const readAdvance = (advance: string) => {
+  const match = advancePattern.exec(advance)
+  if (Predicate.isNull(match)) return unreadForm("advanceForm", advance)
+  const [, code = String.empty, groups = String.empty] = match
+  const origin = Rec.get(origins, code)
+  if (Option.isNone(origin)) return unread("advanceOrigin")
+  const matches = String.matchAll(groups, advanceGroup)
+  const tokens = Arr.map(Arr.fromIterable(matches), runOf)
+  const isCredit = (token: string) => !nonCreditGroup.test(token)
+  return Result.all(Iterable.map(Arr.filter<string>(tokens, isCredit),
+    advanceCredit(origin.value)))
+}
+const advanceCredit = (origin: RunnerOrigin) => (token: string) => {
+  const credit = (group: typeof CreditGroup.Type): OriginCredit =>
+    ({ origin, group, advance: true })
+  return Result.map(readGroup(token), credit)
 }

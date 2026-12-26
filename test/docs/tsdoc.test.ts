@@ -132,9 +132,9 @@ it("matches the reference scan on documented, undocumented and invalid files", (
 })
 
 it("documents the checker exports", () => {
-  const result = checkSources(sourcesUnder("tools/chadwick"), 109)
+  const result = checkSources(sourcesUnder("tools/chadwick"), 118)
   expect(result.findings).toEqual([])
-  expect(result.exported).toBeGreaterThanOrEqual(109)
+  expect(result.exported).toBeGreaterThanOrEqual(118)
 })
 
 describe("the gate fails", () => {

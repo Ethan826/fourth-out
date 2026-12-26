@@ -30,9 +30,9 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
 const propertyMinimum = 455
 
 it("documents the checker properties", () => {
-  const result = checkSources(sourcesUnder("tools/chadwick"), 0, 91)
+  const result = checkSources(sourcesUnder("tools/chadwick"), 0, 100)
   expect(result.findings).toEqual([])
-  expect(result.properties).toBeGreaterThanOrEqual(91)
+  expect(result.properties).toBeGreaterThanOrEqual(100)
 })
 
 const propertyShapes: ReadonlyArray<readonly [string, string, string]> = [

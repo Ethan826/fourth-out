@@ -1,147 +1,214 @@
-import { Array as Arr, Number as Num, String as Str } from "effect"
-import { matchedPlay, readGames, readRows, type GameRecords, type Row } from "./input.ts"
+import { Array as Arr, HashSet, Number as Num, Option, Record as Rec,
+  String as Str } from "effect"
+import { matchedPlay, readGames, readRows, type GameRecords,
+  type Row } from "./input.ts"
 import { checkGame } from "./game.ts"
 import type { GameResult } from "./result.ts"
-import type { Counts } from "./problem.ts"
 import type { Replay } from "./replay.ts"
 import { creditExampleLimit } from "./credit-check.ts"
+import { reportJson } from "./export-report.ts"
+import { sortedTally, tallySum } from "./tally.ts"
+
+interface RowCursor {
+  readonly remaining: HashSet.HashSet<string>
+  readonly index: number
+}
+
+interface GameRows {
+  readonly game: GameRecords
+  readonly rows: ReadonlyArray<Row>
+}
+
+type CreditEntry = [string, ReadonlyArray<string>]
+
+const zero = Num.ReducerSum.initialValue
+const percent = 100
+const percentagePlaces = 2
+const exampleLimit = 5
+const firstEventId = "1"
+const startingCounts = {
+  "read:runnerCount:before": zero,
+  "read:runnerCount:after": zero,
+  "read:runnerCount:both": zero,
+  "read:runnerCount:neither": zero,
+  creditsAgree: zero,
+  creditsDiffer: zero,
+  creditsNotRead: zero,
+  putouts: zero,
+  assists: zero,
+  errors: zero,
+}
+const introduction = [
+  "# Chadwick differential check",
+  Str.ReducerConcat.combineAll([
+    "Runner destinations come from Chadwick. Section 7.7 defaults are ",
+    "checked for third-out stays and where the step refuses a stated ",
+    "outcome.",
+  ]),
+  Str.ReducerConcat.combineAll([
+    "A runner Chadwick leaves on his base beside a runner forced onto it ",
+    "by a third-out play is left unstated, counted as forcedRunnerLeft: ",
+    "the step keeps an unstated runner on his base when the play ends ",
+    "the half (design section 7.7, T08a5).",
+  ]),
+  Str.ReducerConcat.combineAll([
+    "Out locations and the order of outs come from event text where ",
+    "it gives them. Missing or conflicting readings use named inferences.",
+  ]),
+  Str.ReducerConcat.combineAll([
+    "agreesWithInferredOrder takes part of its score from Chadwick. ",
+    "Fielding credits read from the event text are compared with ",
+    "Chadwick's putouts, assists and errors.",
+  ]),
+]
+const notice = Str.ReducerConcat.combineAll([
+  "The information used here was obtained free of charge from and is ",
+  "copyrighted by Retrosheet. Interested parties may contact ",
+  "Retrosheet at 20 Sunset Rd., Newark, DE 19711.",
+])
 
 /** Checks every game of an event file against its associated CSV. */
 export const checkFile = (
   events: string, csv: string, year: number,
   observe?: (game: string, replay: Replay) => void,
 ) => {
-  const games = readGames(events)
-  const rows = readRows(csv)
-  return rowsForGames(games, rows).map(({ game, rows }) =>
-    checkGame(game, rows, year, (replay) => observe?.(game.id, replay)))
+  const check = ({ game, rows }: GameRows) => {
+    const observeGame = (replay: Replay) => observe?.(game.id, replay)
+    return checkGame(game, rows, year, observeGame)
+  }
+  return Arr.map(rowsForGames(readGames(events), readRows(csv)), check)
 }
 
 /** Partition rows in file order, retaining mismatches in their game. */
 export const rowsForGames = (
   games: ReadonlyArray<GameRecords>, rows: ReadonlyArray<Row>,
 ) => {
-  const remaining = new Set(games.map((game) => game.id))
-  let index = 0
-  return games.map((game) => {
-    remaining.delete(game.id)
-    const start = index
-    const expected = game.records.filter(matchedPlay).length
-    while (index < rows.length) {
-      const id = rows[index]?.GAME_ID ?? ""
-      const followsCurrent = rows[index + 1]?.GAME_ID === game.id
-      const beforeNewStart = rows[index + 1]?.GAME_ID === id &&
-        rows[index + 1]?.EVENT_ID === "1"
-      if (remaining.has(id) &&
-        ((!followsCurrent && !beforeNewStart) || index - start >= expected)) {
-        break
-      }
-      index++
-    }
-    return { game, rows: rows.slice(start, index) }
-  })
+  const gameId = ({ id }: GameRecords) => id
+  const remaining = HashSet.fromIterable(Arr.map(games, gameId))
+  const cursor = { remaining, index: zero }
+  const [, slices] = Arr.mapAccum(games, cursor, takeRows(rows))
+  return slices
 }
-
-const grouped = <A, K>(items: ReadonlyArray<A>, keyOf: (item: A) => K) => {
-  const groups = new Map<K, Array<A>>()
-  for (const item of items) {
-    const key = keyOf(item)
-    const existing = groups.get(key)
-    if (existing === undefined) groups.set(key, [item])
-    else existing.push(item)
-  }
-  return groups
-}
-
-const sumCounts = (results: ReadonlyArray<GameResult>) => {
-  const counts: Counts = {
-    "read:runnerCount:before": Num.ReducerSum.initialValue,
-    "read:runnerCount:after": Num.ReducerSum.initialValue,
-    "read:runnerCount:both": Num.ReducerSum.initialValue,
-    "read:runnerCount:neither": Num.ReducerSum.initialValue,
-    creditsAgree: Num.ReducerSum.initialValue,
-    creditsDiffer: Num.ReducerSum.initialValue,
-    creditsNotRead: Num.ReducerSum.initialValue,
-    putouts: Num.ReducerSum.initialValue,
-    assists: Num.ReducerSum.initialValue,
-    errors: Num.ReducerSum.initialValue,
-  }
-  for (const result of results) {
-    for (const [name, amount] of Object.entries(result.counts)) {
-      counts[name] = (counts[name] ?? 0) + amount
-    }
-  }
-  return counts
-}
-
-const example = (result: GameResult): string => [
-  `- ${result.game}, EVENT_ID ${String(result.eventId)}, ` +
-    `line ${String(result.lineNumber)}, ` +
-    result.text,
-  "  - Chadwick " + JSON.stringify(result.stated ?? null),
-  "  - Replay " + JSON.stringify(result.derived ?? null),
-].join("\n")
 
 /** Produces the report for the files read, with five examples at most. */
 export const report = (
   results: ReadonlyArray<GameResult>, seasons: string, version: string,
-) => {
-  const groups = grouped(results, (result) => result.kind)
-  const sections = Array.from(groups, ([kind, games]) => {
-    const share = (games.length / results.length * 100).toFixed(2)
-    return [`## ${kind} (${String(games.length)}, ${share}%)`,
-      ...games.slice(0, 5).map(example)].join("\n\n")
-  })
-  return [
-    "# Chadwick differential check",
-    "Runner destinations come from Chadwick. Section 7.7 defaults are " +
-      "checked for third-out stays and where the step refuses a stated " +
-      "outcome.",
-    Str.ReducerConcat.combineAll([
-      "A runner Chadwick leaves on his base beside a runner forced onto it ",
-      "by a third-out play is left unstated, counted as forcedRunnerLeft: ",
-      "the step keeps an unstated runner on his base when the play ends ",
-      "the half (design section 7.7, T08a5).",
-    ]),
-    "Out locations and the order of outs come from event text where " +
-      "it gives them. Missing or conflicting readings use named inferences.",
-    Str.ReducerConcat.combineAll([
-      "agreesWithInferredOrder takes part of its score from Chadwick. ",
-      "Fielding credits read from the event text are compared with ",
-      "Chadwick's putouts, assists and errors.",
-    ]),
+) => Str.ReducerConcat.combineAll([
+  Arr.join([
+    ...introduction,
     `Chadwick ${version}. Seasons ${seasons}. Files downloaded 2026-12-16.`,
-    "The information used here was obtained free of charge from and is " +
-      "copyrighted by Retrosheet. Interested parties may contact " +
-      "Retrosheet at 20 Sunset Rd., Newark, DE 19711.",
-    `Games read: ${String(results.length)}`,
-    ...sections,
+    notice,
+    `Games read: ${String(Arr.length(results))}`,
+    ...resultSections(results),
     "## Readings, skips, refusals and inferences",
-    ...Object.entries(sumCounts(results)).sort().map(([name, amount]) =>
-      `- ${name}: ${String(amount)}`),
-    `Rows left unexamined: ${String(results.reduce((total, result) =>
-      total + result.unexamined, 0))}`,
+    ...countLines(results),
+    `Rows left unexamined: ${String(unexaminedRows(results))}`,
     "## Fielding credit examples",
     ...creditEvidence(results),
     "## All games",
-    ...results.map((result) =>
-      `- ${result.game}: ${result.kind} (event ${String(result.eventId)}, ` +
-      `line ${String(result.lineNumber)})`),
+    ...Arr.map(results, gameLine),
     "## Plays using readings and inferences (EVENT_ID/file line)",
-    ...results.filter((result) => result.uses.length > 0).map((result) =>
-      `- ${result.game}: ${result.uses.join(" | ")}`),
-  ].join("\n\n") + "\n"
+    ...Arr.map(Arr.filter(results, hasUses), usesLine),
+  ], "\n\n"),
+  "\n",
+])
+
+/** A row of a later game may still belong to the current game's slice. */
+const takeRows = (rows: ReadonlyArray<Row>) => (
+  { remaining, index }: RowCursor, game: GameRecords,
+): readonly [RowCursor, GameRows] => {
+  const later = HashSet.remove(remaining, game.id)
+  const expected = Arr.length(Arr.filter(game.records, matchedPlay))
+  const nextRow = (position: number) => {
+    const keep = (row: Row) =>
+      staysInSlice(rows, row, position, later, game.id, index + expected)
+    const advance = (row: Row): readonly [Row, number] => [row, position + 1]
+    return Option.map(Option.filter(Arr.get(rows, position), keep), advance)
+  }
+  const slice = Arr.unfold(index, nextRow)
+  const cursor = { remaining: later, index: index + Arr.length(slice) }
+  return [cursor, { game, rows: slice }]
 }
 
-const creditEvidence = (results: ReadonlyArray<GameResult>) => {
-  const examples = new Map<string, Array<string>>()
-  for (const result of results) {
-    for (const [kind, rows] of Object.entries(result.creditExamples)) {
-      const existing = examples.get(kind) ?? Arr.empty()
-      examples.set(kind, [...existing, ...rows].slice(0, creditExampleLimit))
-    }
+const staysInSlice = (
+  rows: ReadonlyArray<Row>, row: Row, position: number,
+  later: HashSet.HashSet<string>, currentId: string, expectedEnd: number,
+): boolean => {
+  const id = row.GAME_ID ?? Str.empty
+  if (!HashSet.has(later, id)) return true
+  if (position >= expectedEnd) return false
+  const follows = (next: Row) => next.GAME_ID === currentId ||
+    (next.GAME_ID === id && next.EVENT_ID === firstEventId)
+  return Option.exists(Arr.get(rows, position + 1), follows)
+}
+
+const resultKind = ({ kind }: GameResult) => kind
+const resultSections = (results: ReadonlyArray<GameResult>) => {
+  const groups = Arr.groupBy(results, resultKind)
+  const section = (kind: string) => {
+    const games = Rec.get(groups, kind)
+    return Option.map(games, renderResultGroup(kind, Arr.length(results)))
   }
-  return Array.from(examples, ([kind, rows]) =>
-    [`### ${kind}`, ...rows.map((row) =>
-      Str.ReducerConcat.combineAll(["- ", row]))].join("\n\n"))
+  const kinds = Arr.dedupe(Arr.map(results, resultKind))
+  return Arr.getSomes(Arr.map(kinds, section))
+}
+
+const renderResultGroup = (kind: string, total: number) => (
+  games: ReadonlyArray<GameResult>,
+): string => {
+  const size = Arr.length(games)
+  const share = (size / total * percent).toFixed(percentagePlaces)
+  return Arr.join([`## ${kind} (${String(size)}, ${share}%)`,
+    ...Arr.map(Arr.take(games, exampleLimit), example),
+  ], "\n\n")
+}
+
+const countsOf = ({ counts }: GameResult) => counts
+const countLine = ([name, amount]: [string, number]) =>
+  `- ${name}: ${String(amount)}`
+const countLines = (results: ReadonlyArray<GameResult>) => {
+  const counts = Arr.reduce(Arr.map(results, countsOf), startingCounts,
+    tallySum.combine)
+  return Arr.map(sortedTally(counts), countLine)
+}
+
+const example = (result: GameResult): string => Arr.join([
+  Str.ReducerConcat.combineAll([
+    `- ${result.game}, EVENT_ID ${String(result.eventId)}, `,
+    `line ${String(result.lineNumber)}, ${result.text}`,
+  ]),
+  `  - Chadwick ${reportJson(result.stated ?? null)}`,
+  `  - Replay ${reportJson(result.derived ?? null)}`,
+], "\n")
+
+const unexamined = ({ unexamined }: GameResult) => unexamined
+const unexaminedRows = (results: ReadonlyArray<GameResult>) =>
+  Num.ReducerSum.combineAll(Arr.map(results, unexamined))
+
+const gameLine = ({ game, kind, eventId, lineNumber }: GameResult) =>
+  `- ${game}: ${kind} (event ${String(eventId)}, line ${String(lineNumber)})`
+const hasUses = ({ uses }: GameResult) => Arr.isReadonlyArrayNonEmpty(uses)
+const usesLine = ({ game, uses }: GameResult) =>
+  `- ${game}: ${Arr.join(uses, " | ")}`
+
+const creditEntries = ({ creditExamples }: GameResult): Array<CreditEntry> =>
+  Rec.toEntries(creditExamples)
+const creditKind = ([kind]: CreditEntry) => kind
+const creditRows = ([, rows]: CreditEntry) => rows
+const creditLine = (row: string) => `- ${row}`
+
+const creditEvidence = (results: ReadonlyArray<GameResult>) => {
+  const entries = Arr.flatMap(results, creditEntries)
+  const groups = Arr.groupBy(entries, creditKind)
+  const section = (kind: string) =>
+    Option.map(Rec.get(groups, kind), renderCreditGroup(kind))
+  const kinds = Arr.dedupe(Arr.map(entries, creditKind))
+  return Arr.getSomes(Arr.map(kinds, section))
+}
+
+const renderCreditGroup = (kind: string) => (
+  entries: ReadonlyArray<CreditEntry>,
+): string => {
+  const rows = Arr.take(Arr.flatMap(entries, creditRows), creditExampleLimit)
+  return Arr.join([`### ${kind}`, ...Arr.map(rows, creditLine)], "\n\n")
 }

@@ -6,7 +6,8 @@ import { Team } from "../../src/domain/game.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { checkExport } from "../../tools/chadwick/export-check.ts"
-import { ExportReport } from "../../tools/chadwick/export-report.ts"
+import { addExportFile, emptyExportReport, renderExportReport } from
+  "../../tools/chadwick/export-report.ts"
 import { afterFields, allowedRunnerCount, occurrencesAt } from "../../tools/chadwick/export-compare.ts"
 import { extend, ledgerOf } from "../support/export.ts"
 import { ball, between, comment, play, stolenBase, thrown } from "../support/plays.ts"
@@ -195,9 +196,8 @@ it("retains later replay differences and both named allowances after the first d
     ["original:COUNT_TX", "runnerPlayCountAfterPitch"],
     ["original:GAME_END_FL", "truncatedEnd"],
   ])
-  const report = new ExportReport()
-  report.add({ games: [result] })
-  const rendered = report.render("Real games")
+  const report = addExportFile(emptyExportReport, { games: [result] })
+  const rendered = renderExportReport(report, "Real games")
   expect(rendered).toContain("original:EVENT_CD: 1")
   expect(rendered).toContain("replay:after:" + Base.enums.First + ": 1")
   expect(rendered).toContain("runnerPlayCountAfterPitch: 1")

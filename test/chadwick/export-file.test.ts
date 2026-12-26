@@ -6,7 +6,8 @@ import { prepareGame, prepareOriginal, omissionCounts, checkExport } from "../..
 import { checkOriginalFile } from "../../tools/chadwick/export-file.ts"
 import { ExportFileFailure, type ExportIO } from "../../tools/chadwick/export-io.ts"
 import { checkGame } from "../../tools/chadwick/game.ts"
-import { ExportReport } from "../../tools/chadwick/export-report.ts"
+import { addExportFile, emptyExportReport, renderExportReport } from
+  "../../tools/chadwick/export-report.ts"
 import { runExport } from "../../tools/chadwick/export-run.ts"
 import { extend, header, ledgerOf } from "../support/export.ts"
 import { comment, strikeout } from "../support/plays.ts"
@@ -142,7 +143,7 @@ it("resets failed-run CSV output before starting a new inventory check", () => {
   }
   const first = runExport(failed, [name], () => undefined)
   assert(Result.isSuccess(first))
-  expect(first.success.real.render("Real games")).toContain("cweventFailed (1, 100.00%)")
+  expect(renderExportReport(first.success.real, "Real games")).toContain("cweventFailed (1, 100.00%)")
   expect(files.has(generated)).toBe(true)
   const next: ExportIO = {
     ...io, run: (folder, _, file) => {
@@ -152,7 +153,7 @@ it("resets failed-run CSV output before starting a new inventory check", () => {
   }
   const second = runExport(next, [name], () => undefined)
   assert(Result.isSuccess(second))
-  expect(second.success.real.render("Real games")).toContain("cweventFailed (1, 100.00%)")
+  expect(renderExportReport(second.success.real, "Real games")).toContain("cweventFailed (1, 100.00%)")
 })
 
 it("reports the inventory exactly once and includes all comparison evidence", () => {
@@ -161,11 +162,10 @@ it("reports the inventory exactly once and includes all comparison evidence", ()
     ? { ...row, EVENT_CD: "3" } : row)
   const difference = checkExport(prepared, changed)
   const clean = checkExport(prepared, prefixRows)
-  const report = new ExportReport()
   const results = [{ ...difference, game: "one" }, { ...clean, game: "two" },
     { ...clean, game: "three" }]
-  report.add({ games: results })
-  const rendered = report.render("Real games")
+  const report = addExportFile(emptyExportReport, { games: results })
+  const rendered = renderExportReport(report, "Real games")
   expect(rendered).toContain("Games read: 3")
   expect(rendered).toContain("differsFromOriginal:EVENT_CD (1, 33.33%)")
   expect(rendered).toContain("agreesIncomplete:" + LeftOutReason.enums.ReimportRefused +

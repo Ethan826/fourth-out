@@ -1,107 +1,187 @@
-import { Array as Arr, Record as Rec } from "effect"
+import { Array as Arr, HashMap, Option, Predicate, Result, Schema,
+  String as Str } from "effect"
+import { identity } from "effect/Function"
 import type { FileChecks } from "./export-file.ts"
 import type { ExportCheck, Occurrence } from "./export-types.ts"
-import { addCounts, count, type Counts } from "./problem.ts"
+import { emptyTally, increment, sortedTally, tallySum, type Tally } from
+  "./tally.ts"
+
+type Groups<A> = HashMap.HashMap<string, ReadonlyArray<A>>
+type GameExample = Pick<ExportCheck, "game" | "detail">
+
+/** Incremental report totals and bounded evidence for one inventory. */
+export interface ExportReport {
+  /** Game totals by result. */
+  readonly results: Tally
+  /** Occurrence totals by compared field. */
+  readonly occurrences: Tally
+  /** Counts of differences allowed by each named rule. */
+  readonly rules: Tally
+  /** Counts of differences with no applicable rule. */
+  readonly unnamed: Tally
+  /** Counts of omitted events by reason and kind. */
+  readonly leftOut: Tally
+  /** The first five examples of each result. */
+  readonly examples: Groups<GameExample>
+  /** The first three unnamed differences in each field. */
+  readonly differences: Groups<Occurrence>
+  /** Fields with unnamed differences, in first appearance order. */
+  readonly differenceOrder: ReadonlyArray<string>
+  /** One rendered line per game in inventory order. */
+  readonly inventory: ReadonlyArray<string>
+  /** Rendered file failures in inventory order, empty for successful files. */
+  readonly failures: ReadonlyArray<string>
+}
 
 const exampleLimit = 5
 const occurrenceLimit = 3
 const percent = 100
+const percentagePlaces = 2
+const encodeJson = Schema.encodeResult(Schema.fromJsonString(Schema.Unknown))
 
-const retain = <A>(
-  groups: Map<string, Array<A>>, kind: string, item: A, limit: number,
-) => {
-  const group = groups.get(kind)
-  if (group === undefined) groups.set(kind, [item])
-  else if (group.length < limit) group.push(item)
+/** An export report before any files are checked. */
+export const emptyExportReport: ExportReport = {
+  results: emptyTally, occurrences: emptyTally, rules: emptyTally,
+  unnamed: emptyTally, leftOut: emptyTally, examples: HashMap.empty(),
+  differences: HashMap.empty(), differenceOrder: Arr.empty(),
+  inventory: Arr.empty(), failures: Arr.empty(),
 }
 
-const tally = (counts: Counts) => Object.entries(counts).sort().map(
-  ([kind, amount]) => "- " + kind + ": " + String(amount))
-
-/** Incremental report totals and bounded evidence, for one inventory. */
-export class ExportReport {
-  private readonly results: Counts = Rec.empty()
-  private readonly occurrences: Counts = Rec.empty()
-  private readonly rules: Counts = Rec.empty()
-  private readonly unnamed: Counts = Rec.empty()
-  private readonly leftOut: Counts = Rec.empty()
-  private readonly examples = new Map<string, Array<ExportCheck>>()
-  private readonly differences = new Map<string, Array<Occurrence>>()
-  private readonly inventory: Array<string> = Arr.empty()
-  private readonly failures: Array<string> = Arr.empty()
-
-  /** Record a file's results and every occurrence and omission. */
-  add(file: FileChecks): void {
-    if (file.failure !== undefined) {
-      this.failures.push(JSON.stringify(file.failure))
-    }
-    for (const game of file.games) this.addGame(game)
+/** Add one file's results without modifying the previous report. */
+export const addExportFile = (
+  report: ExportReport, file: FileChecks,
+): ExportReport => {
+  const failures = Predicate.isUndefined(file.failure) ? report.failures :
+    Arr.append(report.failures, reportJson(file.failure))
+  const updated = Arr.reduce(file.games, report, addGame)
+  return { ...updated, failures,
+    inventory: Arr.appendAll(report.inventory, Arr.map(file.games, gameLine)),
   }
+}
 
-  private addGame(game: ExportCheck): void {
-    count(this.results, game.kind)
-    this.inventory.push("- " + game.game + ": " + game.kind)
-    addCounts(this.leftOut, game.leftOut)
-    retain(this.examples, game.kind, { ...game, occurrences: Arr.empty() },
-      exampleLimit)
-    for (const occurrence of game.occurrences) {
-      count(this.occurrences, occurrence.kind)
-      if (occurrence.allowed !== undefined) count(this.rules, occurrence.allowed)
-      else {
-        count(this.unnamed, occurrence.kind)
-        retain(this.differences, occurrence.kind, occurrence, occurrenceLimit)
-      }
-    }
-  }
+/** Render the results, bounded examples and full inventory of a report. */
+export const renderExportReport = (
+  report: ExportReport, title: string,
+): string => Arr.join([
+    `## ${title}`, `Games read: ${String(Arr.length(report.inventory))}`,
+    ...resultSections(report),
+    "### Occurrences by field (including named differences)",
+    ...tallyLines(report.occurrences),
+    "### Named differences", ...tallyLines(report.rules),
+    "### Omitted events", ...tallyLines(report.leftOut),
+    "### Unnamed differences (three examples per kind)",
+    ...tallyLines(report.unnamed),
+    ...differenceSections(report),
+    "### File failures", ...report.failures,
+    "### All games", ...report.inventory,
+], "\n\n")
 
-  /** Render counts over the whole inventory and every game's result. */
-  render(title: string): string {
-    const sections = [
-      "## " + title, "Games read: " + String(this.inventory.length),
-      ...this.resultSections(),
-      "### Occurrences by field (including named differences)",
-      ...tally(this.occurrences),
-      "### Named differences", ...tally(this.rules),
-      "### Omitted events", ...tally(this.leftOut),
-      "### Unnamed differences (three examples per kind)",
-      ...tally(this.unnamed),
-      ...Array.from(this.differences, ([kind, examples]) =>
-        "#### " + kind + "\n\n" + examples.map(renderEvidence).join("\n\n")),
-      "### File failures", ...this.failures,
-      "### All games", ...this.inventory,
-    ]
-    return sections.join("\n\n")
-  }
-
-  private resultSections(): Array<string> {
-    return Object.entries(this.results).sort().map(([kind, amount]) => {
-      const share = (amount / this.inventory.length * percent).toFixed(2)
-      const examples = this.examples.get(kind) ?? Arr.empty()
-      return [
-        "### " + kind + " (" + String(amount) + ", " + share + "%)",
-        ...examples.map(({ game, detail }) => "- " + game + "\n\n" +
-          renderEvidence(detail)),
-      ].join("\n\n")
+/** Encode evidence, spelling out missing values and encoding failures. */
+export const reportJson = (detail: unknown): string =>
+  Predicate.isUndefined(detail) ? "undefined" :
+    Result.match(encodeJson(detail), {
+      onSuccess: identity, onFailure: jsonFailure,
     })
-  }
-}
-
-const renderEvidence = (detail: unknown) =>
-  "    " + JSON.stringify(detail)
 
 /** Report the real and synthetic checks with the required source notice. */
 export const exportReport = (
   real: ExportReport, synthetic: ExportReport, seasons: string, version: string,
   elapsedSeconds: number,
-) => [
-  "# Chadwick export round trip",
-  "Every exported non-NP play is checked against replay and, for real games, " +
-    "the original Chadwick row. Fielding credits, EVENT_TX and PITCH_SEQ_TX " +
-    "are excluded. Games refused by the original checker are counted by its result.",
-  "Chadwick " + version + ". Seasons " + seasons + ".",
-  "The information used here was obtained free of charge from and is " +
-    "copyrighted by Retrosheet. Interested parties may contact " +
-    "Retrosheet at www.retrosheet.org.",
-  "Elapsed seconds: " + String(elapsedSeconds),
-  real.render("Real games"), synthetic.render("Synthetic games"),
-].join("\n\n") + "\n"
+) => Str.ReducerConcat.combineAll([
+  Arr.join([
+    "# Chadwick export round trip",
+    Str.ReducerConcat.combineAll([
+      "Every exported non-NP play is checked against replay and, for real ",
+      "games, the original Chadwick row. Fielding credits, EVENT_TX and ",
+      "PITCH_SEQ_TX are excluded. Games refused by the original checker ",
+      "are counted by its result.",
+    ]),
+    `Chadwick ${version}. Seasons ${seasons}.`,
+    Str.ReducerConcat.combineAll([
+      "The information used here was obtained free of charge from and is ",
+      "copyrighted by Retrosheet. Interested parties may contact ",
+      "Retrosheet at www.retrosheet.org.",
+    ]),
+    `Elapsed seconds: ${String(elapsedSeconds)}`,
+    renderExportReport(real, "Real games"),
+    renderExportReport(synthetic, "Synthetic games"),
+  ], "\n\n"),
+  "\n",
+])
+
+const gameLine = ({ game, kind }: ExportCheck) => `- ${game}: ${kind}`
+
+const addGame = (report: ExportReport, check: ExportCheck): ExportReport => {
+  const { game, kind, detail, leftOut, occurrences } = check
+  const withResult: ExportReport = {
+    ...report,
+    results: increment(report.results, kind),
+    leftOut: tallySum.combine(report.leftOut, leftOut),
+    examples: retain(report.examples, kind, { game, detail }, exampleLimit),
+  }
+  return Arr.reduce(occurrences, withResult, addOccurrence)
+}
+
+const addOccurrence = (
+  report: ExportReport, occurrence: Occurrence,
+): ExportReport => {
+  const { kind, allowed } = occurrence
+  const occurrences = increment(report.occurrences, kind)
+  const counted = { ...report, occurrences }
+  return Predicate.isUndefined(allowed) ? addDifference(counted, occurrence) :
+    { ...counted, rules: increment(counted.rules, allowed) }
+}
+
+const addDifference = (
+  report: ExportReport, occurrence: Occurrence,
+): ExportReport => {
+  const { kind } = occurrence
+  const differenceOrder = HashMap.has(report.differences, kind) ?
+    report.differenceOrder : Arr.append(report.differenceOrder, kind)
+  return { ...report, differenceOrder,
+    unnamed: increment(report.unnamed, kind),
+    differences: retain(report.differences, kind, occurrence, occurrenceLimit),
+  }
+}
+
+const retain = <A>(
+  groups: Groups<A>, kind: string, item: A, limit: number,
+): Groups<A> => {
+  const examples = examplesOf(groups, kind)
+  return Arr.length(examples) < limit ?
+    HashMap.set(groups, kind, Arr.append(examples, item)) : groups
+}
+
+const examplesOf = <A>(groups: Groups<A>, kind: string): ReadonlyArray<A> =>
+  Option.getOrElse(HashMap.get(groups, kind), Arr.empty<A>)
+
+const tallyLine = ([kind, amount]: [string, number]) =>
+  `- ${kind}: ${String(amount)}`
+const tallyLines = (counts: Tally) => Arr.map(sortedTally(counts), tallyLine)
+
+const resultSections = (report: ExportReport): Array<string> => {
+  const section = ([kind, amount]: [string, number]) => {
+    const fraction = amount / Arr.length(report.inventory)
+    const share = (fraction * percent).toFixed(percentagePlaces)
+    return Arr.join([
+      `### ${kind} (${String(amount)}, ${share}%)`,
+      ...Arr.map(examplesOf(report.examples, kind), gameExample),
+    ], "\n\n")
+  }
+  return Arr.map(sortedTally(report.results), section)
+}
+
+const gameExample = ({ game, detail }: GameExample) =>
+  Arr.join([`- ${game}`, renderEvidence(detail)], "\n\n")
+
+const differenceSections = (report: ExportReport): Array<string> => {
+  const section = (kind: string) =>
+    Arr.join([`#### ${kind}`,
+      ...Arr.map(examplesOf(report.differences, kind), renderEvidence),
+    ], "\n\n")
+  return Arr.map(report.differenceOrder, section)
+}
+
+const renderEvidence = (detail: unknown) => `    ${reportJson(detail)}`
+const jsonFailure = (error: Schema.SchemaError) =>
+  `not written as JSON: ${String(error)}`

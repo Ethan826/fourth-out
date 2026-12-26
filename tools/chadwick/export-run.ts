@@ -1,7 +1,8 @@
 import { Array as Arr, Order, Result, String as Str } from "effect"
 import { checkOriginalFile } from "./export-file.ts"
 import type { ExportFileFailure, ExportIO } from "./export-io.ts"
-import { ExportReport } from "./export-report.ts"
+import { addExportFile, emptyExportReport, type ExportReport } from
+  "./export-report.ts"
 import { checkSynthetic } from "./export-synthetic.ts"
 
 /** Reports of a fresh run, with the seasons present in the inventory. */
@@ -22,13 +23,10 @@ export const runExport = (
   if (Result.isFailure(reset)) return Result.fail(reset.failure)
   const files = Arr.sort(Arr.filter(names, inventoryName), Order.String)
   const seasons = Arr.dedupe(Arr.map(files, seasonOf))
-  const real = new ExportReport()
-  const synthetic = new ExportReport()
-  const checkSeason = (year: string) => {
-    checkSeasonFiles(io, real, files, year, progress)
-  }
-  Arr.forEach(seasons, checkSeason)
-  synthetic.add(checkSynthetic(io))
+  const checkSeason = (report: ExportReport, year: string) =>
+    checkSeasonFiles(io, report, files, year, progress)
+  const real = Arr.reduce(seasons, emptyExportReport, checkSeason)
+  const synthetic = addExportFile(emptyExportReport, checkSynthetic(io))
   return Result.succeed({ real, synthetic, seasons })
 }
 
@@ -43,9 +41,9 @@ const checkSeasonFiles = (
 ) => {
   const team = io.team(year)
   const inSeason = (name: string) => Str.startsWith(name, year)
-  const checkFile = (file: string) => {
-    report.add(checkOriginalFile(io, file, year, team))
-  }
-  Arr.forEach(Arr.filter(files, inSeason), checkFile)
+  const checkFile = (current: ExportReport, file: string) =>
+    addExportFile(current, checkOriginalFile(io, file, year, team))
+  const checked = Arr.reduce(Arr.filter(files, inSeason), report, checkFile)
   progress(year)
+  return checked
 }
