@@ -28,7 +28,7 @@ comes next.
 
 ```
 bun install          # dependencies, exactly as bun.lock records them
-bun run check        # tsc, ESLint, the prose gate, the agent-baseline drift check
+bun run check        # tsc for the tree and for CI's engine, ESLint, the prose gate, the agent-baseline drift check
 bun run test         # vitest: the lint fixtures, the vendored-copy pins
 bun run verify       # check, then test; run before every commit
 bun run engine       # what CI runs: the core layers' types, lint, recursion audit and tests

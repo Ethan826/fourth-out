@@ -23,8 +23,9 @@ reports in 30 files that this adds. It is four tasks. V03, 18 files, is done (se
 `my3j611h-4pimb9`, `a5ca54e`). V04, five files, is done (session `my3pecm1-l4eyyg`, `58527a4`).
 The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05,
 `credit-check`, `outcomes` and `pitches`, is done (session `my3to1tk-v5l7af`,
-`7afb8ec`). V06 is next: `game`, `play`, `problem` and `replay`, with 86 reports, which
-share the pitch cursor and the replay. Then T09h, the divergence mark's `com` record.
+`7afb8ec`). V06, `game`, `play`, `problem` and `replay`, is done (session
+`my4k7qnc-v6mnk5`, 2026-12-26, `e620329`), so the lint covers all of `tools/chadwick/`.
+T09h, the divergence mark's `com` record, is next.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -53,6 +54,8 @@ That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
   V03, half of the checker's tools linted (session `my3j611h-4pimb9`, `a5ca54e`).
   V04, five more of them (session `my3pecm1-l4eyyg`, `58527a4`).
   V05, three more, with the tally returned (session `my3to1tk-v5l7af`, `7afb8ec`).
+  V06, the last four, and the engine type check in `bun run check` (session
+  `my4k7qnc-v6mnk5`, `e620329`).
 - Filed, not yet placed in the order: "Follow-up: bare identity values" and
   "Follow-up for export: writer refusals", both below. T08b inherits the import
   side of "Found while drafting T09c".
@@ -858,10 +861,18 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 1. **`bun run verify` can pass on a tree that CI refuses.** CI type-checks with
    `tsconfig.engine.json`, which leaves out `tools/chadwick/node.d.ts`. A Format test
    imports `translate.ts`, so a new import there can bring a file with Node calls into
-   that program. V05's first tree did, and only `bun run engine` showed it. Proposal:
-   `bun run check` also runs `tsc --noEmit -p tsconfig.engine.json`. It changes a gate,
-   so it needs the owner's OK. Until then, a task that touches `tools/chadwick/` names
-   `bun run engine` in its "Done when".
+   that program. V05's first tree did, and only `bun run engine` showed it. Done in V06
+   with the owner's OK of 2026-12-25: `bun run check` also runs
+   `tsc --noEmit -p tsconfig.engine.json`.
+
+## Left by V06
+
+1. **A bare zero in `agreement`.** `tools/chadwick/game-records.ts` takes a missing
+   `crossingOrder` count as `constant(0)`. It should be `Number.ReducerSum.initialValue`,
+   as in `increment` in `tally.ts`. Fix it with the next change to that file.
+2. **The lint does not see that zero.** The rule for bare identity values passes
+   `constant(0)` as the default of a count. A rule for it belongs in the skills
+   repository's lint, beside the proposal in "Left by V04", and needs the owner's OK.
 
 ## Q02: timing in CI
 
