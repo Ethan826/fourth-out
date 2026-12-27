@@ -154,7 +154,7 @@ play,1,0,v1,31,.B.CBBC,W
 com,"$walk awarded with the count 3-2 (OBR rule 8.02(c))"
 play,1,0,v2,00,S,K
 com,"$strikeout recorded with the count 0-1 (OBR rule 8.02(c))"
-play,1,0,v3,30,BBBBB,W
+play,1,0,v3,30,BBBBB,W.1-2
 com,"$plate appearance went on after ball four, umpire's count 3-0 (OBR rule 8.02(c))"
 `)
   expect(result.projection.leftOut).toEqual([])

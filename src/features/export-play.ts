@@ -11,12 +11,15 @@ import type { RunnerOutcome } from "../domain/outcomes.ts"
 import { batterOutOnAdvance, mainOutOrigins } from "../domain/out-chain.ts"
 import { batterDefaultsToOut } from "../domain/plays.ts"
 import { decodeRawPlayLine, decodeStatedPlay } from "../domain/raw-line.ts"
-import type { ResolvedOutcomes, Resolution } from "../domain/resolution.ts"
+import type {
+  ResolvedDestination, ResolvedOutcomes, Resolution,
+} from "../domain/resolution.ts"
 import { implicationOf, type RunnerPlayPart } from "../domain/runner-parts.ts"
 import type { ExportRow } from "./export-cursor.ts"
 import type { RecordedPlay } from "./export-divergence.ts"
 import { sameExportState } from "./export-state.ts"
 import { normalizePlay } from "./line.ts"
+import { staysUnstated } from "./resolve.ts"
 import { step } from "./step.ts"
 
 const reasons = LeftOutReason.enums
@@ -30,24 +33,61 @@ const counted = (outcomes: ResolvedOutcomes, origin: RunnerOrigin) =>
       Match.orElse(() => false),
     ))
 
-/** Remove stated crossings that did not score (ruling 8). */
+/**
+ * Write resolved advances for runners without a stated or part-implied
+ * outcome, and omit crossings that did not score. With no resolution,
+ * return the play as recorded.
+ */
 export const writtenPlay = (
   play: ExportPlay, resolution: Option.Option<Resolution>,
 ): ExportPlay => Option.match(resolution, {
   onNone: () => play,
-  onSome: ({ play: { outcomes } }) => filterCrossings(play, outcomes),
+  onSome: ({ play: { outcomes } }) => writeOutcomes(play, outcomes),
 })
 
-const filterCrossings = (
+const writeOutcomes = (
   play: ExportPlay, outcomes: ResolvedOutcomes,
 ): ExportPlay => {
-  const keep = (outcome: Option.Option<RunnerOutcome>, origin: RunnerOrigin) =>
-    Option.filter(outcome, () => counted(outcomes, origin))
+  const write = (parts: ReadonlyArray<RunnerPlayPart>) => {
+    const named = partsOrigins(parts)
+    return (stated: Option.Option<RunnerOutcome>, origin: RunnerOrigin) =>
+      Option.filter(
+        Option.orElse(stated, () => implicitAdvance(outcomes, named, origin)),
+        () => counted(outcomes, origin),
+      )
+  }
   return Match.valueTags(play, {
     [GameEventKind.enums.BatterPlay]: (each) =>
-      ({ ...each, runners: Rec.map(each.runners, keep) }),
+      ({ ...each, runners: Rec.map(each.runners, write(each.alongside)) }),
     [GameEventKind.enums.RunnerPlay]: (each) =>
-      ({ ...each, runners: Rec.map(each.runners, keep) }),
+      ({ ...each, runners: Rec.map(each.runners, write(each.parts)) }),
+  })
+}
+
+/** Only a runner on base who moved without being named needs an advance. */
+const implicitAdvance = (
+  outcomes: ResolvedOutcomes, named: ReadonlyArray<Base>, origin: RunnerOrigin,
+): Option.Option<RunnerOutcome> => {
+  if (origin === RunnerOrigin.enums.Batter || Arr.contains(named, origin)) {
+    return Option.none()
+  }
+  const moved = Option.filter(outcomes[origin],
+    (each) => !staysUnstated(origin, each))
+  return Option.flatMap(moved, ({ destination }) => plainAdvance(destination))
+}
+
+const plainAdvance = (
+  destination: ResolvedDestination,
+): Option.Option<RunnerOutcome> => {
+  const plain = { credits: Arr.empty(), cause: Option.none() }
+  return Match.valueTags(destination, {
+    [DestinationKind.enums.Reached]: ({ base }) =>
+      Option.some({ ...plain, _tag: DestinationKind.enums.Reached, base }),
+    [DestinationKind.enums.Home]: () => Option.some({
+      ...plain, _tag: DestinationKind.enums.Home, order: Option.none(),
+      runMark: Option.none(), rbi: Option.none(),
+    }),
+    [DestinationKind.enums.Out]: () => Option.none(),
   })
 }
 
