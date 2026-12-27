@@ -27,8 +27,9 @@ The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05,
 `my4k7qnc-v6mnk5`, 2026-12-26, `e620329`), so the lint covers all of `tools/chadwick/`.
 The vendored skills are v6.1.0 since 2026-12-27.
 T09h, the divergence mark's `com` record, is done (session `my62i33w-k6xz35`,
-2026-12-27, `9bbfd9f`). Next, for the owner to approve: "Left by T09h", item 1, the
-export's missing forced advances.
+2026-12-27, `9bbfd9f`). T09i, every
+runner's advance stated in the exported line, is done (session `my66ebt8-df9p24`,
+2026-12-27, `508055a`). The owner has not chosen what comes next.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -879,30 +880,42 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 
 ## Left by T09h
 
-1. **The export leaves out forced advances.** A walk, intentional walk or hit
-   batsman with a runner on first is written as a bare `W` when the scorer did not
-   state the advance, since T09a writes no default outcome. All 5,010 such lines of
-   2023 state it, as `W.1-2`, and `cwevent` reads the bare form wrongly: "runner on 1
-   overtaken by runner on 0 ... game state from this play on may be incorrect". The
-   real-game export check could not show it, because the checker's plays come from
-   lines that already state every advance. It breaks section 11.4's first
-   point. The fix needs a task: which defaults the export states, for every result
-   with an award or a default (section 7.7), and a check over plays whose
-   defaults are unstated.
+1. **The export leaves out forced advances.** Done by T09i (`508055a`). It was "Found by
+   T09d", item 3, filed on 2026-12-18, and never scheduled.
 2. **A note can be missing by type.** Review F1: `batterNote` and `pitchNote` in
    `src/features/export-divergence.ts` return an `Option`, so a marked event with no
    known count, or with neither ball four nor strike three pending, would be written
    with no comment. The step's checks make both impossible today. Make the note
    total, or stop the export there.
-3. **A bare empty separator in tests.** Review F2: `.join("")` in
-   `export-divergence-walkoff.test.ts`, as in three other places under `test/`. The lint does not report it there. A rule belongs in the skills repository's
-   lint, beside the proposals in "Left by V04" and "Left by V06", and needs the
-   owner's OK.
+3. **A bare empty separator in tests.** Review F2: `.join("")` in three places under
+   `test/`: `test/support/orders.test.ts` and twice in `test/format/handoff-v1.test.ts`.
+   T09i fixed a fourth. The lint does not report it there. A rule belongs in the
+   skills repository's lint, beside the proposals in "Left by V04" and "Left by V06",
+   and needs the owner's OK.
 4. **Two generated-game tests time out under load.** In `step-coverage-orders.test.ts`,
    "two crossings stated out of order, refused" (also seen in V02) and "a strikeout at
    an unknown count refused by its pitch" passed 5 s once in the implementer's run,
    with the Mac's load average near 60. On GitHub's runner the first takes 609 ms
    alone and no core test passes 862 ms (2026-12-27), so the machine was the cause.
+
+## Left by T09i
+
+1. **A tied walk-off home run inside the park, with runners on.** Replay counts only
+   the winning run, so with the bases loaded the export writes `HR7/IPHR.3-H`. `cwevent`
+   sends the batter home on any `HR`, so it has one crossing too many. The two real
+   walk-offs of this kind, `CLE201608190` and `SFN201305250`, do not show it, since the
+   batter's own run won both. Decide whether the step should refuse a home run
+   there: a hit that drives in the winning run is credited with no more bases than
+   that run needs.
+2. **Property L8 timed out once.** `test/features/properties-acts.test.ts` passed 5 s in
+   the task reviewer's run on the busy Mac. On GitHub's runner no core test takes more
+   than 935 ms (2026-12-27). It is the same cause as "Left by T09h", item 4.
+3. **Bare zeros in a test.** Review F1: `test/features/export-advance-subsets.test.ts`
+   starts two sums at `0`. Sum the mapped counts with `Number.ReducerSum`. The lint
+   does not report either form in tests; add that to the proposal in "Left by V06".
+4. **Filed work can sit unseen.** The defect T09i fixed was in this file for nine days
+   and in every export report, and the coordinator filed it a second time. "Where to
+   start" should list the open items of the "Found by" and "Left by" sections.
 
 ## Q02: timing in CI
 
@@ -949,10 +962,9 @@ invalid, so each is a task.
    `6.1X2;B-1`. An out the scorer recorded without the fielders who made it is
    refused by name, never written without them (owner, 2026-12-18: "As
    recommended."), since no real file has one and `cwevent` counts no out for it.
-3. **Every moving runner stated.** The export writes only the outcomes the
-   scorer stated and leaves defaults implicit (T09c ruling 8). The files state
-   every runner who moves, and `cwevent` does not infer them: section 13.6's
-   walk-off `HR` in the tenth scores one run where the replay scores two.
+3. **Every moving runner stated.** Done by T09i (`508055a`). The export wrote only the
+   outcomes the scorer stated and left defaults implicit (T09c ruling 8), while the
+   files state every runner who moves and `cwevent` infers none of them.
 
 ## Found by T09e
 

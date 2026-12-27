@@ -21,7 +21,8 @@ a JSON Lines handoff file (T07b). Real games from Retrosheet replay through
 the step and are checked against Chadwick's `cwevent` (T08a, T08a2), and catcher's
 interference is accepted after an in-play pitch, as Retrosheet writes it (T06f). Records
 are written as Retrosheet event file text (T09a), a play marked as a divergence from
-the rules included, with a comment that names it (T09h). The order of the rest is in
+the rules included, with a comment that names it (T09h), and each line
+states every runner's advance (T09i). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 

@@ -190,8 +190,9 @@ All are the coordinator's, settled, from the design unless marked.
      run and every `V` of the trailing run is an award. At an unknown count the
      walk cannot be written (ruling 11).
    - The play: the recorded play less every `home` outcome whose crossing does
-     not count in the play row's resolution (section 11.2). The writer ignores
-     `order`, `forceRemovedAtOut` and `assertedBatter`.
+     not count in the play row's resolution (section 11.2). (Replaced in part by
+     T09i on 2026-12-27: the line also states the advance of each runner moved by
+     an award or a default.) The writer ignores `order`, `forceRemovedAtOut` and `assertedBatter`.
 9. **`listed`** for the check (ruling 10) is the order in which each origin
    first appears in the writer's text: the batter when his result defaults to an out
    (`batterDefaultsToOut`, `src/domain/plays.ts`); then the runners of the

@@ -2741,7 +2741,7 @@ The handoff codec needs `Ledger`, `Entry`, `EntryId`, `GameSetup` and
 | base-running events | [RN: The event field of the play record] | import and export |
 | modifiers of section 7.5 | [RN: Play modifiers and explanations] | import and export |
 | hit locations such as `78` in `D8/78` | [RN: Play modifiers and explanations] | unverified; kept as text and exported as read, with no check |
-| advances, fielder groups, `E` in groups, `(UR)`, `(RBI)`, `(NR)`, `(TUR)`, `(WP)`, `(PB)`, `(SB2)`, `(CS3(15))` | [RN: Event advances] | import and export |
+| advances, fielder groups, `E` in groups, `(UR)`, `(RBI)`, `(NR)`, `(TUR)`, `(WP)`, `(PB)`, `(SB2)`, `(CS3(15))` | [RN: Event advances] | import and export; export also states the advances a play gives by award or default (section 11.5) |
 | `start`, `sub` (position 11 is a pinch hitter, 12 a pinch runner) | [RN: Other records] | import and export |
 | 10 for the DH; the batting-slot value for a pitcher not in the order | none | unverified; the importer refuses a record it cannot place until the builder checks the live page |
 | `radj` | [RN: Other records] | import checked against the derived runner by `importEventFile` (section 8.11); export written from the replay |
@@ -2909,6 +2909,14 @@ The promises, for a game whose replay applies every row:
    a divergence mark (section 7.10) gives the same state once the scorer puts
    the mark back. Until then import refuses it. A game whose marked events are
    all written is still `exportComplete`.
+   A line also states the advance of each runner whom an award or a default
+   moved, when the scorer did not state it and no part of the play moves him
+   (owner, 2026-12-27; T09i): `W.1-2`, `HR.3-H;2-H;1-H`. Real files state all
+   105,992 such advances of 2010 to 2019 and 2023, and `cwevent` infers none. A
+   runner who stays and the batter's own default are not written. The state
+   is the same on re-import, but there the advance is a stated outcome, which a
+   later correction does not recompute (ruling R7). The ledger and the handoff
+   keep only what the scorer stated.
 2. Never altered. An event that export cannot write under promise 1 is
    never written in an altered form, such as a play with a counted
    crossing left out. It is in `leftOut` with its `EventRef` and a
