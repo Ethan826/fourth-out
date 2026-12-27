@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest"
+import { String as Str } from "effect"
 import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import { LeftOutReason } from "../../src/domain/export.ts"
 import { boxFourLedger, continued, kinds, markedWalk, pitches } from
@@ -12,12 +13,14 @@ import { dueForStrikeouts } from "../support/worked/setup.ts"
 
 const { First, Second, Third } = Base.enums
 const outs = dueForStrikeouts(51)
-const firstEightAndTopNine = outs.map((batter, index) => {
+const strikeoutLine = (batter: string, index: number) => {
   const half = Math.floor(index / 3)
   const inning = String(Math.floor(half / 2) + 1)
   const side = String(half % 2)
   return `play,${inning},${side},${batter},00,,K\n`
-}).join("")
+}
+const firstEightAndTopNine =
+  Str.ReducerConcat.combineAll(outs.map(strikeoutLine))
 
 it.each([
   { reason: LeftOutReason.enums.ReimportRefused, batter: reached(Second) },
@@ -35,8 +38,8 @@ it.each([
     const result = expectDivergenceFile(ledger,
       boxFourOpening + firstEightAndTopNine +
       `play,9,1,b7,00,,W
-play,9,1,b8,00,,W
-play,9,1,b9,00,,W
+play,9,1,b8,00,,W.1-2
+play,9,1,b9,00,,W.2-3;1-2
 `)
     const game = gameOf(ledger)
     expect(result.projection.leftOut).toEqual(game.events.slice(-6)

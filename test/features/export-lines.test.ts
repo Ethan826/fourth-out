@@ -47,7 +47,7 @@ it("case 1 writes the empty NP, substitution and Ripken's whole pitch field",
     complete(result)
     expect(result.text).toEqual(opening + boxFourText +
       'play,1,1,ripkc001,00,,NP\nsub,r1,"r1",0,0,1\n' +
-      "play,1,1,ripkc001,30,.BBBB,W\n")
+      "play,1,1,ripkc001,30,.BBBB,W.3-H;2-3;1-2\n")
     expect(playRecords(result).at(-2)?.sources).toEqual([])
     expect(result.projection.records.at(-2)?.sources)
       .toEqual([eventRef("10@A#0")])
@@ -73,7 +73,7 @@ it("case 3 writes both NP lines before the signaled walk", () => {
 it("writes trailing awards separately from thrown automatic balls", () => {
   const result = projected(signaledWalk)
   complete(result)
-  expect(result.text).toContain("play,1,1,murre001,31,BCVVV,IW\n")
+  expect(result.text).toContain("play,1,1,murre001,31,BCVVV,IW.2-3;1-2\n")
   const automatic = projected(ledgerOf(
     thrown(PitchOutcome.enums.AutomaticBall), signal))
   complete(automatic)
@@ -162,7 +162,7 @@ it("repeats the pitch field after a mid-count pitching change", () => {
   complete(result)
   expect(result.text).toContain(
     'play,1,1,ripkc001,20,BB,NP\nsub,r1,"R1",0,0,1\n' +
-    "play,1,1,ripkc001,30,BB.BB,W\n")
+    "play,1,1,ripkc001,30,BB.BB,W.3-H;2-3;1-2\n")
 })
 
 it("marks a continuing foul-fly error in the next line", () => {
