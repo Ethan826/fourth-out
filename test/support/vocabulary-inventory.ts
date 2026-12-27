@@ -16,6 +16,9 @@ import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
 import { HandoffProblem } from "../../src/domain/handoff-problem.ts"
 import { GameEndReason, GameStatusTag } from "../../src/domain/game-status.ts"
 import { ReachedOnTag } from "../../src/domain/state.ts"
+import {
+  CardChangeKind, CardElementKind, CardStanding, RowEnding,
+} from "../../src/domain/scorecard.ts"
 import { ReplayOutcome, ReplayResult } from "../../src/domain/replay.ts"
 import { RecordPlace } from "../../src/domain/decisions.ts"
 import { DesignatedHitterStatus } from "../../src/domain/designated-hitter.ts"
@@ -69,6 +72,7 @@ const bases = "src/domain/bases.ts"
 const positions = "src/domain/positions.ts"
 const pitch = "src/domain/pitch.ts"
 const plays = "src/domain/plays.ts"
+const scorecard = "src/domain/scorecard.ts"
 
 /** A vocabulary that owns all its values. */
 const own = (
@@ -84,6 +88,10 @@ const spreading = (
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
+  CardChangeKind: own(CardChangeKind, scorecard),
+  CardElementKind: own(CardElementKind, scorecard),
+  CardStanding: own(CardStanding, scorecard),
+  RowEnding: own(RowEnding, scorecard),
   PitchMarker: own(PitchMarker, "src/domain/export-records.ts"),
   LeftOutReason: own(LeftOutReason, "src/domain/export.ts"),
   ExportResultKind: own(ExportResultKind, "src/domain/export.ts"),

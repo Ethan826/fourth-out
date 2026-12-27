@@ -67,8 +67,9 @@ declare const process: { cwd: () => string }
  * noMark, UnmarkedPitch and UnmarkedBatterPlay, bringing the total to 639.
  * T09h removes the two unmarked schemas and adds eleven exports for the
  * narrower batter play, divergence records, projection and comment writer.
+ * S01 adds seventeen exports for the scorecard and its replay facts.
  */
-const exportsAddedByT02 = 648
+const exportsAddedByT02 = 665
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>
