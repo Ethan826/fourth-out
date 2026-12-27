@@ -5,6 +5,7 @@ import {
 } from "../../domain/export.ts"
 import { BatterResult } from "../../domain/plays.ts"
 import { baseDigits, teamDigits } from "./digits.ts"
+import { writeDivergence } from "./divergence.ts"
 import {
   InvalidWalkAwards, MissingWalkAwards, UnexpectedWalkAwards,
   refuse, writeText, type Written,
@@ -46,6 +47,7 @@ const writeRecord = (record: ExportRecord, recordIndex: number): Written =>
       writeText(recordIndex, "text", record.text, true),
       (comment) => `com,${comment}`,
     ),
+    [kinds.Divergence]: (record) => writeDivergence(record, recordIndex),
     [kinds.RunnerPlaced]: (record) => Result.map(
       writeText(recordIndex, "playerId", record.playerId),
       (id) => `radj,${id},${baseDigits[record.base]}`,

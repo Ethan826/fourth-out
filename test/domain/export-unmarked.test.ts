@@ -1,56 +1,51 @@
-import { describe, expect, it } from "@effect/vitest"
+import { expect, expectTypeOf, it } from "@effect/vitest"
 import { Result, Schema } from "effect"
 import { Base } from "../../src/domain/bases.ts"
 import { RuleDivergence } from "../../src/domain/divergence.ts"
-import { BatterPlay, Pitch } from "../../src/domain/events.ts"
-import { ExportPlay, PitchSequenceItem } from "../../src/domain/export.ts"
+import { ExportPlay, PitchMarker, PitchSequenceItem } from
+  "../../src/domain/export.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
-import { batterPlay, home, pitch } from "../support/encoded.ts"
-import { decoded } from "../support/issues.ts"
+import { strictParsing } from "../../src/domain/strict.ts"
+import { batterPlay, pitch } from "../support/encoded.ts"
+import { between, stolenBase, throwTo } from "../support/plays.ts"
 
-const kinds = RuleDivergence.enums
-const walk = batterPlay(BatterResult.enums.Walk, "d1", {
-  runners: { [Base.enums.Third]: home() },
+type MemberKeys<Each> = Each extends unknown ? keyof Each : never
+
+it("has no divergence key on any decoded play or pitch sequence member", () => {
+  expectTypeOf<Extract<"divergence", MemberKeys<ExportPlay>>>().toBeNever()
+  expectTypeOf<Extract<"divergence", MemberKeys<PitchSequenceItem>>>().toBeNever()
 })
-const markedWalk = { ...walk, divergence: kinds.MissedCountWalk }
-const ball = pitch(PitchOutcome.enums.Ball)
-const markedBall = {
-  ...ball,
-  divergence: {
-    kind: kinds.MissedCountContinued, umpireCount: { balls: 3, strikes: 2 },
-  },
+
+const decodePlay = Schema.decodeUnknownResult(ExportPlay, strictParsing)
+const decodePitch = Schema.decodeUnknownResult(PitchSequenceItem, strictParsing)
+const walkMark = RuleDivergence.enums.MissedCountWalk
+const pitchMark = {
+  kind: RuleDivergence.enums.MissedCountContinued,
+  umpireCount: { balls: 3, strikes: 2 },
 }
 
-describe("the export writer's input refuses a divergence mark", () => {
-  it("an export play decodes without the mark and is refused with it", () => {
-    expect(Result.isSuccess(Schema.decodeUnknownResult(ExportPlay)(walk)))
+it.each([
+  batterPlay(BatterResult.enums.Walk, "d1"),
+  between([stolenBase(Base.enums.Second)]),
+].map((event) => ({ event })))(
+  "strictly rejects a divergence key on a $event._tag", ({ event }) => {
+    expect(Result.isSuccess(decodePlay(event))).toBe(true)
+    expect(Result.isFailure(decodePlay({ ...event, divergence: walkMark })))
       .toBe(true)
-    expect(Result.isFailure(Schema.decodeUnknownResult(ExportPlay)(markedWalk)))
-      .toBe(true)
-  })
-
-  it("a pitch item decodes without the mark and is refused with it", () => {
-    expect(Result.isSuccess(Schema.decodeUnknownResult(PitchSequenceItem)(ball)))
-      .toBe(true)
-    expect(Result.isFailure(
-      Schema.decodeUnknownResult(PitchSequenceItem)(markedBall),
-    )).toBe(true)
-  })
-
-  it("a marked recorded play or pitch is refused on encoding", () => {
-    const play = decoded(Schema.decodeUnknownResult(BatterPlay)(markedWalk))
-    const thrown = decoded(Schema.decodeUnknownResult(Pitch)(markedBall))
-    expect(Result.isFailure(Schema.encodeResult(ExportPlay)(play))).toBe(true)
-    expect(Result.isFailure(Schema.encodeResult(PitchSequenceItem)(thrown)))
+    expect(Result.isFailure(decodePlay({ ...event, divergence: undefined })))
       .toBe(true)
   })
 
-  it("the same play and pitch unmarked encode", () => {
-    const play = decoded(Schema.decodeUnknownResult(BatterPlay)(walk))
-    const thrown = decoded(Schema.decodeUnknownResult(Pitch)(ball))
-    expect(Schema.encodeResult(ExportPlay)(play)).toEqual(Result.succeed(walk))
-    expect(Schema.encodeResult(PitchSequenceItem)(thrown))
-      .toEqual(Result.succeed(ball))
+it.each([
+  pitch(PitchOutcome.enums.Ball),
+  throwTo(Base.enums.First),
+  { _tag: PitchMarker.enums.RunnerPlay },
+].map((event) => ({ event })))(
+  "strictly rejects a divergence key on a $event._tag", ({ event }) => {
+    expect(Result.isSuccess(decodePitch(event))).toBe(true)
+    expect(Result.isFailure(decodePitch({ ...event, divergence: pitchMark })))
+      .toBe(true)
+    expect(Result.isFailure(decodePitch({ ...event, divergence: undefined })))
+      .toBe(true)
   })
-})

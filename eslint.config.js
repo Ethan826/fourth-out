@@ -19,8 +19,8 @@ export default buildConfig({
   vocabularies: [
     { constant: "LeftOutReason", module: "src/domain/export.ts", names: ["reimportRefused", "reimportStateDiffers", "notInSubset"] },
     { constant: "ExportResultKind", module: "src/domain/export.ts", names: ["exportComplete", "exportIncomplete"] },
-    { constant: "PitchMarker", module: "src/domain/export.ts", names: ["runnerPlayMarker"] },
-    { constant: "ExportRecordKind", module: "src/domain/export.ts", names: ["gameIdRecord", "versionRecord", "infoRecord", "startRecord", "subRecord", "playRecord", "commentRecord", "runnerPlacedRecord", "responsibilityOverrideRecord"] },
+    { constant: "PitchMarker", module: "src/domain/export-records.ts", names: ["runnerPlayMarker"] },
+    { constant: "ExportRecordKind", module: "src/domain/export-records.ts", names: ["gameIdRecord", "versionRecord", "infoRecord", "startRecord", "subRecord", "playRecord", "commentRecord", "divergenceRecord", "runnerPlacedRecord", "responsibilityOverrideRecord"] },
     {
       constant: "HandoffProblem", module: "src/domain/handoff-problem.ts",
       names: ["brokenJson", "invalidEntry", "noncanonicalEntry"],

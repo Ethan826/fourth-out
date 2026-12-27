@@ -1,11 +1,11 @@
 import { Array as Arr, Option, String } from "effect"
 import type { Base } from "../../domain/bases.ts"
-import type { BatterPlay } from "../../domain/events.ts"
+import type { ExportBatterPlay } from "../../domain/export-records.ts"
 import type { FieldingPosition } from "../../domain/positions.ts"
 import { digitsOf, originDigits } from "./digits.ts"
 import { parenthetical } from "./credits.ts"
 
-type Play = typeof BatterPlay.Type
+type Play = typeof ExportBatterPlay.Type
 
 /** Spell the selected runner outs and the batter's fielders (T09e R2). */
 export const writeChain = (
