@@ -96,6 +96,7 @@ it("reports the first projection refusal when two records are faulty", () => {
   assert(first !== undefined && second !== undefined)
   const records = prepared.export.projection.records
   const broken = (breakFirst: boolean) => records.map((record, index) => {
+    if (!Predicate.isTagged(record, ExportRecordKind.enums.Play)) return record
     if (index === second) return { ...record, sources: [] }
     if (!breakFirst || index !== first) return record
     return { ...record, sources: record.sources.map((source) =>

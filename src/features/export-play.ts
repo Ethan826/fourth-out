@@ -2,7 +2,7 @@ import {
   Array as Arr, Match, Option, Record as Rec, Result, Schema, Struct,
 } from "effect"
 import { Base, DestinationKind, RunnerOrigin } from "../domain/bases.ts"
-import type { EventRef } from "../domain/effective.ts"
+import type { BatterPlayDivergence } from "../domain/divergence.ts"
 import { GameEventKind } from "../domain/events.ts"
 import {
   ExportPlay, LeftOutReason, PlayRecord,
@@ -13,7 +13,8 @@ import { batterDefaultsToOut } from "../domain/plays.ts"
 import { decodeRawPlayLine, decodeStatedPlay } from "../domain/raw-line.ts"
 import type { ResolvedOutcomes, Resolution } from "../domain/resolution.ts"
 import { implicationOf, type RunnerPlayPart } from "../domain/runner-parts.ts"
-import type { GameState } from "../domain/state.ts"
+import type { ExportRow } from "./export-cursor.ts"
+import type { RecordedPlay } from "./export-divergence.ts"
 import { sameExportState } from "./export-state.ts"
 import { normalizePlay } from "./line.ts"
 import { step } from "./step.ts"
@@ -120,7 +121,8 @@ const statedInput = (play: ExportPlay) =>
 /** Validate the line's decoded facts using the normalizer and step (10). */
 export const checkPlay = (
   record: typeof PlayRecord.Type, play: ExportPlay,
-  before: GameState, after: GameState, ref: EventRef,
+  { before, after, event: ref }: ExportRow["row"],
+  mark: Option.Option<typeof BatterPlayDivergence.Type>,
 ): Option.Option<LeftOutReason> => {
   const checked = Result.gen(function* () {
     const input = yield* statedInput(play)
@@ -130,7 +132,8 @@ export const checkPlay = (
       inning: encoded.inning, side: encoded.team, batter: encoded.batterId,
       ...Struct.pick(encoded, ["count", "pitches"]), play: input,
     })
-    const event = yield* normalizePlay(before, stated, raw)
+    const normalized = yield* normalizePlay(before, stated, raw)
+    const event = restoreMark(normalized, mark)
     return yield* step(before, { ref, event, versions: [ref.version] })
   })
   return Result.match(checked, {
@@ -140,3 +143,11 @@ export const checkPlay = (
       : Option.some(reasons.ReimportStateDiffers),
   })
 }
+
+/** Restore the scorer's mark, which the play field itself cannot supply. */
+const restoreMark = (
+  play: RecordedPlay, divergence: Option.Option<typeof BatterPlayDivergence.Type>,
+): RecordedPlay => Match.valueTags(play, {
+  [GameEventKind.enums.BatterPlay]: (batter) => ({ ...batter, divergence }),
+  [GameEventKind.enums.RunnerPlay]: (runner) => runner,
+})

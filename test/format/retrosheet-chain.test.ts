@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest"
 import { Arbitrary, Array as Arr, Result, Schema } from "effect"
 import { Base, DestinationKind, PlateBase, RunnerOrigin }
   from "../../src/domain/bases.ts"
-import { BatterPlay } from "../../src/domain/events.ts"
+import { ExportBatterPlay } from "../../src/domain/export-records.ts"
 import { mainOutOrigins } from "../../src/domain/out-chain.ts"
 import { BattedBallType, BatterResult, PlayMark, RbiMark, RunMark, RunnerPlayKind }
   from "../../src/domain/plays.ts"
@@ -203,7 +203,8 @@ const advanceCases = [
 
 it.each(advanceCases)("chains and writes $expected",
   ({ play, expected, chain }) => {
-    const normalized = decoded(Schema.decodeUnknownResult(BatterPlay)(play))
+    const normalized = decoded(
+      Schema.decodeUnknownResult(ExportBatterPlay)(play))
     expect(mainOutOrigins(normalized)).toEqual(chain)
     expect(encodeEventField(normalized)).toEqual(Result.succeed(expected))
     readBack(play)

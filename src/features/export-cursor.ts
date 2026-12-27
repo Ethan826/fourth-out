@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Predicate } from "effect"
 import type { EventRef } from "../domain/effective.ts"
 import type { GameEvent } from "../domain/events.ts"
+import type { DivergenceRecord } from "../domain/export-records.ts"
 import {
   ExportRecordKind, LeftOutReason, PitchMarker, type ExportRecord,
   type LeftOut, type PitchSequenceItem, type PlayRecord,
@@ -30,6 +31,8 @@ export interface HeldItem {
   readonly ref: EventRef
   /** The count immediately before this item. */
   readonly count: Count
+  /** Note to emit with the line that carries this item, if marked. */
+  readonly note: Option.Option<DivergenceRecord>
 }
 
 /** The projection accumulated while walking the applied rows. */
@@ -63,6 +66,23 @@ export const initialCursor = (records: ReadonlyArray<ExportRecord>):
 /** Append a record to the file. */
 export const appendRecord = (cursor: ExportCursor, record: ExportRecord):
   ExportCursor => ({ ...cursor, records: Arr.append(cursor.records, record) })
+
+/** Append a note for the preceding record's event, if it was marked. */
+export const appendNote = (
+  cursor: ExportCursor, note: Option.Option<DivergenceRecord>,
+): ExportCursor => Option.match(note, {
+  onNone: () => cursor,
+  onSome: (record) => appendRecord(cursor, record),
+})
+
+/** Append a play line followed by the notes for the pitches it holds. */
+export const appendPlayRecord = (
+  cursor: ExportCursor, record: typeof PlayRecord.Type,
+): ExportCursor => ({
+  ...cursor,
+  records: Arr.appendAll(Arr.append(cursor.records, record),
+    Arr.getSomes(Arr.map(cursor.held, ({ note }) => note))),
+})
 
 /** All the held effective references, in their recorded order. */
 export const heldRefs = (cursor: ExportCursor) =>
@@ -119,7 +139,7 @@ export const noPlay = (cursor: ExportCursor, state: GameState):
 export const continuingLine = (
   cursor: ExportCursor, record: typeof PlayRecord.Type,
 ): ExportCursor => ({
-  ...appendRecord(cursor, record),
+  ...appendPlayRecord(cursor, record),
   history: Arr.append(wholePitches(cursor), {
     _tag: PitchMarker.enums.RunnerPlay,
   }),

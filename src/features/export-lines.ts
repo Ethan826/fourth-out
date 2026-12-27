@@ -1,4 +1,4 @@
-import { Array as Arr, Equal, Option, Predicate } from "effect"
+import { Array as Arr, Equal, Option, Predicate, Struct } from "effect"
 import { GameEventKind, type ObservedCount } from "../domain/events.ts"
 import { LeftOutReason, type ExportPlay, type PlayRecord } from
   "../domain/export.ts"
@@ -6,9 +6,10 @@ import { PitchOutcome, type Count } from "../domain/pitch.ts"
 import { BatterResult } from "../domain/plays.ts"
 import { ballsForWalk } from "./count.ts"
 import {
-  appendRecord, continuingLine, flushHeld, heldCheckpoint, lineCount, noPlay,
-  stopAt, type ExportCursor, type ExportRow,
+  appendNote, appendPlayRecord, continuingLine, flushHeld, heldCheckpoint,
+  lineCount, noPlay, stopAt, type ExportCursor, type ExportRow,
 } from "./export-cursor.ts"
+import { batterMark, batterNote, type RecordedPlay } from "./export-divergence.ts"
 import { checkPlay, writtenPlay } from "./export-play.ts"
 import { sameExportState } from "./export-state.ts"
 
@@ -68,30 +69,41 @@ const unreadableCount = (
 
 /** Write a play only after validating the decoded line (rulings 8–11). */
 export const writePlay = (
-  cursor: ExportCursor, play: ExportPlay, row: ExportRow["row"],
+  cursor: ExportCursor, play: RecordedPlay, row: ExportRow["row"],
 ): ExportCursor => {
   const current = row.before.plateAppearance.count
-  const ready = signaled(play) && Option.isSome(current) &&
-    lastAutomaticBall(cursor)
-    ? flushHeld(cursor, row.before)
-    : cursor
-  const written = writtenPlay(play, row.resolution)
+  const ready = beforePlay(cursor, play, row)
+  const written = writtenPlay(withoutMark(play), row.resolution)
   const count = countFor(ready, written, current)
   const record = playLine(ready, written, row, count)
   const refused = unreadableCount(count, record, written)
     ? Option.some(reasons.ReimportRefused)
-    : checkPlay(record, written, row.before, row.after, row.event)
+    : checkPlay(record, written, row, batterMark(play))
   return Option.match(refused, {
-    onNone: () => acceptPlay(ready, record, play, row),
+    onNone: () => appendNote(acceptPlay(ready, record, written, row),
+      batterNote(play, row)),
     onSome: (reason) => stopAt(ready, [row.event], reason),
   })
 }
+
+const withoutMark = (play: RecordedPlay): ExportPlay =>
+  Predicate.isTagged(play, GameEventKind.enums.BatterPlay)
+    ? Struct.omit(play, ["divergence"]) : play
+
+/** Separate a held automatic ball from the awards of a signaled walk. */
+const beforePlay = (
+  cursor: ExportCursor, play: RecordedPlay, { before }: ExportRow["row"],
+): ExportCursor =>
+  signaled(play) && Option.isSome(before.plateAppearance.count) &&
+    lastAutomaticBall(cursor)
+    ? flushHeld(cursor, before)
+    : cursor
 
 const acceptPlay = (
   cursor: ExportCursor, record: typeof PlayRecord.Type,
   play: ExportPlay, row: ExportRow["row"],
 ): ExportCursor => endsAppearance(play, row)
-  ? { ...appendRecord(cursor, record), held: Arr.empty(), history: Arr.empty(),
+  ? { ...appendPlayRecord(cursor, record), held: Arr.empty(), history: Arr.empty(),
     checkpoint: Option.none() }
   : continuingLine(cursor, record)
 

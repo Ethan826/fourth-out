@@ -3,7 +3,8 @@ import {
   Result, String,
 } from "effect"
 import { Base, DestinationKind, RunnerOrigin } from "../../domain/bases.ts"
-import { GameEventKind, type BatterPlay } from "../../domain/events.ts"
+import { GameEventKind } from "../../domain/events.ts"
+import type { ExportBatterPlay } from "../../domain/export-records.ts"
 import type { ExportPlay } from "../../domain/export.ts"
 import { batterOutOnAdvance, mainOutOrigins } from "../../domain/out-chain.ts"
 import type { BatterPlayOutcomes, CreditGroup, RunnerOutcome } from
@@ -81,7 +82,7 @@ const orderedOutcomes = (play: ExportPlay): BatterPlayOutcomes =>
       ({ ...outcome, credits: creditOrder(outcome.credits) })))
 
 const writeBatter = (
-  play: typeof BatterPlay.Type, recordIndex: number,
+  play: typeof ExportBatterPlay.Type, recordIndex: number,
 ): Written => Result.gen(function* () {
   const chain = mainOutOrigins(play)
   const error = mainErrorGroup(play, chain)
@@ -104,7 +105,7 @@ const writeBatter = (
 
 /** T09f task ruling 4: select the main error from the batter's stored credit order. */
 const mainErrorGroup = (
-  play: typeof BatterPlay.Type, chain: ReadonlyArray<Base>,
+  play: typeof ExportBatterPlay.Type, chain: ReadonlyArray<Base>,
 ) => {
   if (play.result !== results.FieldedOut ||
     Arr.isReadonlyArrayNonEmpty(play.fielders) ||
@@ -133,7 +134,7 @@ const mainErrorShape = (group: typeof CreditGroup.Type) => {
  * A safe batter uses `-`; a credited batter out uses `X` and refuses mixed
  * groups.
  */
-const batterAdvances = (play: typeof BatterPlay.Type,
+const batterAdvances = (play: typeof ExportBatterPlay.Type,
   error: Option.Option<typeof CreditGroup.Type>, chain: ReadonlyArray<Base>,
 ): BatterPlayOutcomes => {
   const outcomes = orderedOutcomes(play)
@@ -165,7 +166,7 @@ const isError = (result: BatterResult) =>
  * or a batter's credited out on an advance (T09g R2).
  */
 const chainSpellsResult = (
-  play: typeof BatterPlay.Type, chain: ReadonlyArray<Base>,
+  play: typeof ExportBatterPlay.Type, chain: ReadonlyArray<Base>,
 ): boolean => Arr.isReadonlyArrayNonEmpty(chain) &&
   (batterOutOnAdvance(play) ||
     Option.exists(play.runners[RunnerOrigin.enums.Batter], (outcome) =>
@@ -173,7 +174,7 @@ const chainSpellsResult = (
 
 /** Refuse missing, excess or forbidden credits by batter result. */
 const writeResult = (
-  play: typeof BatterPlay.Type, chain: ReadonlyArray<Base>, recordIndex: number,
+  play: typeof ExportBatterPlay.Type, chain: ReadonlyArray<Base>, recordIndex: number,
 ): Written => {
   const field = "play.fielders"
   const count = Arr.length(play.fielders)
@@ -200,7 +201,7 @@ const writeResult = (
 }
 
 const writeModifiers = (
-  play: typeof BatterPlay.Type, recordIndex: number,
+  play: typeof ExportBatterPlay.Type, recordIndex: number,
 ): Written => Result.gen(function* () {
   const ball = yield* Option.match(play.battedBall, {
     onNone: () => Result.succeed(String.empty),

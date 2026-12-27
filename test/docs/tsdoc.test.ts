@@ -65,8 +65,10 @@ declare const process: { cwd: () => string }
  * bringing the total to 635.
  * T06g's second correction adds the UmpireCount type and unmarked.ts's
  * noMark, UnmarkedPitch and UnmarkedBatterPlay, bringing the total to 639.
+ * T09h removes the two unmarked schemas and adds eleven exports for the
+ * narrower batter play, divergence records, projection and comment writer.
  */
-const exportsAddedByT02 = 639
+const exportsAddedByT02 = 648
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

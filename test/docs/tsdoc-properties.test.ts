@@ -26,8 +26,9 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * pitch mark, the list entry, the replay's list, `DivergenceNotNeeded`, the
  * marked step and the substitution facts. Its correction adds 2: the
  * raw line's play and pitch, each with a divergence always none.
+ * T09h adds ten for the divergence record schemas and the held pitch note.
  */
-const propertyMinimum = 455
+const propertyMinimum = 465
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)
@@ -203,7 +204,7 @@ Schema.TaggedStruct("named", shared)`
     })
   })
 
-  it("finds at least 343 documented properties under src/", () => {
+  it("documents the required number of properties under src/", () => {
     const sources = sourcesUnder(`${process.cwd()}/src`)
     const result = checkSources(sources, 0, propertyMinimum)
     expect(result.findings).toEqual([])

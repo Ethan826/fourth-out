@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Option, Predicate, Result } from "effect"
+import { Option, Predicate, Result, Struct } from "effect"
 import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import { LeftOutReason } from "../../src/domain/export.ts"
@@ -81,9 +81,11 @@ it("refuses the walk-off single when removing crossings causes a collision", () 
     !Predicate.isTagged(input.event, GameEventKind.enums.BatterPlay)) {
     return expect.unreachable("expected applied batter play")
   }
-  expect(step(row.before, {
-    ...input, event: writtenPlay(input.event, row.resolution),
-  })).toMatchObject(Result.fail({ _tag: "RunnersOnOneBase", base: First }))
+  const written = writtenPlay(Struct.omit(input.event, ["divergence"]),
+    row.resolution)
+  const event = { ...written, divergence: input.event.divergence }
+  expect(step(row.before, { ...input, event }))
+    .toMatchObject(Result.fail({ _tag: "RunnersOnOneBase", base: First }))
 })
 
 it("retains a flushing NP before a known-count signal whose play fails", () => {

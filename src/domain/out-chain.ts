@@ -1,11 +1,11 @@
 import { Array as Arr, Option, Predicate, Struct } from "effect"
 import { Base, DestinationKind, PlateBase, RunnerOrigin } from "./bases.ts"
-import type { BatterPlay } from "./events.ts"
+import type { ExportBatterPlay } from "./export-records.ts"
 import type { RunnerOutcome } from "./outcomes.ts"
 import { BatterResult } from "./plays.ts"
 import type { FieldingPosition } from "./positions.ts"
 
-type Play = typeof BatterPlay.Type
+type Play = typeof ExportBatterPlay.Type
 type Link = readonly [Base, ReadonlyArray<FieldingPosition>]
 
 const next: Readonly<Record<Base, PlateBase>> = {

@@ -1,24 +1,25 @@
 import {
-  Array as Arr, Data, Equal, Match, Option, Order, Predicate, Result,
+  Array as Arr, Data, Equal, Match, Option, Order, Predicate, Result, Struct,
 } from "effect"
 import { Base } from "../domain/bases.ts"
 import type { EventRef } from "../domain/effective.ts"
-import { GameEventKind } from "../domain/events.ts"
+import { GameEventKind, type Pitch, type Substitution } from "../domain/events.ts"
 import {
   ExportRecordKind, ExportResultKind, LeftOutReason,
-  type ExportHeader, type ExportResult, type LeftOut, type PitchSequenceItem,
+  type ExportHeader, type ExportResult, type LeftOut,
 } from "../domain/export.ts"
 import type { Game } from "../domain/game-ledger.ts"
 import { GameStatusTag } from "../domain/game-status.ts"
 import type { EntryId } from "../domain/ledger.ts"
-import { PendingResult } from "../domain/pitch.ts"
+import { PendingResult, type Count } from "../domain/pitch.ts"
 import { ReplayOutcome, ReplayResult } from "../domain/replay.ts"
 import { ReachedOnTag, type GameState } from "../domain/state.ts"
 import {
-  appendRecord, flushHeld, initialCursor, omitEvents, omitHeld, stopAt,
+  appendNote, appendRecord, flushHeld, initialCursor, omitEvents,
+  omitHeld, stopAt,
   type ExportCursor, type ExportRow,
 } from "./export-cursor.ts"
-import { markOf } from "./divergence.ts"
+import { pitchNote, reentryNote } from "./export-divergence.ts"
 import { writeObserved, writePlay } from "./export-lines.ts"
 import { openingRecords, substitutionRecord } from "./export-opening.ts"
 import { sameExportState } from "./export-state.ts"
@@ -125,19 +126,10 @@ const placeBeforeHeld = (
 ): ExportCursor =>
   Arr.isReadonlyArrayNonEmpty(cursor.held) ? place(cursor, state) : cursor
 
-/**
- * A marked event stops the export with `notInSubset`, whatever its kind,
- * until the file can name its divergence (T06g ruling 6).
- */
-const scanMarked = (cursor: ExportCursor, item: ExportRow): ExportCursor =>
-  Option.isSome(markOf(item.input))
-    ? stopAt(cursor, [item.row.event], reasons.NotInSubset)
-    : scanActive(cursor, item)
-
 const scan = (cursor: ExportCursor, item: ExportRow): ExportCursor => {
   const next = cursor.stopped
     ? omitEvents(cursor, [item.row.event], reasons.ReimportStateDiffers)
-    : scanMarked(cursor, item)
+    : scanActive(cursor, item)
   return item.row.before.half !== item.row.after.half ||
     item.row.before.inning !== item.row.after.inning
     ? { ...next, placed: false, placement: Arr.empty() }
@@ -146,8 +138,11 @@ const scan = (cursor: ExportCursor, item: ExportRow): ExportCursor => {
 
 const scanActive = (cursor: ExportCursor, item: ExportRow): ExportCursor =>
   Match.valueTags(item.input, {
-    [kinds.Pitch]: (event) => hold(cursor, item, event),
-    [kinds.PickoffThrow]: (event) => hold(cursor, item, event),
+    [kinds.Pitch]: (event) => holdPitch(cursor, item.row, event),
+    [kinds.PickoffThrow]: (event) => hold(cursor, {
+      item: event, ref: item.row.event,
+      count: item.row.before.plateAppearance.count, note: Option.none(),
+    }),
     [kinds.BatterPlay]: (play) => writePlay(
       place(cursor, item.row.before), play, item.row),
     [kinds.RunnerPlay]: (play) => writePlay(
@@ -163,14 +158,22 @@ const scanActive = (cursor: ExportCursor, item: ExportRow): ExportCursor =>
       stopAt(cursor, [item.row.event], reasons.NotInSubset),
   })
 
-const hold = (
-  cursor: ExportCursor, { row }: ExportRow,
-  item: PitchSequenceItem,
-): ExportCursor => ({
-  ...cursor, held: Arr.append(cursor.held, {
-    item, ref: row.event, count: row.before.plateAppearance.count,
-  }),
-})
+const hold = (cursor: ExportCursor, item: ExportCursor["held"][number]):
+  ExportCursor => ({ ...cursor, held: Arr.append(cursor.held, item) })
+
+/** The umpire's count replaces the superseded count before a marked pitch. */
+const holdPitch = (
+  cursor: ExportCursor, row: ExportRow["row"], pitch: typeof Pitch.Type,
+): ExportCursor => {
+  const { count, pending } = row.before.plateAppearance
+  const checkpoint: Count = Option.map(pitch.divergence,
+    ({ umpireCount }) => umpireCount)
+  return hold(cursor, {
+    item: Struct.omit(pitch, ["divergence"]), ref: row.event,
+    count: Option.orElse(checkpoint, () => count),
+    note: Option.flatMap(pitch.divergence, (mark) => pitchNote(mark, pending)),
+  })
+}
 
 /** A pending terminal pitch cannot be separated from its play (ruling 4). */
 const otherRecord = (cursor: ExportCursor, item: ExportRow): ExportCursor =>
@@ -181,15 +184,22 @@ const otherRecord = (cursor: ExportCursor, item: ExportRow): ExportCursor =>
       ? omitEvents(cursor, [item.row.event], reasons.NotInSubset)
       : stopAt(cursor, [item.row.event], reasons.NotInSubset)
 
+/** Every substitution needs a preceding NP, even without held pitches. */
+const writeSubstitution = (
+  cursor: ExportCursor, sub: typeof Substitution.Type, row: ExportRow["row"],
+): ExportCursor => {
+  const ready = flushHeld(placeBeforeHeld(cursor, row.before), row.before, true)
+  const written = appendRecord(ready, substitutionRecord(sub, row.event))
+  return appendNote(written, Option.map(sub.divergence, reentryNote))
+}
+
 const writeOther = (cursor: ExportCursor, { input, row }: ExportRow):
   ExportCursor => Match.value(input).pipe(
   Match.tag(kinds.Comment, ({ text }) => appendRecord(
     flushHeld(placeBeforeHeld(cursor, row.before), row.before), {
       _tag: records.Comment, sources: [row.event], text,
     })),
-  Match.tag(kinds.Substitution, (sub) => appendRecord(
-    flushHeld(placeBeforeHeld(cursor, row.before), row.before, true),
-    substitutionRecord(sub, row.event))),
+  Match.tag(kinds.Substitution, (sub) => writeSubstitution(cursor, sub, row)),
   Match.tag(kinds.ObservedCount, (count) =>
     writeObserved(place(cursor, row.before), count, row)),
   Match.tag(kinds.ResponsibilityOverride, ({ base, responsiblePitcher }) =>

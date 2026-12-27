@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { Array as Arr, Schema } from "effect"
 import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
-import { BatterPlay } from "../../src/domain/events.ts"
+import { ExportBatterPlay } from "../../src/domain/export-records.ts"
 import { mainOutOrigins } from "../../src/domain/out-chain.ts"
 import { BatterResult } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
@@ -12,7 +12,7 @@ import { decoded } from "../support/issues.ts"
 const { First, Second, Third } = Base.enums
 const { Catcher, FirstBase, SecondBase, ThirdBase, Shortstop } =
   FieldingPosition.enums
-const decode = Schema.decodeUnknownResult(BatterPlay)
+const decode = Schema.decodeUnknownResult(ExportBatterPlay)
 
 const runners = {
   [Third]: out(PlateBase.enums.HomePlate, { credits: [credit(Catcher)] }),
