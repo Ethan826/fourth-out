@@ -10,7 +10,7 @@ statement of what to build. When this file and `vision.md` disagree about
 what is being built, `vision.md` wins. When they disagree about how, this
 file wins.
 
-Status (2026-12-17): the core event model is designed and approved
+Status (2026-12-27): the core event model is designed and approved
 (`docs/plans/2026-12-13-event-model-design.md`). The ledger with its fold
 (T02), the typed events and lineup cards (T03), and the step for pitches,
 runner plays and plate appearances (T04), batter plays (T05), substitutions
@@ -20,7 +20,8 @@ and `receive` joins a ledger from another device (T07a). A game travels as
 a JSON Lines handoff file (T07b). Real games from Retrosheet replay through
 the step and are checked against Chadwick's `cwevent` (T08a, T08a2), and catcher's
 interference is accepted after an in-play pitch, as Retrosheet writes it (T06f). Records
-are written as Retrosheet event file text (T09a). The order of the rest is in
+are written as Retrosheet event file text (T09a), a play marked as a divergence from
+the rules included, with a comment that names it (T09h). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 

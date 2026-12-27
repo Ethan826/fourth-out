@@ -1493,11 +1493,25 @@ is an optional field, allowed only on these events by their schemas:
   never hides another problem.
 - The replay lists every applied marked event among the effective events, with
   its reference, kind and rule (section 8.7).
-- A raw Retrosheet line has no syntax for a mark, so its decoder refuses one,
-  and the export's play and pitch schemas refuse one until the writer can
-  spell it with a `com` record (T09h). The projection leaves a marked event
-  out with `notInSubset`. Import still refuses such a line, and the scorer
-  adds the mark (design change, item 5).
+- A raw Retrosheet line has no syntax for a mark, so its decoder refuses one.
+  Import still refuses such a line, and the scorer adds the mark (design
+  change, item 5).
+- Export writes a marked event as Retrosheet does, then explains it in a `com`
+  record (T09h). The writer's play and pitch types have no mark;
+  the projection removes it and adds a `divergenceRecord` directly after the
+  line that holds the event. That record has no `sources`, since the event is
+  already in that line's. The text of each kind:
+
+  | Mark | Comment |
+  | --- | --- |
+  | `missedCountWalk` | `$walk awarded with the count 3-2 (OBR rule 8.02(c))` |
+  | `missedCountStrikeout` | `$strikeout recorded with the count 1-2 (OBR rule 8.02(c))` |
+  | `missedCountContinued` | `$plate appearance went on after ball four, umpire's count 3-2 (OBR rule 8.02(c))`, or `after strike three` |
+  | `improperReentry` | `$player came back in after leaving the game (OBR rule 5.10(d))` |
+
+- The count field holds the umpire's count only as the count before a marked
+  pitch. A marked walk or strikeout keeps the true count before its last pitch,
+  as all 13 such lines in the 2010 to 2019 and 2023 files do (owner, 2026-12-27).
 
 ## 8. Game state and the step
 
@@ -2649,7 +2663,8 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/domain/replay.ts` | Domain | `ReplayRow<Refusal>`, a row parameterized by the refusal type; `ReplayOf<SetupRefusal, Refusal>`, the replay result with its setup-failure case; `ReplayOutcome`, `ReplayResult` (section 8.7) | domain |
 | `src/domain/decisions.ts` | Domain | `RecordPlace`, `RecordIntent`, and the refusals of section 8.10 that need no Features type | domain |
 | `src/domain/raw-line.ts` | Domain | `RawPlayLine` (stated context plus decoded content), `StatedPlay`, `PitchSequenceItem`, `PitchSequenceItemKind`, `DecodedEventFile`, `DecodedRecord`, `DecodedRecordKind` (sections 8.8 and 8.11) | domain |
-| `src/domain/export.ts` | Domain | `ExportProjection`, `ExportRecord`, `LeftOut`, `ExportResult`, `ExportResultKind`, `LeftOutReason` (section 11.5) | domain |
+| `src/domain/export-records.ts` | Domain | `ExportRecord` and its members, `ExportRecordKind`, `ExportPlay`, `PitchSequenceItem` (sections 7.10 and 11.5) | domain |
+| `src/domain/export.ts` | Domain | `ExportProjection`, `LeftOut`, `ExportResult`, `ExportResultKind`, `LeftOutReason` (section 11.5) | domain |
 | `src/features/fold.ts` | Features | `foldLedger`, `LedgerRefusal` and its members | domain |
 | `src/features/order.ts` | Features | `gameOrder` (the tree walk of section 6.7) | domain |
 | `src/features/force.ts` | Features | `inForce`, `versionInForce`, `undoCandidate` | domain |
@@ -2831,6 +2846,9 @@ the same play, and checks the records an incomplete export writes, with a named
 rule for the end flag of a file that stops early
 (`docs/plans/2026-12-18-T09d-cwevent-round-trip-task.md`).
 
+No checker translation sets a divergence mark, so the real files do not test one.
+T09h's coordinator ran `cwevent` over one exported game with all four kinds.
+
 It runs on synthetic fixtures committed to the repository and on real
 files in `data/retrosheet/` when present. It is a local check, outside
 CI, because CI runs only the core layers (AGENTS.md, "Commands"). It
@@ -2887,7 +2905,10 @@ The promises, for a game whose replay applies every row:
    last of them. A record that writes none, such as the `NP` line
    Retrosheet puts before a pitching change made before the first
    pitch, has its point fixed by the export tranche with its context
-   (section 15).
+   (section 15). One exception (owner, 2026-12-27): the line of an event with
+   a divergence mark (section 7.10) gives the same state once the scorer puts
+   the mark back. Until then import refuses it. A game whose marked events are
+   all written is still `exportComplete`.
 2. Never altered. An event that export cannot write under promise 1 is
    never written in an altered form, such as a play with a counted
    crossing left out. It is in `leftOut` with its `EventRef` and a

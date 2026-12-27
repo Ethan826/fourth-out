@@ -26,7 +26,9 @@ The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05,
 `7afb8ec`). V06, `game`, `play`, `problem` and `replay`, is done (session
 `my4k7qnc-v6mnk5`, 2026-12-26, `e620329`), so the lint covers all of `tools/chadwick/`.
 The vendored skills are v6.1.0 since 2026-12-27.
-T09h, the divergence mark's `com` record, is next.
+T09h, the divergence mark's `com` record, is done (session `my62i33w-k6xz35`,
+2026-12-27, `9bbfd9f`). Next, for the owner to approve: "Left by T09h", item 1, the
+export's missing forced advances.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -665,8 +667,8 @@ What the audit cannot yet do, and what it waits on:
    ball four, 2 count fields that say so, 1 strikeout on two strikes and 1
    improper re-entry. The design change,
    `docs/plans/2026-12-18-rule-divergences-design.md`, was approved on
-   2026-12-18. T06g built items 1 to 4 (`9924d5b`); T09h writes item 5's `com`
-   record.
+   2026-12-18. T06g built items 1 to 4 (`9924d5b`), and T09h item 5's `com`
+   record (`9bbfd9f`).
 4. Earlier rules. The step plays the 2026 rules, so the 2,122 extra-inning games
    before 2020 and the 2016 tie stop at their first difference. Rules by season
    need a design (which seasons, which rules) and tasks.
@@ -875,6 +877,33 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
    `constant(0)` as the default of a count. A rule for it belongs in the skills
    repository's lint, beside the proposal in "Left by V04", and needs the owner's OK.
 
+## Left by T09h
+
+1. **The export leaves out forced advances.** A walk, intentional walk or hit
+   batsman with a runner on first is written as a bare `W` when the scorer did not
+   state the advance, since T09a writes no default outcome. All 5,010 such lines of
+   2023 state it, as `W.1-2`, and `cwevent` reads the bare form wrongly: "runner on 1
+   overtaken by runner on 0 ... game state from this play on may be incorrect". The
+   real-game export check could not show it, because the checker's plays come from
+   lines that already state every advance. It breaks section 11.4's first
+   point. The fix needs a task: which defaults the export states, for every result
+   with an award or a default (section 7.7), and a check over plays whose
+   defaults are unstated.
+2. **A note can be missing by type.** Review F1: `batterNote` and `pitchNote` in
+   `src/features/export-divergence.ts` return an `Option`, so a marked event with no
+   known count, or with neither ball four nor strike three pending, would be written
+   with no comment. The step's checks make both impossible today. Make the note
+   total, or stop the export there.
+3. **A bare empty separator in tests.** Review F2: `.join("")` in
+   `export-divergence-walkoff.test.ts`, as in three other places under `test/`. The lint does not report it there. A rule belongs in the skills repository's
+   lint, beside the proposals in "Left by V04" and "Left by V06", and needs the
+   owner's OK.
+4. **Two generated-game tests time out under load.** In `step-coverage-orders.test.ts`,
+   "two crossings stated out of order, refused" (also seen in V02) and "a strikeout at
+   an unknown count refused by its pitch" passed 5 s once in the implementer's run,
+   with the Mac's load average near 60. On GitHub's runner the first takes 609 ms
+   alone and no core test passes 862 ms (2026-12-27), so the machine was the cause.
+
 ## Q02: timing in CI
 
 The owner runs several agent sessions at once, so a timing taken on the Mac is
@@ -1037,7 +1066,7 @@ against `cwevent`'s output for the original file:
    `UnmarkedBatterPlay` check the mark on decoding and encoding, keeping the
    type, because the writer (`src/format/retrosheet/event.ts`) passes recorded
    plays to helpers typed by `ExportPlay` and T06g could not change
-   `src/format/`. T09h, which changes the writer, should make it a type.
+   `src/format/`. Done by T09h: the writer's types have no mark.
 
 ## Follow-up for export: writer refusals
 

@@ -67,7 +67,10 @@ owner's choice, made above.
    its `EventRef`, its kind and its rule. The shell can show it beside the
    score, and later scoring credit can read it for odd scoring.
 5. **Retrosheet.** Export writes the play as the file would, with the umpire's
-   count in the count field, and a `com` record naming the divergence. Import
+   count in the count field, and a `com` record naming the divergence. (Changed by
+   the owner on 2026-12-27: the umpire's count goes in only for a plate
+   appearance that went on; a short walk or strikeout keeps the true count, as the
+   real files do. T09h built it; section 7.10 of the event model has the text.) Import
    cannot read a mark from Retrosheet's free-text comments reliably, so it still
    refuses such a line and shows the comments near it; the scorer adds the mark.
    The audit's checker in `tools/` sorts documented divergences from file errors
