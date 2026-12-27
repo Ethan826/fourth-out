@@ -11,7 +11,7 @@ Read this first in a new session, then "Delegation" and the skill
 
 Where to start (checkpoint of 2026-12-21): T06g, the divergence mark in the
 core, is done and pushed (session `mxxtqsey-s0r5r4`, `9924d5b`). tarlatan is
-v0.3.16 since 2026-12-25, Bun 1.5.0 locally and in CI. Live role draws are closed
+v0.3.17 since 2026-12-26, Bun 1.5.0 locally and in CI. Live role draws are closed
 to new tasks: wave w2's implementer cap is used and no new wave is open (the
 Tarlatan session, 2026-12-25), so the owner chooses each task's roles. The export
 agrees on 24,488 games of 26,727. V02, Skills v6.0.0 with `src` fixed, is done
@@ -25,6 +25,7 @@ The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05,
 `credit-check`, `outcomes` and `pitches`, is done (session `my3to1tk-v5l7af`,
 `7afb8ec`). V06, `game`, `play`, `problem` and `replay`, is done (session
 `my4k7qnc-v6mnk5`, 2026-12-26, `e620329`), so the lint covers all of `tools/chadwick/`.
+The vendored skills are v6.1.0 since 2026-12-27.
 T09h, the divergence mark's `com` record, is next.
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
@@ -199,7 +200,7 @@ That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
 - List every change to the approved design when asking for a task's approval. In
   T06a one was left out.
 - Ask for the push with the commits each time a task lands (2026-12-16).
-- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.16, and the
+- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.17, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
 - How each task has gone: `bun run verify` and `bun run engine` after
   every step, recorded as a ruling; the coordinator breaks rules in a copy

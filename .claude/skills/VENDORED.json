@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "commit": "f66b62796db8274745a65b2c8d8f3fb397e6dc4d",
+  "commit": "99171482f106901f9e49865a9ae2db904944ef99",
   "path": "skills/",
   "files": {
     "LICENSE": "76e5143c7e30f9b135c74ac1a970ff9854ec7678e5e48bb55d3bcb5141a2e316",
@@ -43,10 +43,10 @@
     "effect-v4/lint/recursion.walk.js": "bb6468ef219c6d8c455e7e7067ae4b13e30da5b343ee21b722d263775ffa7957",
     "exact-and-total/SKILL.md": "631c64fb74737a8b5fbd6d2d8691bffd5b96c0fa442cdbdd4ba52c5d891d2f9a",
     "exact-and-total/references/sources.md": "088b2cab7620e427cabc0cb6970a4194736eef27901f8146d012e148f3932de4",
-    "gate-integrity/SKILL.md": "c08d32d1aa48285fe44b533eec77072ac9cd138937602a318a9c1bfcc618c35c",
-    "gate-integrity/references/oracles.md": "9bc2e0d5ecf51b182193959cba2113ed7f19eed7ec53826fc56e2fe9bcaa1b51",
-    "gate-integrity/references/silent-green.md": "155bf7aaa764d3539be00bf1ddb891ac8ad1f7e08bad9a0d17f643e83d05016e",
-    "gate-integrity/references/worked-examples.md": "9eeb0c842a803004918c4be92481c49f0c22abeed2690cd959230026ded49127",
+    "gate-integrity/SKILL.md": "6653f003d6381d45ebc2b5e084e131329a9178879750fa604e85696a5d192b1d",
+    "gate-integrity/references/oracles.md": "d394910de34dda258e3c0571496a0f385ed4889d4ad24605a7cdcfe0d663efa3",
+    "gate-integrity/references/silent-green.md": "7bdc31fbd4713d4341456eec3a65519cbc01a4f925398c3d7a095a8358d8aa10",
+    "gate-integrity/references/worked-examples.md": "33fa26b1469ad02db4d769fb5f64fcb3e3f27cdee8dbf53fdb96c40d9b183a90",
     "readable-functional-code/SKILL.md": "994618bd9cdafa1e46e8d4426f6879fbd53380a256a1aba7b695f1ec37ebcaaf",
     "readable-functional-code/tsdoc/tsdoc-gate.ts": "23f0f556fdea7a31790cf52d5fc51beeaf0b04f5f34e8861f2535ae92e8e32f1",
     "readable-functional-code/typescript.md": "bb747e19ccd90397ee4b5ba045476ab2487c5f3728e07ec9854c939ba28cce4e"

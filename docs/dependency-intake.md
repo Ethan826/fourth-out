@@ -104,13 +104,20 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   supervised agent only as copies in the repository.
 - What: `decision-core-architecture`, `effect-v4`,
   `readable-functional-code`, `agent-baseline`, `exact-and-total` and
-  `gate-integrity`, refreshed on 2026-12-25 to tag `v6.0.0` (commit
-  `f66b62796db8274745a65b2c8d8f3fb397e6dc4d`), from `v3.0.0` (commit
-  `b2de7fb`). The last two are new here: the other skills send the reader to
-  them. The prose linter in `tools/prose/` and the ESLint fixtures
+  `gate-integrity`, refreshed on 2026-12-27 to tag `v6.1.0` (commit
+  `99171482f106901f9e49865a9ae2db904944ef99`), from `v6.0.0` (commit
+  `f66b627`). The prose linter in `tools/prose/` and the ESLint fixtures
   in `lint-fixtures/` come from the same commit; `lint-fixtures/` keeps its
   own `eslint.config.js` (only the import path differs) and `prose/`.
-- What the refresh of 2026-12-25 brought: v5.0.0 has lint rules for bare
+- What the refresh of 2026-12-27 brought: only `gate-integrity` changed, in
+  four files. It now says to compare a must-fail fixture's complete findings,
+  to judge time budgets only in CI or on an unloaded machine, and to prove that
+  a split suite ran every case once. The lint rules, the prose linter and the
+  baseline block are the same as in v6.0.0. v6.1.0 also adds a skill,
+  `hosted-ci`, which is not vendored here.
+- What the refresh of 2026-12-25 brought, from `v3.0.0` (commit `b2de7fb`):
+  `exact-and-total` and `gate-integrity` are new here, because the other skills
+  send the reader to them; v5.0.0 has lint rules for bare
   identity values, string concatenation with `+` and recursion, and the
   recursion audit that `bun run recursion` runs; v5.1.0 adds reading rules for
   names, `pipe` and comments, which no lint checks; v6.0.0 adds the baseline
@@ -137,14 +144,14 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored folder, listed in its manifest.
 
-## tarlatan v0.3.16 (external release)
+## tarlatan v0.3.17 (external release)
 
 - Why: the owner runs supervised agent cycles through tarlatan. Below 1.0
   its stored formats may change in a minor release, so this project stays
   on one known tag.
-- What: tag `v0.3.16`, commit `5b7029b9285bd0b6ef8374ebd798f4be7b412733`,
+- What: tag `v0.3.17`, commit `2f719c3fb7c8f4f0cc1dec325d8767072da6354e`,
   run from the owner's release worktree
-  `~/Desktop/tarlatan-release/v0.3.16`.
+  `~/Desktop/tarlatan-release/v0.3.17`.
 - Footprint: none in this repository. Nothing in `src/` or `test/`
   imports it. Its three runtime dependencies, `effect` 4.2.1, `markdown-it`
   14.3.3 and `picomatch` 4.0.7, install in the release worktree from
@@ -185,7 +192,10 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   kept as `tl-fourth-out.v0.3.15.bak`), a patch with no change to the formats
   or the configuration. Its implement and correct briefs say that a check the
   editor cannot run does not by itself call for `Work incomplete:`. `status`
-  verified both client pins afterwards. The probe script still
+  verified both client pins afterwards. On 2026-12-26 the wrapper moved to
+  v0.3.17 (`2f719c3`, old wrapper kept as `tl-fourth-out.v0.3.16.bak`), a patch
+  with no change to the formats or the configuration, in which `tl account`
+  also lists every review finding and what became of it. The probe script still
   points at v0.3.12; no probe has run on the later releases.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the
