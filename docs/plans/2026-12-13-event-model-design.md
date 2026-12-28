@@ -2562,8 +2562,8 @@ the batter and runners ended in real games, most frequent first. The rules are i
 `2026-12-27-click-entry-design.md`, approved by the owner on 2026-12-27, and in S02's
 task, which built it. `assets/likely-results.txt` is the file. `bun run chadwick:likely` makes
 it from the real games, `src/format/likely-results/` reads and writes it, and
-`likelyRowAt` in `src/domain/likely-results.ts` finds a row. Nothing uses the table until S03c. The
-list falls back to a broader row there, and the step checks each entry.
+`likelyRowAt` in `src/domain/likely-results.ts` finds a row. `choicesFor` reads the table
+(section 8.15). It falls back to a broader row, and the step checks each entry.
 
 ### 8.14 The play that a click makes
 
@@ -2583,6 +2583,16 @@ recorded pitch and no result is pending, it puts an `X` before a play that needs
 step refuses a walk or a strikeout because the count falls short, it offers two fixes: the scorer missed a pitch,
 or the umpire lost count. The first adds an unknown pitch, and the second gives the play its mark
 (section 7.10). The second event's reference has `item` one higher than the first's.
+
+### 8.15 The list for a click and the state of each button
+
+`choicesFor` in `src/features/click-choices.ts` takes the table, the state and a click, and gives the
+entries to offer, best first. Each comes with what `actFor` gives for it before the scorer answers anything. `buttonsAt` in
+`src/features/click-buttons.ts` gives all 28 buttons in the order of the design's table. Each is ready or has the reason
+that it is not, and the result says which group the scorer probably wants. The rules are in
+`2026-12-27-click-entry-design.md` and in S03c's task, which built both. Neither has a caller until the screens
+come. Both rely on two facts about the shipped table, which `test/features/click-shipped-choices.test.ts` checks: every
+ball-in-play button has the rows it needs, and with nobody on the first entry is the usual result, except after an error.
 
 ## 9. Closed vocabularies
 
@@ -2643,6 +2653,8 @@ and `"S"` as its own constants.
 | `CardChangeKind` | `src/domain/scorecard.ts` | cardEntered, cardMoved (section 8.12) |
 | `PlayButton` | `src/domain/likely-results.ts` | one for each button with rows, each ending in `Button`, such as singleButton and stealButton (section 8.13) |
 | `ClickButton` | `src/domain/click-button.ts` | the values of `PlayButton`, and walkButton, strikeoutButton, hitByPitchButton, intentionalWalkSignaledButton, homeRunButton, insideTheParkHomeRunButton, groundRuleDoubleButton, catchersInterferenceButton, droppedFoulFlyButton (section 8.14) |
+| `ClickButtonGroup` | `src/domain/click-menu.ts` | ballInPlayButtons, runnerButtons, otherButtons (section 8.15) |
+| `ClickButtonRefusalKind` | `src/domain/click-menu.ts` | NobodyOnBase (section 8.15) |
 | `ShortCountFix` | `src/domain/click-play.ts` | clickMissedPitch, clickUmpireLostCount (section 8.14) |
 | `ClickEntryKind` | `src/domain/click-play.ts` | clickTableEntry, clickHandSetEntry (section 8.14) |
 | `ClickMisfit` | `src/domain/click-play.ts` | clickBatterPlace, clickRunnerPlaces, clickPartBases, clickDuplicateMainError, clickRepeatedOut, clickUnknownOut, clickMissingOut (section 8.14) |
@@ -2747,6 +2759,9 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/domain/likely-results.ts` | Domain | `PlayButton`, `LikelyResults` and its parts, `likelyRowAt` (section 8.13) | domain |
 | `src/domain/click-play.ts` | Domain | `PlayClick`, `ClickEntry`, `ClickAnswers`, `ClickResult` and their parts (section 8.14) | domain |
 | `src/domain/click-button.ts` | Domain | `ClickButton` (section 8.14) | domain |
+| `src/domain/click-menu.ts` | Domain | `ClickChoice`, `ClickButtonMenu` and their parts (section 8.15) | domain |
+| `src/features/click-choices.ts` | Features | `choicesFor`; the order is in `click-ranking.ts` (section 8.15) | domain, features |
+| `src/features/click-buttons.ts` | Features | `buttonsAt` (section 8.15) | domain, features |
 | `src/features/click-act.ts` | Features | `actFor` (section 8.14) | domain, features |
 | `src/features/click-usual.ts` | Features | `usualEntry` (section 8.14) | domain, features |
 | `src/features/click-play.ts` | Features | `playFor`; its parts are in the other `click-*.ts` files (section 8.14) | domain, features |

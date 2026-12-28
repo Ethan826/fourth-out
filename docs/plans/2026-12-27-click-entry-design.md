@@ -151,6 +151,8 @@ batter, then runner.
    the last fielder can settle which goes first, and the two trade places if they need to. The
    first baseman last means the batter was out last. The shortstop last means that he was out
    first, since the shortstop was at second. Any other last fielder leaves them as they are.
+   (The owner approved a change on 2026-12-28, which S04 makes: the rule needs two or more fielders. A first baseman who makes both
+   outs alone usually steps on first before he tags the runner.)
 5. Each entry becomes a play, as below. It leaves the list if the step refuses it, or if it shows
    a run that the step does not count. On a walk-off, only the winning run counts.
 

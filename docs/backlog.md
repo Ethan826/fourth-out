@@ -38,8 +38,8 @@ results, is done (session `my7dhn06-j5m407`, 2026-12-28, `2ae018b`). S03 is spli
 lists must try each play on the step. S03a, the play that a click makes, is done (session
 `my7hx9vy-y0ul12`, 2026-12-28, `bf10c8c`). S03b, the buttons
 with no rows in the table and the pitch for a scorer who missed one, is done (session
-`my7l3d7g-ujvs6w`, 2026-12-28, `bf7c098`). Next is S03c: the lists and the state of each
-button, which must be able to try every button. S04 follows, with automatic results and
+`my7l3d7g-ujvs6w`, 2026-12-28, `bf7c098`). S03c, the lists and the state of each
+button, is done (session `my7p62p6-w9r2w9`, 2026-12-28, `9c2521f`). Next is S04: automatic results and
 backing out.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
@@ -57,9 +57,9 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by T09h | 2, a note missing by type; 3, bare separators in tests; 4, timeouts under load |
 | Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
 | Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
-| Left by S02 | 1, an index for the table, if a timing asks for it |
 | Left by S03a | 2, an error with an assist, then the batter out, cannot be exported |
-| Left by S03b | 1, two unused exports; 2, a missing line in a comment; 3, two untidy imports in tests; 4, the checker's missing inside-the-park mark; 5, a pickoff out that loses its fielders; 6, unusual endings in the generated plays; 7, four proposals |
+| Left by S03b | 4, the checker's missing inside-the-park mark; 5, a pickoff out that loses its fielders; 6, unusual endings in the generated plays; 7, four proposals |
+| Left by S03c | 1, edge cases missing from two comments; 2, no gate for the house budgets; 3, rule 4 with one fielder, for S04; 4, whether the line width covers tests |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -969,8 +969,8 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 ## Left by S02
 
 1. **`likelyRowAt` looks through the rows in order.** There are 1,751, and one click looks up
-   two, so it does not matter for a person. If S03 tries every button's row on each pitch and
-   that shows in a timing, give the table an index.
+   two, so it does not matter for a person. Closed by S03c's timing: `buttonsAt`, which tries every button,
+   typically takes 0.5 to 1.8 ms and took 11 ms at worst. It needs no index.
 
 ## Left by S03a
 
@@ -989,15 +989,14 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 ## Left by S03b
 
 The last review found the first three points. All are minor and right. By the owner's practice a
-review with only minor findings gets no further round. S03c changes the same files and should fix them.
+review with only minor findings gets no further round. S03c changed the same files and fixed all three.
 
-1. **Two exports have no user.** `clickButtonOrder` in `src/domain/click-button.ts` and
-   `ClickActEvent` in `src/domain/click-play.ts`. Use them in S03c, or remove them and lower the
-   minimum in `test/docs/tsdoc.test.ts`.
-2. **The comment above `propertyMinimum` has no line for S03b.** The minimum in
+1. Done in S03c. **Two exports had no user.** `clickButtonOrder` in `src/domain/click-button.ts` and
+   `ClickActEvent` in `src/domain/click-play.ts`. Both are removed.
+2. Done in S03c. **The comment above `propertyMinimum` had no line for S03b.** The minimum in
    `test/docs/tsdoc-properties.test.ts` went from 528 to 533.
-3. **Two imports in tests are untidy.** `test/features/click-usual.test.ts` has a type import inside a
-   parameter, and `test/features/click-new-fielders.test.ts` imports `effect` after the local files.
+3. Done in S03c. **Two imports in tests were untidy.** `test/features/click-usual.test.ts` had a type import inside a
+   parameter, and `test/features/click-new-fielders.test.ts` imported `effect` after the local files.
 4. **The checker does not read `IPHR`.** `tools/chadwick/` turns an inside-the-park home run into a
    home run with no mark. The files of 2018, 2019 and 2023 have 34, and S03b's main check of the real
    plays clicked them as plain home runs.
@@ -1009,6 +1008,20 @@ review with only minor findings gets no further round. S03c changes the same fil
    every button, zeros included. Compare `tl --version` with `docs/dependency-intake.md` before a session
    opens. After an edit to the script of planted faults, run it on a version with a known result. Say in
    the standing OK for `perf/**` that it does not cover overwriting a branch.
+
+## Left by S03c
+
+1. **Two comments leave out the edge cases.** The comments of `choicesFor` and `buttonsAt` should say when the list is empty,
+   when it is cut to one choice, that the nine buttons with no rows keep their usual result, and when `NobodyOnBase` is given. The last review
+   found this. It was the only finding, and minor, so it got no further round. S04 calls both functions and should fix it.
+2. **No gate counts the house budgets.** `choicesFor` passed every check with ten local names against eight and more than 30 lines. S03a had
+   the same fault in `playFor`. A lint rule in the skills repository, or a script in `tools/`, would find it. Neither is approved.
+3. **Rule 4 of the list needs two or more fielders.** The owner approved this on 2026-12-28, for S04. A first baseman who
+   makes both outs alone usually steps on first before he tags the runner, so the batter is out first. The rule puts
+   him last. In the real plays of 2018, 2019 and 2023, nine such double plays are placed differently because of it: six `3(B)3(1)` go
+   down the list, and three `3(1)3` go up. Change `src/features/click-ranking.ts` and add a test with one fielder.
+4. **Does the limit of 80 columns cover tests?** The house rule does not say. The click tests have many longer lines, and 15
+   lines in 8 files of `src` had them before S03c. This is a question for the owner.
 
 ## Found by the skills v7.0.0 update
 

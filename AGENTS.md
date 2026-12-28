@@ -26,7 +26,8 @@ states every runner's advance (T09i). A game's events are grouped into the rows 
 linear scorecard (S01). A table made from the real games lists the likely results of each
 play, for click entry (S02). A click on a play button, with its fielders and where everyone
 ended, becomes an exact play (S03a), and a click can also add a pitch that the scorer
-missed (S03b). The order of the rest is in
+missed (S03b). For a click, the likely results are listed in order, and each button is ready or
+refused with its reason (S03c). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
