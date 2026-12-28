@@ -29,7 +29,29 @@ The vendored skills are v6.1.0 since 2026-12-27.
 T09h, the divergence mark's `com` record, is done (session `my62i33w-k6xz35`,
 2026-12-27, `9bbfd9f`). T09i, every
 runner's advance stated in the exported line, is done (session `my66ebt8-df9p24`,
-2026-12-27, `508055a`). The owner has not chosen what comes next.
+2026-12-27, `508055a`). S01, the rows of the linear scorecard and step 3 of the first
+release, is done (session `my6hgbpk-uwvt3q`, 2026-12-27, `b838e0f`). By the agreed order,
+step 4 comes next: click-entry support, which is the plays that make sense now and
+the default advances. It needs a design with the owner first.
+
+Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
+2026-12-27). Read the item before filing a new one like it:
+
+| Section | Open |
+| --- | --- |
+| Left by T04 | putout for a strikeout with no fielders; errors on a runner play's part |
+| Left by T06a | what T08b's import needs: home club batting first, older rules, a tied call |
+| Left by T06e | method and index signatures in the property scan; the skill's own gate |
+| Left by T07b | `-0` in a count |
+| Left by T08a, T08a2 and T09b | minor findings, none of which changes a result |
+| Left by V02 | the recursion audit once `src/` has outer layers; no gate for import cycles |
+| Left by V04 and V06 | two lint proposals for the skills repository; one bare zero |
+| Left by T09h | 2, a note missing by type; 3, bare separators in tests; 4, timeouts under load |
+| Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
+| Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
+| Found by T09e | 1, a test for the listed order |
+| Found by T09f | 3, six games that still differ |
+| Found by T06g | 1, two long files and a gate for length; 2, a gate for unmarked schemas |
 
 Skills repository (`~/Desktop/skills`): v2.7.0 named identity values and
 v3.0.0 added the baseline bullet "ask why a defect got through"; both are
@@ -913,9 +935,24 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 3. **Bare zeros in a test.** Review F1: `test/features/export-advance-subsets.test.ts`
    starts two sums at `0`. Sum the mapped counts with `Number.ReducerSum`. The lint
    does not report either form in tests; add that to the proposal in "Left by V06".
-4. **Filed work can sit unseen.** The defect T09i fixed was in this file for nine days
+4. **Filed work can sit unseen.** Done with S01's records: "Where to start" has the list. The defect T09i fixed was in this file for nine days
    and in every export report, and the coordinator filed it a second time. "Where to
    start" should list the open items of the "Found by" and "Left by" sections.
+
+## Left by S01
+
+1. **Unexplained numbers in a test generator.** Review F1: `test/support/scorecard-games.ts`
+   writes two scorer commands as `32 + (7 << 14)` and `(1 << 20) + 64 + 4`. The
+   first is a strikeout at the end of the game, and the second a correction. The properties'
+   sample checks need both, and nothing in the file says so. Build the two from named
+   parts beside `commandFrom` in `generated-decisions.ts`.
+2. **Four core tests timed out under load.** In a full local run on 2026-12-27, with the
+   Mac's load average at 106 from other projects, these passed 5 s: property L8 in
+   `properties-acts.test.ts`, the oracle in `step-late-games.test.ts`, "each kind" in
+   `step-coverage.test.ts` and "two crossings" in `step-coverage-orders.test.ts`. All pass on
+   GitHub's runner, where no core test takes more than 749 ms. For S01's commits the
+   owner let a passing run there stand in for the local core tests. Whether that
+   becomes the rule in AGENTS.md is the owner's decision.
 
 ## Q02: timing in CI
 

@@ -1737,7 +1737,8 @@ at the plate with his count and his slot due, as he did on all 457 of
 them in 26,727 real games (owner, 2026-12-16). It gives the batter no
 outcome, and runners stay unless stated. Runner plays, pickoff throws, substitutions,
 comments and observed counts inside it belong to it. The scorecard
-groups events by the plate appearance's first `EventRef`, which is how
+opens a row at the first pitch, throw, play or observed count, and keeps every event
+in that row until the plate appearance ends (section 8.12). That is how
 the passed ball and the walk of box 4 land in one box (section 13.1).
 
 A third out made on the bases closes the half-inning with the batter
@@ -2534,6 +2535,26 @@ that play at its own reference, as for any stated outcome (section
 13.4, fourth case). The ledger the import returns replays to the file's
 game, and the scorer can go on scoring from its last entry.
 
+### 8.12 The rows of the linear scorecard
+
+`scorecard(game)` in `src/features/scorecard.ts` replays an effective game and
+groups its events into half headings, rows and notes. It always returns a card, even
+when replay refuses an event or the setup. The rules are in
+`2026-12-27-scorecard-rows-design.md`, approved by the owner on 2026-12-27 and built by
+S01. The outs, the scores and the refusals are replay's own.
+
+The build settled four points that the design leaves open:
+
+- When the setup is refused, the state is unknown from the first event, and no event is
+  the refused one. Rules 1 to 3 place each event by its kind, and rules 8 and 9 do the
+  rest.
+- A comment inside a row makes its own line, which takes the pitches held so far. The
+  design's claim C7, that a comment changes nothing else, holds once those pitches
+  are put back in front of the next line's.
+- When a starting card gives one identifier two names, the batting order's name wins
+  over the fielders' (owner, 2026-12-27). A substitution's name wins over both.
+- The card has every name in force, one from a substitution after a refusal included.
+
 ## 9. Closed vocabularies
 
 Each is a `Schema.Enum` in Domain (owner, 2026-12-16; built by V01). The
@@ -2587,6 +2608,10 @@ and `"S"` as its own constants.
 | `RuleDivergence` | `src/domain/divergence.ts` | missedCountWalk, missedCountStrikeout, missedCountContinued, improperReentry (section 7.10) |
 | `HandoffProblem` | `src/domain/handoff-problem.ts` | brokenJson, invalidEntry, noncanonicalEntry (section 11.3) |
 | `RecordPlace` | `src/domain/decisions.ts` | atEnd, beforeEntry, afterEntry (section 8.10) |
+| `CardElementKind` | `src/domain/scorecard.ts` | cardHalf, cardRow, cardNote (section 8.12) |
+| `RowEnding` | `src/domain/scorecard.ts` | rowCompleted, rowCutShort, rowOpen, rowUnknown (section 8.12) |
+| `CardStanding` | `src/domain/scorecard.ts` | cardApplied, cardRefused, cardUnchecked (section 8.12) |
+| `CardChangeKind` | `src/domain/scorecard.ts` | cardEntered, cardMoved (section 8.12) |
 
 The refusal tags of sections 6.9, 8.6 and 8.8 are a closed vocabulary
 too. They are the `_tag` values of tagged error classes, each defined
@@ -2665,6 +2690,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/domain/raw-line.ts` | Domain | `RawPlayLine` (stated context plus decoded content), `StatedPlay`, `PitchSequenceItem`, `PitchSequenceItemKind`, `DecodedEventFile`, `DecodedRecord`, `DecodedRecordKind` (sections 8.8 and 8.11) | domain |
 | `src/domain/export-records.ts` | Domain | `ExportRecord` and its members, `ExportRecordKind`, `ExportPlay`, `PitchSequenceItem` (sections 7.10 and 11.5) | domain |
 | `src/domain/export.ts` | Domain | `ExportProjection`, `LeftOut`, `ExportResult`, `ExportResultKind`, `LeftOutReason` (section 11.5) | domain |
+| `src/domain/scorecard.ts` | Domain | `ScorecardOf<SetupRefusal, Refusal>`, `CardElement` and its parts, and the four vocabularies of the card (section 8.12) | domain |
 | `src/features/fold.ts` | Features | `foldLedger`, `LedgerRefusal` and its members | domain |
 | `src/features/order.ts` | Features | `gameOrder` (the tree walk of section 6.7) | domain |
 | `src/features/force.ts` | Features | `inForce`, `versionInForce`, `undoCandidate` | domain |
@@ -2672,6 +2698,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/defaults.ts` | Features | `resolvePlay` (stated outcomes plus defaults) | domain |
 | `src/features/step.ts` | Features | `start`, `step`, `Inconsistency` and its members | domain |
 | `src/features/replay.ts` | Features | `replay`, `stateAt`, `currentState` and `NoStateAt` with its members (section 8.7), and `Replay`, the concrete result: `ReplayOf<IllegalLineup, Inconsistency>` (section 8.7) | domain |
+| `src/features/scorecard.ts` | Features | `scorecard`, `Scorecard`; the facts of one event and the players' names are in `scorecard-facts.ts` (section 8.12) | domain |
 | `src/features/line.ts` | Features | `lineContext`, `checkLine`, `normalizePlay`, `LineContext`, `LineRefusal` and its members, `PlayOrderNotDerivable` (section 8.11) | domain |
 | `src/features/import.ts` | Features | `importEventFile`, `ImportRefusal` (section 8.11) | domain |
 | `src/features/decide.ts` | Features | `decideStart`, `decideRecord`, `decideCorrect`, `decideRetract`, `decideUndo`, `Decided`, `ActRefusal`; its checks are in `decision-checks.ts` | domain |
