@@ -17,6 +17,10 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    { constant: "ClickEntryKind", module: "src/domain/click-play.ts", names: ["clickTableEntry", "clickHandSetEntry"] },
+    { constant: "ClickMisfit", module: "src/domain/click-play.ts", names: ["clickBatterPlace", "clickRunnerPlaces", "clickPartBases", "clickDuplicateMainError", "clickRepeatedOut", "clickUnknownOut", "clickMissingOut"] },
+    { constant: "ClickResultKind", module: "src/domain/click-play.ts", names: ["clickMisfit", "clickRefused", "clickMissingFacts", "clickForceQuestion", "clickReady"] },
+    { constant: "ClickFactKind", module: "src/domain/click-play.ts", names: ["clickMainError", "clickRunnerError", "clickRunnerOut"] },
     { constant: "PlayButton", module: "src/domain/likely-results.ts", names: ["singleButton", "doubleButton", "tripleButton", "groundButton", "flyButton", "lineButton", "popButton", "buntButton", "errorButton", "fieldersChoiceButton", "stealButton", "caughtStealingButton", "wildPitchButton", "passedBallButton", "balkButton", "pickoffButton", "pickoffCaughtStealingButton", "defensiveIndifferenceButton", "otherAdvanceButton"] },
     { constant: "CardElementKind", module: "src/domain/scorecard.ts", names: ["cardHalf", "cardRow", "cardNote"] },
     { constant: "RowEnding", module: "src/domain/scorecard.ts", names: ["rowCompleted", "rowCutShort", "rowOpen", "rowUnknown"] },

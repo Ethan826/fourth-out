@@ -69,8 +69,9 @@ declare const process: { cwd: () => string }
  * narrower batter play, divergence records, projection and comment writer.
  * S01 adds seventeen exports for the scorecard and its replay facts.
  * S02 adds 26 exports for the likely-results types, lookup and codec.
+ * S03a adds 34 exports for interpreting a play click.
  */
-const exportsAddedByT02 = 691
+const exportsAddedByT02 = 725
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>
