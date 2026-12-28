@@ -1,5 +1,6 @@
-import { Array as Arr, HashMap, Match, Option, Predicate } from "effect"
+import { Array as Arr, HashMap, Match, Option, Predicate, Schema } from "effect"
 import { Base, RunnerOrigin } from "../domain/bases.ts"
+import { ClickButton } from "../domain/click-button.ts"
 import {
   ClickEntryKind, type ClickEntry, type PlayClick,
 } from "../domain/click-play.ts"
@@ -9,16 +10,17 @@ import { FieldingPosition } from "../domain/positions.ts"
 const button = PlayButton.enums
 const batter = RunnerOrigin.enums.Batter
 const doublePlayOuts = 2
+const isTableButton = Schema.is(PlayButton)
 
 /** Whether the button describes a batted ball fielded for an out. */
-export const isOutButton = (selected: PlayButton): boolean =>
+export const isOutButton = (selected: ClickButton): boolean =>
   isGroundButton(selected) || isAirButton(selected)
 
 /** Whether the button describes a ground ball, including a bunt. */
-export const isGroundButton = (selected: PlayButton): boolean =>
+export const isGroundButton = (selected: ClickButton): boolean =>
   selected === button.Ground || selected === button.Bunt
 
-const isAirButton = (selected: PlayButton): boolean =>
+const isAirButton = (selected: ClickButton): boolean =>
   selected === button.Fly || selected === button.Line || selected === button.Pop
 
 /** Whether the batter's listed destination is an out at first. */
@@ -41,6 +43,12 @@ export const tableOutChain = (
 export const clickedOutFielders = (
   click: PlayClick, entry: ClickEntry, outs: ReadonlyArray<RunnerOrigin>,
 ): HashMap.HashMap<RunnerOrigin, ReadonlyArray<FieldingPosition>> => {
+  if (click.button === ClickButton.enums.Strikeout &&
+    batterOutAtFirst(entry.batter)) {
+    const fielders = Arr.isReadonlyArrayEmpty(click.fielders)
+      ? [FieldingPosition.enums.Catcher] : click.fielders
+    return HashMap.make([batter, fielders])
+  }
   const covered = coveredOuts(click, entry, outs)
   return HashMap.fromIterable(Arr.zip(covered, splitFielders(click, covered)))
 }
@@ -52,6 +60,7 @@ const coveredOuts = (
   const batterOnly = hasOneOut && Arr.contains(outs, batter)
   return Match.value(click.button).pipe(
     Match.when(button.Error, () => Arr.empty()),
+    Match.when((selected) => !isTableButton(selected), () => Arr.empty()),
     Match.when(isOutButton, () =>
       Predicate.isTagged(entry, ClickEntryKind.enums.Table)
         ? tableOutChain(entry) : batterOnly ? outs : Arr.empty()),

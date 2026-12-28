@@ -1,15 +1,16 @@
 import { Schema } from "effect"
 import type { HashMap, Option } from "effect"
 import type { RunnerOrigin } from "./bases.ts"
+import type { ClickButton } from "./click-button.ts"
 import type { EffectiveEvent } from "./effective.ts"
-import type { BatterPlay, RunnerPlay } from "./events.ts"
-import type { LikelyEntry, PlayButton } from "./likely-results.ts"
+import type { BatterPlay, Pitch, RunnerPlay } from "./events.ts"
+import type { LikelyEntry } from "./likely-results.ts"
 import type { FieldingPosition } from "./positions.ts"
 
-/** A play button and the fielders clicked in handling order (S03a). */
+/** A play button and the fielders clicked in handling order. */
 export interface PlayClick {
   /** The button selected by the scorer. */
-  readonly button: PlayButton
+  readonly button: ClickButton
   /** Positions in click order, possibly empty or repeated. */
   readonly fielders: ReadonlyArray<FieldingPosition>
 }
@@ -38,7 +39,9 @@ export interface ParticipantAnswers {
 
 /** The scorer's optional answers to questions about a click. */
 export interface ClickAnswers {
-  /** Fielders on the Error button's main error, the last charged with it. */
+  /** The selected short-count fix, read only when the step offers it. */
+  readonly shortCount: Option.Option<ShortCountFix>
+  /** Fielders on the main error, the last charged with it. */
   readonly mainError: Option.Option<ReadonlyArray<FieldingPosition>>
   /** Supplied answers keyed by each participant's starting origin. */
   readonly byOrigin: Option.Option<
@@ -57,14 +60,24 @@ export const ClickMisfit = Schema.Enum({
   MissingOut: "clickMissingOut",
 })
 
-/** The five possible results of interpreting a click, in priority order. */
+/** The possible results of interpreting a click, in priority order. */
 export const ClickResultKind = Schema.Enum({
   Misfit: "clickMisfit",
   Refused: "clickRefused",
+  ShortCount: "clickShortCount",
   Missing: "clickMissingFacts",
   Force: "clickForceQuestion",
   Ready: "clickReady",
 })
+
+/** The fixes when a recorded count falls short of a walk or strikeout. */
+export const ShortCountFix = Schema.Enum({
+  MissedPitch: "clickMissedPitch",
+  UmpireLostCount: "clickUmpireLostCount",
+})
+
+/** The scorer's choice of how to record the short count. */
+export type ShortCountFix = typeof ShortCountFix.Type
 
 /** The fielding facts a scorer can supply after selecting destinations. */
 export const ClickFactKind = Schema.Enum({
@@ -88,6 +101,34 @@ export type ClickFact =
 export type ClickEvent = EffectiveEvent<
   typeof BatterPlay.Type | typeof RunnerPlay.Type
 >
+
+/** A checked pitch or play belonging to the same scoring act. */
+export type ClickActEvent = ClickEvent | EffectiveEvent<typeof Pitch.Type>
+
+/** The decision for an act, with the pitch first when the act adds one. */
+export type ClickActResult<Refusal> =
+  | Exclude<ClickResult<Refusal>, {
+    readonly _tag: typeof ClickResultKind.enums.Ready
+  }>
+  | {
+    readonly _tag: typeof ClickResultKind.enums.ShortCount
+    /** The step's original short-count refusal. */
+    readonly refusal: Refusal
+    /** Missed pitch first, then the umpire's miscount. */
+    readonly fixes: readonly [
+      typeof ShortCountFix.enums.MissedPitch,
+      typeof ShortCountFix.enums.UmpireLostCount,
+    ]
+  }
+  | {
+    readonly _tag: typeof ClickResultKind.enums.Ready
+    /** The play alone or a pitch then the play, with consecutive refs. */
+    readonly events:
+      | readonly [ClickEvent]
+      | readonly [EffectiveEvent<typeof Pitch.Type>, ClickEvent]
+    /** The participants whose crossings do not count as runs. */
+    readonly uncounted: ReadonlyArray<RunnerOrigin>
+  }
 
 /** The decision for one entry, parameterized by the step's refusal type. */
 export type ClickResult<Refusal> =

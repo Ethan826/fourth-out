@@ -1,11 +1,12 @@
 import { assert, expect } from "@effect/vitest"
 import { Array as Arr, HashMap, Option, Predicate, Result } from "effect"
 import { Base, DestinationKind, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
+import { ClickButton } from "../../src/domain/click-button.ts"
 import { ClickEntryKind, ClickFactKind, ClickResultKind, type ClickAnswers, type ClickEntry,
   type ParticipantAnswers } from
   "../../src/domain/click-play.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
-import { PlayButton, type LikelyPlace } from "../../src/domain/likely-results.ts"
+import type { LikelyPlace } from "../../src/domain/likely-results.ts"
 import { BattedBallType, BatterResult, PlayMark } from "../../src/domain/plays.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
 import type { GameState } from "../../src/domain/state.ts"
@@ -18,7 +19,7 @@ export const { First, Second, Third } = Base.enums
 export const H = PlateBase.enums.HomePlate
 export const B = RunnerOrigin.enums.Batter
 export const f = FieldingPosition.enums
-export const buttons = PlayButton.enums
+export const buttons = ClickButton.enums
 export const kinds = ClickResultKind.enums
 export const facts = ClickFactKind.enums
 export const marks = PlayMark.enums
@@ -65,7 +66,11 @@ interface FixtureAnswers {
   readonly byOrigin?: Readonly<Partial<Record<RunnerOrigin, FixtureParticipant>>>
 }
 
-const answersFor = ({ mainError, byOrigin }: FixtureAnswers): ClickAnswers => ({
+/** Convert the fixture's answers to the input shared by both click functions. */
+export const answersFor = (
+  { mainError, byOrigin }: FixtureAnswers,
+): ClickAnswers => ({
+  shortCount: Option.none(),
   mainError: Option.fromUndefinedOr(mainError),
   byOrigin: Option.map(Option.fromUndefinedOr(byOrigin), (answers) =>
     HashMap.fromIterable(Arr.getSomes([B, First, Second, Third].map((origin) =>
@@ -82,7 +87,7 @@ const participantAt = (
   }])
 
 export const click = (
-  state: GameState, button: PlayButton, fielders: ReadonlyArray<FieldingPosition>,
+  state: GameState, button: ClickButton, fielders: ReadonlyArray<FieldingPosition>,
   entry: ClickEntry, answers: FixtureAnswers = {},
 ) => playFor(state, { button, fielders }, entry, answersFor(answers), identity)
 

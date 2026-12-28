@@ -1,7 +1,7 @@
 // The inventory of closed vocabularies that claim V1 checks
 // (test/domain/vocabularies.test.ts; design section 14; coordinator
 // ruling F1): each vocabulary schema, the module that defines it, and
-// whether it spreads the values of `Base`.
+// the schemas supplying any shared members.
 import { Record as Rec, type Schema } from "effect"
 import {
   Base,
@@ -10,7 +10,8 @@ import {
   RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import { RuleDivergence } from "../../src/domain/divergence.ts"
-import { ClickEntryKind, ClickFactKind, ClickMisfit, ClickResultKind } from "../../src/domain/click-play.ts"
+import { ClickButton } from "../../src/domain/click-button.ts"
+import { ClickEntryKind, ClickFactKind, ClickMisfit, ClickResultKind, ShortCountFix } from "../../src/domain/click-play.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import { ExportRecordKind, PitchMarker } from "../../src/domain/export-records.ts"
 import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
@@ -60,11 +61,11 @@ type EnumSchema = Schema.Top & {
   readonly enums: Readonly<Record<string, string>>
 }
 
-/** A vocabulary schema, its module, and whether it takes values from Base. */
+/** A vocabulary schema, its module, and the schemas it spreads. */
 export interface Vocabulary {
   readonly schema: EnumSchema
   readonly module: string
-  readonly spread: boolean
+  readonly spread: ReadonlyArray<EnumSchema>
 }
 
 const ledger = "src/domain/ledger.ts"
@@ -80,13 +81,14 @@ const scorecard = "src/domain/scorecard.ts"
 const own = (
   schema: EnumSchema,
   module: string,
-): Vocabulary => ({ schema, module, spread: false })
+): Vocabulary => ({ schema, module, spread: [] })
 
-/** A vocabulary that spreads the values of `Base` into its own. */
+/** A vocabulary that includes members from registered sources. */
 const spreading = (
   schema: EnumSchema,
   module: string,
-): Vocabulary => ({ schema, module, spread: true })
+  ...spread: ReadonlyArray<EnumSchema>
+): Vocabulary => ({ schema, module, spread })
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
@@ -94,6 +96,8 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   ClickFactKind: own(ClickFactKind, "src/domain/click-play.ts"),
   ClickMisfit: own(ClickMisfit, "src/domain/click-play.ts"),
   ClickResultKind: own(ClickResultKind, "src/domain/click-play.ts"),
+  ShortCountFix: own(ShortCountFix, "src/domain/click-play.ts"),
+  ClickButton: spreading(ClickButton, "src/domain/click-button.ts", PlayButton),
   PlayButton: own(PlayButton, "src/domain/likely-results.ts"),
   CardChangeKind: own(CardChangeKind, scorecard),
   CardElementKind: own(CardElementKind, scorecard),
@@ -120,8 +124,8 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   CallReason: own(CallReason, game),
   IllegalLineupReason: own(IllegalLineupReason, game),
   Base: own(Base, bases),
-  PlateBase: spreading(PlateBase, bases),
-  RunnerOrigin: spreading(RunnerOrigin, bases),
+  PlateBase: spreading(PlateBase, bases, Base),
+  RunnerOrigin: spreading(RunnerOrigin, bases, Base),
   DestinationKind: own(DestinationKind, bases),
   FieldingPosition: own(FieldingPosition, positions),
   DesignatedHitterStatus: own(
@@ -142,12 +146,11 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   RbiMark: own(RbiMark, plays),
 }
 
-/** The strings a vocabulary owns: all its values but those from `Base`. */
+/** The strings a vocabulary owns, excluding inherited member keys. */
 export const ownedBy = ({
   schema,
   spread,
 }: Vocabulary): ReadonlyArray<string> => {
-  const baseValues: ReadonlyArray<string> = Rec.values(Base.enums)
-  const values = Rec.values(schema.enums)
-  return spread ? values.filter((value) => !baseValues.includes(value)) : values
+  const sharedKeys = spread.flatMap((source) => Rec.keys(source.enums))
+  return Rec.values(Rec.filter(schema.enums, (_value, key) => !sharedKeys.includes(key)))
 }

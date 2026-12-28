@@ -1,5 +1,6 @@
 import { Array as Arr, Option, Predicate, Result } from "effect"
 import { DestinationKind, type RunnerOrigin } from "../domain/bases.ts"
+import type { BatterPlayDivergence } from "../domain/divergence.ts"
 import {
   ClickEntryKind, ClickResultKind, type ClickAnswers, type ClickEntry,
   type ClickEvent, type ClickResult, type PlayClick,
@@ -16,7 +17,8 @@ import { originOrder } from "./places.ts"
 import { step, type Inconsistency } from "./step.ts"
 
 type Decision = ClickResult<Inconsistency>
-type Identity = Pick<ClickEvent, "ref" | "versions">
+/** The caller's event reference and its nonempty version history. */
+export type ClickIdentity = Pick<ClickEvent, "ref" | "versions">
 const kind = ClickResultKind.enums
 
 /**
@@ -26,26 +28,35 @@ const kind = ClickResultKind.enums
  */
 export const playFor = (
   state: GameState, click: PlayClick, entry: ClickEntry,
-  answers: ClickAnswers, identity: Identity,
+  answers: ClickAnswers, identity: ClickIdentity,
+): Decision =>
+  playWithDivergence(state, click, entry, answers, identity, Option.none())
+
+/** Check the entry and play, applying the scorer's short-count mark if given. */
+export const playWithDivergence = (
+  state: GameState, click: PlayClick, entry: ClickEntry,
+  answers: ClickAnswers, identity: ClickIdentity,
+  divergence: Option.Option<typeof BatterPlayDivergence.Type>,
 ): Decision => {
-  const normalized = { ...click, fielders: Arr.dedupeAdjacent(click.fielders) }
-  const checked = clickPlaces(state, normalized.button, entry)
+  const checked = clickPlaces(state, click.button, entry)
   if (Result.isFailure(checked)) {
     return { _tag: kind.Misfit, reason: checked.failure }
   }
   return checkedPlay(
-    state, normalized, entry, checked.success, answers, identity,
+    state, click, entry, checked.success, answers, identity, divergence,
   )
 }
 
 const checkedPlay = (
-  state: GameState, click: PlayClick, entry: ClickEntry, places: ClickPlaces,
-  answers: ClickAnswers, identity: Identity,
+  state: GameState, rawClick: PlayClick, entry: ClickEntry, places: ClickPlaces,
+  answers: ClickAnswers, identity: ClickIdentity,
+  divergence: Option.Option<typeof BatterPlayDivergence.Type>,
 ): Decision => {
+  const click = { ...rawClick, fielders: Arr.dedupeAdjacent(rawClick.fielders) }
   const fielding = fieldingFor(click, entry, places, answers)
   const withForce = (force: Option.Option<RunnerOrigin>): ClickEvent => ({
     ...identity,
-    event: eventFor(state, click, entry, places, fielding, force),
+    event: eventFor(state, click, entry, places, fielding, force, divergence),
   })
   const play = withForce(Option.none())
   const applied = step(state, play)

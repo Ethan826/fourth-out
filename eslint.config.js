@@ -19,7 +19,9 @@ export default buildConfig({
   vocabularies: [
     { constant: "ClickEntryKind", module: "src/domain/click-play.ts", names: ["clickTableEntry", "clickHandSetEntry"] },
     { constant: "ClickMisfit", module: "src/domain/click-play.ts", names: ["clickBatterPlace", "clickRunnerPlaces", "clickPartBases", "clickDuplicateMainError", "clickRepeatedOut", "clickUnknownOut", "clickMissingOut"] },
-    { constant: "ClickResultKind", module: "src/domain/click-play.ts", names: ["clickMisfit", "clickRefused", "clickMissingFacts", "clickForceQuestion", "clickReady"] },
+    { constant: "ClickResultKind", module: "src/domain/click-play.ts", names: ["clickMisfit", "clickRefused", "clickShortCount", "clickMissingFacts", "clickForceQuestion", "clickReady"] },
+    { constant: "ShortCountFix", module: "src/domain/click-play.ts", names: ["clickMissedPitch", "clickUmpireLostCount"] },
+    { constant: "ClickButton", module: "src/domain/click-button.ts", names: ["walkButton", "strikeoutButton", "hitByPitchButton", "intentionalWalkSignaledButton", "homeRunButton", "insideTheParkHomeRunButton", "groundRuleDoubleButton", "catchersInterferenceButton", "droppedFoulFlyButton"] },
     { constant: "ClickFactKind", module: "src/domain/click-play.ts", names: ["clickMainError", "clickRunnerError", "clickRunnerOut"] },
     { constant: "PlayButton", module: "src/domain/likely-results.ts", names: ["singleButton", "doubleButton", "tripleButton", "groundButton", "flyButton", "lineButton", "popButton", "buntButton", "errorButton", "fieldersChoiceButton", "stealButton", "caughtStealingButton", "wildPitchButton", "passedBallButton", "balkButton", "pickoffButton", "pickoffCaughtStealingButton", "defensiveIndifferenceButton", "otherAdvanceButton"] },
     { constant: "CardElementKind", module: "src/domain/scorecard.ts", names: ["cardHalf", "cardRow", "cardNote"] },

@@ -1,5 +1,6 @@
 import { Array as Arr, HashMap, Option } from "effect"
 import type { RunnerOrigin } from "../domain/bases.ts"
+import { ClickButton } from "../domain/click-button.ts"
 import {
   ClickFactKind, type ClickAnswers, type ClickEntry, type ClickFact,
   type ParticipantAnswers,
@@ -14,6 +15,7 @@ import { clickedOutFielders } from "./click-out-fielders.ts"
 type Fielders = Arr.NonEmptyReadonlyArray<FieldingPosition>
 const kind = ClickFactKind.enums
 const standIn: Fielders = [FieldingPosition.enums.Pitcher]
+const button = ClickButton.enums
 
 /** Fielding credits as known before checking the play, with missing facts. */
 export interface ClickFielding {
@@ -67,11 +69,15 @@ export const participantAnswer = (
 const mainFielding = (
   click: PlayClick, answers: ClickAnswers, missing: ReadonlyArray<ClickFact>,
 ): Pick<ClickFielding, "mainError" | "missing"> => {
-  if (click.button !== PlayButton.enums.Error) {
+  const single = click.button === button.CatchersInterference ||
+    click.button === button.DroppedFoulFly
+  if (!single && click.button !== PlayButton.enums.Error) {
     return { mainError: Option.none(), missing }
   }
-  const fielders = Option.orElse(nonempty(Option.some(click.fielders)), () =>
+  const supplied = Option.orElse(nonempty(Option.some(click.fielders)), () =>
     nonempty(answers.mainError))
+  const fielders = single ? Option.map(supplied, (each): Fielders =>
+    [Arr.lastNonEmpty(each)]) : supplied
   return {
     mainError: Option.some(withStandIn(fielders)),
     missing: Option.isNone(fielders)

@@ -1,5 +1,6 @@
 import { Array as Arr, HashSet, Match, Option } from "effect"
 import { Base, PlateBase, RunnerOrigin } from "../domain/bases.ts"
+import { ClickButton } from "../domain/click-button.ts"
 import type { ClickEntry, PlayClick } from "../domain/click-play.ts"
 import { PlayButton } from "../domain/likely-results.ts"
 import { PlayMark } from "../domain/plays.ts"
@@ -26,6 +27,8 @@ export const marksFor = (
   HashSet.fromIterable(Arr.getSomes([
     outMark(click, entry, places.outs),
     sacrifice(state, click, places),
+    click.button === ClickButton.enums.InsideTheParkHomeRun
+      ? Option.some(mark.InsideTheParkHomeRun) : Option.none(),
   ]))
 
 const outMark = (
@@ -43,7 +46,7 @@ const outMark = (
 }
 
 const doublePlayMark = (
-  selected: PlayButton, chain: ReadonlyArray<RunnerOrigin>,
+  selected: ClickButton, chain: ReadonlyArray<RunnerOrigin>,
 ) =>
   Match.value(selected).pipe(
     Match.when(button.Line, () => mark.LinedIntoDoublePlay),

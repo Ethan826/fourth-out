@@ -31,7 +31,7 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * S02 adds fifteen properties for situations, outcomes, rows and refusals.
  * S03a adds twenty-three properties for click inputs, results and fielding.
  */
-const propertyMinimum = 528
+const propertyMinimum = 533
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)

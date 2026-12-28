@@ -2,8 +2,7 @@
 // vocabulary of sections 9 and 5 that has landed is registered in
 // eslint.config.js with the module that defines it and exactly the
 // strings it owns; the registered lists are pairwise disjoint; and the
-// only strings two vocabularies share are the values `PlateBase` and
-// `RunnerOrigin` spread from `Base`, which are `Base`'s own entries.
+// shared strings come from the source schemas listed in the inventory.
 //
 // The registrations are read from the configuration ESLint resolves, not
 // from the text of eslint.config.js (review mxq6fkan-how1ag, F7): each
@@ -12,9 +11,7 @@
 // gets every registration; a vocabulary's module gets all but its own.
 // The inventory of vocabularies is in ../support/vocabulary-inventory.ts.
 //
-// V01 adds checks that each vocabulary is one Effect enum with no second
-// record of its strings, pins the unregistered `StealBase` and
-// `LedgerRefusalTag`, and finds each member's string once in its module.
+// vocabulary-definitions.test.ts checks enum definitions and ownership.
 import { describe, expect, it, layer } from "@effect/vitest"
 import {
   Array as Arr,
@@ -24,19 +21,10 @@ import {
   Option,
   Record as Rec,
   Schema,
-  SchemaAST,
 } from "effect"
 import { ESLint } from "eslint"
-import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import { IllegalLineupReason } from "../../src/domain/game.ts"
-import { StealBase } from "../../src/domain/runner-parts.ts"
-import { LedgerRefusalTag } from "../../src/features/refusals.ts"
 import { ownedBy, vocabularies } from "../support/vocabulary-inventory.ts"
-import {
-  modulesWithStrings,
-  stringsIn,
-  vocabularyRecords,
-} from "../support/vocabulary-source.ts"
 
 // vitest runs from the repository root; no @types/node is installed.
 declare const process: { cwd: () => string }
@@ -147,7 +135,7 @@ layer(live, { timeout: resolveTimeout })(
           const registered = byConstant(everywhere)
           Object.entries(vocabularies).forEach(([constant, vocabulary]) => {
             const expected = [
-              ...(vocabulary.spread ? Rec.values(Base.enums) : []),
+              ...vocabulary.spread.flatMap((source) => Rec.values(source.enums)),
               ...(registered[constant]?.names ?? []),
             ]
             expect(Rec.values(vocabulary.schema.enums).sort()).toEqual(
@@ -182,19 +170,6 @@ layer(live, { timeout: resolveTimeout })(
 )
 
 describe("claim V1: one string, one vocabulary", () => {
-  it("the shared values use the same keys as Base", () => {
-    const baseKeys: ReadonlyArray<string> = Object.keys(Base.enums)
-    const sharedOf = (values: object) =>
-      Object.fromEntries(Object.entries(values).filter(([key]) => baseKeys.includes(key)))
-    expect(sharedOf(PlateBase.enums)).toEqual(Base.enums)
-    expect(sharedOf(RunnerOrigin.enums)).toEqual(Base.enums)
-  })
-
-  it("no string is a value of two objects, but the spread Base", () => {
-    const all = Object.values(vocabularies).flatMap(ownedBy)
-    expect(Arr.dedupe(all)).toEqual(all)
-  })
-
   it("positionUnfilled is not a reason, since a card fills every position", () => {
     expect(Rec.keys(IllegalLineupReason.enums)).toEqual([
       "DuplicateBatter",
@@ -203,58 +178,5 @@ describe("claim V1: one string, one vocabulary", () => {
       "PitcherBats",
       "BattingAndFieldingDiffer",
     ])
-  })
-})
-
-const ledgerRefusals =
-  "IdentifierConflict MissingReference ReferenceCycle ReferenceNotEarlier " +
-  "MultipleParents SetupMissing MultipleRoots SetupNotRoot MissingParent " +
-  "Fork AnchorNotEvent TargetKindMismatch CorrectionOfRetracted " +
-  "ReplacementKindMismatch RetractionOfRetracted UndoNotLatest"
-
-const ledgerModule = "src/features/refusals.ts"
-
-describe("the enum definitions", () => {
-  it("each vocabulary is backed by an Effect enum AST", () => {
-    const registered = Object.values(vocabularies).map(({ schema }) => schema)
-    const schemas = [...registered, StealBase, LedgerRefusalTag]
-    expect(schemas.every((schema) => SchemaAST.isEnum(schema.ast))).toBe(true)
-  })
-
-  it("pins the names of the two unregistered enums", () => {
-    expect(StealBase.enums).toEqual({
-      Second: PlateBase.enums.Second,
-      Third: PlateBase.enums.Third,
-      HomePlate: PlateBase.enums.HomePlate,
-    })
-    const tags = ledgerRefusals.split(" ")
-    expect(LedgerRefusalTag.enums).toEqual(
-      Object.fromEntries(tags.map((tag) => [tag, tag])),
-    )
-  })
-
-  it("has no second exported or const-asserted vocabulary record", () => {
-    const registered = Object.values(vocabularies).flatMap(ownedBy)
-    expect(vocabularyRecords([...registered, ...ledgerRefusals.split(" ")]))
-      .toEqual([])
-  })
-
-  it("spells each registered string once even in its exempt module", () => {
-    const spellings = new Map(
-      modules().map((module) => [module, stringsIn(module)]),
-    )
-    Object.values(vocabularies).forEach((vocabulary) => {
-      const values = spellings.get(vocabulary.module) ?? []
-      const owned = ownedBy(vocabulary)
-      expect(values.filter((value) => owned.includes(value)).sort())
-        .toEqual([...owned].sort())
-    })
-  })
-
-  it("spells each ledger refusal tag once, in its definition", () => {
-    const tags = ledgerRefusals.split(" ")
-    expect(modulesWithStrings(tags)).toEqual([ledgerModule])
-    expect(stringsIn(ledgerModule).filter((value) => tags.includes(value)))
-      .toEqual(tags)
   })
 })
