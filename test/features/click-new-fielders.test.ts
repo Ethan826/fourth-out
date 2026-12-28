@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest"
+import { Option } from "effect"
 import { BatterMayNotRun, OutcomeConflictsWithAward } from "../../src/features/step.ts"
 import { crossed, reachedAt } from "../../src/features/places.ts"
 import { credit, out, reached } from "../support/encoded.ts"
@@ -8,7 +9,6 @@ import {
   expectedBatter, f, facts, identity, kinds, loaded, manual, marks, onFirst,
   results, retired, running, safe,
 } from "./click-fixtures.ts"
-import { Option } from "effect"
 
 it.each([
   { button: buttons.HomeRun, result: results.HomeRun, end: safe(H), marks: [], runs: [B] },

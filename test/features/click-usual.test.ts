@@ -3,8 +3,11 @@ import { Option, Predicate, Struct } from "effect"
 import { DestinationKind } from "../../src/domain/bases.ts"
 import { Half, Team } from "../../src/domain/game.ts"
 import { PlayButton } from "../../src/domain/likely-results.ts"
+import type { ResolvedDestination } from "../../src/domain/resolution.ts"
 import { usualEntry } from "../../src/features/click-usual.ts"
 import { seeded } from "../support/step.ts"
+import { expectAct } from "./click-act-fixtures.ts"
+import { choices, expectsFirstEntry } from "./click-menu-fixtures.ts"
 import {
   B, First, H, Second, Third, batting, buttons, click, expectedBatter,
   expectEvent, f, loaded, marks, onFirst, results, retired, safe,
@@ -54,8 +57,12 @@ it.each(rows)("records the exact usual $button with empty and loaded bases", (ro
     const fielders = fielder === undefined ? [] : [fielder]
     const turns = mark === undefined ? [] : [mark]
     const runs = withRunners ? scored : scored.filter((origin) => origin === B)
+    const offered = choices([], state, button, fielders)
+    const expected = expectedBatter(state, result, { fielders, marks: turns })
+    expect(offered.map(({ entry }) => entry)).toEqual([entry.value])
+    expectAct(state, expectsFirstEntry(offered).act, expected)
     const applied = expectEvent(state, click(state, button, fielders, entry.value),
-      expectedBatter(state, result, { fielders, marks: turns }), runs)
+      expected, runs)
     assert(Option.isSome(applied.resolution))
     const { outcomes } = applied.resolution.value.play
     const ends = withRunners ? runners : []
@@ -69,7 +76,7 @@ it.each(rows)("records the exact usual $button with empty and loaded bases", (ro
   }
 })
 
-const finish = ({ destination }: { readonly destination: import("../../src/domain/resolution.ts").ResolvedDestination }) => {
+const finish = ({ destination }: { readonly destination: ResolvedDestination }) => {
   if (Predicate.isTagged(destination, DestinationKind.enums.Out)) return retired(Struct.get(destination, "at"))
   if (Predicate.isTagged(destination, DestinationKind.enums.Home)) return safe(H)
   return safe(destination.base)

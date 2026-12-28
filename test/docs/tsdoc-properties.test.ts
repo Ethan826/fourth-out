@@ -30,8 +30,10 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * S01 adds twenty-five properties for the scorecard.
  * S02 adds fifteen properties for situations, outcomes, rows and refusals.
  * S03a adds twenty-three properties for click inputs, results and fielding.
+ * S03b adds five properties for short-count fixes and pitch-plus-play acts.
+ * S03c adds seven properties for choices and the button menu.
  */
-const propertyMinimum = 533
+const propertyMinimum = 540
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)
