@@ -102,9 +102,6 @@ export type ClickEvent = EffectiveEvent<
   typeof BatterPlay.Type | typeof RunnerPlay.Type
 >
 
-/** A checked pitch or play belonging to the same scoring act. */
-export type ClickActEvent = ClickEvent | EffectiveEvent<typeof Pitch.Type>
-
 /** The decision for an act, with the pitch first when the act adds one. */
 export type ClickActResult<Refusal> =
   | Exclude<ClickResult<Refusal>, {

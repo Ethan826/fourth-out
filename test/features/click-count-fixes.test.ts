@@ -11,6 +11,7 @@ import { pitch } from "../support/encoded.ts"
 import { played } from "../support/step.ts"
 import { act, expectAct, p, pitches, usual } from "./click-act-fixtures.ts"
 import { First, Second, batting, buttons, expectedBatter, identity, kinds, manual, results, safe } from "./click-fixtures.ts"
+import { choices, refusalAt } from "./click-menu-fixtures.ts"
 
 const fix = ShortCountFix.enums
 const divergence = RuleDivergence.enums
@@ -25,11 +26,14 @@ it.each([
   const { count } = state.plateAppearance
   assert(Option.isSome(count))
   const entry = usual(state, button)
-  expect(act(state, button, entry)).toEqual({
+  const offer = {
     _tag: kinds.ShortCount,
     refusal: new Refusal({ event: identity.ref, count: count.value }),
     fixes: [fix.MissedPitch, fix.UmpireLostCount],
-  })
+  }
+  expect(act(state, button, entry)).toEqual(offer)
+  expect(choices([], state, button)).toEqual([{ entry, act: offer }])
+  expect(refusalAt([], state, button)).toEqual(Option.none())
   expectAct(state, act(state, button, entry, Option.some(fix.MissedPitch)),
     pitch(p.Unknown), expectedBatter(state, result, {}))
   expectAct(state, act(state, button, entry, Option.some(fix.UmpireLostCount)),
@@ -72,4 +76,5 @@ it("refuses a walk with a third strike pending without offering a fix", () => {
   }) }
   expect(act(state, buttons.Walk, entry)).toEqual(expected)
   expect(act(state, buttons.Walk, entry, Option.some(fix.MissedPitch))).toEqual(expected)
+  expect(choices([], state, buttons.Walk)).toEqual([])
 })
