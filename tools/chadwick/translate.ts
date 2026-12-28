@@ -5,10 +5,11 @@ import { BatterResult, PlayMark, RunnerPlayKind,
   RunnerPlayTiming } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { translateCauses, type AuditedTranslation } from "./advance-causes.ts"
+import { battedBallType } from "./batted-ball.ts"
 import { batterCodes, battedBallCodes, positionCodes, runnerColumns } from
   "./columns.ts"
-import { advances, interference, pickoffCaught, pickoffCaughtCode } from
-  "./event-text.ts"
+import { advances, hasAdvanceCode, interference, pickoffCaught,
+  pickoffCaughtCode } from "./event-text.ts"
 import type { Row } from "./input.ts"
 import { outcomesFor } from "./outcomes.ts"
 import { Untranslated } from "./problem.ts"
@@ -170,7 +171,7 @@ const readingWhen = (condition: boolean, name: string) =>
 const batterEvent = (
   row: Row, text: string, result: BatterResult, runners: object,
 ) => {
-  const type = battedBallCodes[row.BATTEDBALL_CD ?? Str.empty]
+  const type = battedBallType(row)
   const fieldingCode = result === batter.CatchersInterference ?
     row.ERR1_FLD_CD : row.FLD_CD
   const fielder = positionCodes[fieldingCode ?? Str.empty]
@@ -224,10 +225,6 @@ const mixedPart = (
   const tally = { [`read:advance:${extra}`]: Arr.length(marked) }
   return counted(Result.succeed(extraKind), tally)
 }
-
-/** A WP or PB token must occur in its own parenthesized advance group. */
-const hasAdvanceCode = (advance: string, code: string): boolean =>
-  advance.includes(`(${code})`)
 
 /** Every marked advance belongs to an unflagged runner who moved. */
 const mixedAdvancesMatch = (

@@ -68,8 +68,9 @@ declare const process: { cwd: () => string }
  * T09h removes the two unmarked schemas and adds eleven exports for the
  * narrower batter play, divergence records, projection and comment writer.
  * S01 adds seventeen exports for the scorecard and its replay facts.
+ * S02 adds 26 exports for the likely-results types, lookup and codec.
  */
-const exportsAddedByT02 = 665
+const exportsAddedByT02 = 691
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>
