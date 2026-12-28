@@ -56,7 +56,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
 | Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
 | Left by S02 | 1, an index for the table, if a timing asks for it |
-| Left by S03a | 1, generated plays in which the batter passes a runner; 2, an error with an assist, then the batter out, cannot be exported; 3 and 4, two steps for each task, proposed |
+| Left by S03a | 1, generated plays in which the batter passes a runner; 2, an error with an assist, then the batter out, cannot be exported |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -979,13 +979,9 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 2. **An error with an assist, after which the batter is put out, cannot be exported.** An example
    is `5E3.BX2(36)`. The writer reads a main error only from a batter who is safe. No play of the
    2,402,116 in the event files has it. The game keeps the play, and the export names it as refused.
-3. **Compare each task with its design before the task review.** S03a's task contradicted the
-   design on hand-set entries, the task review missed it, and the first run stopped with no code.
-   For each rule of the design, list the task's ruling beside it, and give the list to the
-   reviewer with the task. This is proposed to the owner and not yet a rule.
-4. **Match each row of a task's test table with a named test before the first review.** Three
-   rows of S03a's table had no test that met them, and the planted faults could not show it. A
-   fresh reader of the run did. This is proposed to the owner with item 3.
+3. Done on 2026-12-28: two steps for every code task, a list of the design's rules beside the task's
+   rulings and a named test for each row of the test table, are in AGENTS.md, "Working under
+   tarlatan". No gate checks that they were taken.
 
 ## Found by the skills v7.0.0 update
 

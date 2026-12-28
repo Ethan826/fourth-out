@@ -163,6 +163,14 @@ These hold for every agent tarlatan launches here, and for anyone else:
   exactly as written. Wrap anything that needs globs, redirects or file
   arguments in a package script.
 
+The coordinator takes two more steps on every code task (owner, 2026-12-28):
+
+- Before the task review, write a list with each rule of the design beside the
+  task's ruling for it. Settle every difference, and give the list to the
+  task reviewer with the task.
+- Before the first code review, match every row of the task's test table with a
+  named test. Give any row that has none to the reviewer, and tell the owner about it.
+
 ## Prior art and provenance
 
 `docs/prior-art.md` records what was studied and what it taught. Chadwick is
