@@ -36,8 +36,9 @@ the default advances. The owner approved its design on 2026-12-27
 (`docs/plans/2026-12-27-click-entry-design.md`), in three tasks. S02, the table of likely
 results, is done (session `my7dhn06-j5m407`, 2026-12-28, `2ae018b`). S03 is split in two, since the
 lists must try each play on the step. S03a, the play that a click makes, is done (session
-`my7hx9vy-y0ul12`, 2026-12-28, `bf10c8c`). Next is S03b: the lists, the state of each button, the buttons
-with no rows in the table, and the `X` for a missed pitch. S04 follows, with automatic results and
+`my7hx9vy-y0ul12`, 2026-12-28, `bf10c8c`). Next is S03b: the buttons
+with no rows in the table, and the pitch for a scorer who missed one. Then S03c: the lists and the state of each
+button, which must be able to try every button. S04 follows, with automatic results and
 backing out.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
