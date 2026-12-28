@@ -29,8 +29,9 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * T09h adds ten for the divergence record schemas and the held pitch note.
  * S01 adds twenty-five properties for the scorecard.
  * S02 adds fifteen properties for situations, outcomes, rows and refusals.
+ * S03a adds twenty-three properties for click inputs, results and fielding.
  */
-const propertyMinimum = 505
+const propertyMinimum = 528
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)

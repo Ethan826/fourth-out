@@ -10,6 +10,7 @@ import {
   RunnerOrigin,
 } from "../../src/domain/bases.ts"
 import { RuleDivergence } from "../../src/domain/divergence.ts"
+import { ClickEntryKind, ClickFactKind, ClickMisfit, ClickResultKind } from "../../src/domain/click-play.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
 import { ExportRecordKind, PitchMarker } from "../../src/domain/export-records.ts"
 import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
@@ -89,6 +90,10 @@ const spreading = (
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
+  ClickEntryKind: own(ClickEntryKind, "src/domain/click-play.ts"),
+  ClickFactKind: own(ClickFactKind, "src/domain/click-play.ts"),
+  ClickMisfit: own(ClickMisfit, "src/domain/click-play.ts"),
+  ClickResultKind: own(ClickResultKind, "src/domain/click-play.ts"),
   PlayButton: own(PlayButton, "src/domain/likely-results.ts"),
   CardChangeKind: own(CardChangeKind, scorecard),
   CardElementKind: own(CardElementKind, scorecard),
