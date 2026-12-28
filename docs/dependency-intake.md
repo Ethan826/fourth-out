@@ -104,12 +104,21 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   supervised agent only as copies in the repository.
 - What: `decision-core-architecture`, `effect-v4`,
   `readable-functional-code`, `agent-baseline`, `exact-and-total` and
-  `gate-integrity`, refreshed on 2026-12-27 to tag `v6.1.0` (commit
-  `99171482f106901f9e49865a9ae2db904944ef99`), from `v6.0.0` (commit
-  `f66b627`). The prose linter in `tools/prose/` and the ESLint fixtures
+  `gate-integrity`, refreshed on 2026-12-28 to tag `v7.0.0` (commit
+  `06ff72814c3497a23339385bfd7cd51ccfc4c299`), from `v6.1.0` (commit
+  `9917148`). The prose linter in `tools/prose/` and the ESLint fixtures
   in `lint-fixtures/` come from the same commit; `lint-fixtures/` keeps its
   own `eslint.config.js` (only the import path differs) and `prose/`.
-- What the refresh of 2026-12-27 brought: only `gate-integrity` changed, in
+- What the refresh of 2026-12-28 brought: the baseline block is v6. After a defect or a
+  mistake of its own, an agent names the test, script, or gate that will stop the next
+  one, and it opens the skill `retrospective` before it commits. `gate-integrity` says
+  more about operation counts and split suites. The prose linter has two new rules,
+  for serial commas and for punctuation inside quotation marks. Both make notes and
+  block nothing. No lint rule changed. `retrospective` is new in v7.0.0 and is not
+  vendored here: an agent under tarlatan cannot commit, and a fresh process reviews
+  its work. The block tells an agent without the skill to report its mistake and
+  wait, which for that agent means its handoff.
+- What the refresh of 2026-12-27 brought, from `v6.0.0` (commit `f66b627`): only `gate-integrity` changed, in
   four files. It now says to compare a must-fail fixture's complete findings,
   to judge time budgets only in CI or on an unloaded machine, and to prove that
   a split suite ran every case once. The lint rules, the prose linter and the

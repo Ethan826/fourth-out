@@ -25,7 +25,7 @@ The last seven files, with 136 reports, are two tasks (owner, 2026-12-25). V05,
 `credit-check`, `outcomes` and `pitches`, is done (session `my3to1tk-v5l7af`,
 `7afb8ec`). V06, `game`, `play`, `problem` and `replay`, is done (session
 `my4k7qnc-v6mnk5`, 2026-12-26, `e620329`), so the lint covers all of `tools/chadwick/`.
-The vendored skills are v6.1.0 since 2026-12-27.
+The vendored skills are v7.0.0 since 2026-12-28.
 T09h, the divergence mark's `com` record, is done (session `my62i33w-k6xz35`,
 2026-12-27, `9bbfd9f`). T09i, every
 runner's advance stated in the exported line, is done (session `my66ebt8-df9p24`,
@@ -53,6 +53,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
 | Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
 | Left by S02 | 1, an index for the table, if a timing asks for it |
+| Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
 | Found by T06g | 1, two long files and a gate for length; 2, a gate for unmarked schemas |
@@ -963,6 +964,23 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 1. **`likelyRowAt` looks through the rows in order.** There are 1,751, and one click looks up
    two, so it does not matter for a person. If S03 tries every button's row on each pitch and
    that shows in a timing, give the table an index.
+
+## Found by the skills v7.0.0 update
+
+The coordinator made two mistakes on 2026-12-28. The owner approved filing a fix for each
+here. Neither fix is built.
+
+1. **Refresh the vendored copies with a script.** The coordinator typed the list of changed
+   files by hand, and told the owner that only two skills had changed. The prose linter had
+   changed too. A script in `tools/` should read `.claude/skills/VENDORED.json` and
+   `tools/prose/VENDORED.json`, compare every file they pin with a given tag of the skills
+   repository, list what differs or is new, and refresh the copies and the hashes. It should
+   cover `lint-fixtures/` too, which comes from the same commit.
+2. **Fail the close when a real-game check is older than the last correction.** S02's
+   `chadwick:check` and `chadwick:export` ran on its first version, and the session record did
+   not say so. Each session record should name the version that every check ran on. The
+   closing step should compare that with the code that is about to land, and fail when they
+   differ.
 
 ## Q02: timing in CI
 

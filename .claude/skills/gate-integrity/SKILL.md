@@ -350,8 +350,9 @@ drops sharply, treat that as a failure to investigate; it is not progress.
   sleeps.
 - Cost gates must count operations when the program can report them and
   pin a ceiling. Elapsed time measures the machine as well as the work.
-  Speed checks must compare versions on one machine because operations
-  can slow down.
+  The count does not show how long each operation takes. A version that
+  performs the same number of slower operations still passes the
+  ceiling. Compare versions on one machine to check speed.
 - A time budget is an absolute ceiling. Only CI or a machine with no
   other load may judge it. In CI the ceiling must sit well above the
   slowest known result because runner speeds vary. Document that it
@@ -464,5 +465,9 @@ must-fail cases. skill-update covers registering that check.
 17. Do deletion scripts have setup-failure tests that check what survives?
 18. Does the approved definition stay beside its optimization, with
     proof or bounded tests over full input families?
-19. Does each case report one result? Must all named parts and the list
-    guard succeed, with no skips, load failures or counts below the floor?
+19. Does each case report one result? Did each listed case run in exactly
+    one part? Does a separate job guard the case list with independently
+    generated names or a pinned count? If it uses a count, does it state
+    that deleting one case and adding another leaves the count unchanged?
+    Must all named parts and the list guard succeed, with no skips, load
+    failures or counts below the floor?

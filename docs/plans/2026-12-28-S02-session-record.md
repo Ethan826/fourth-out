@@ -38,3 +38,17 @@ For S02's commits, as for S01's, a passing run on GitHub counts as the core-test
 - The coordinator found that the reader accepted the file with its last characters cut off, and that
   two of 36 mutants passed every test. The first review raised all three, and the correction fixed
   them.
+
+## Which version each check ran on
+
+Added on 2026-12-28, after S02 landed. The first version is the code before the correction, and
+the landed version is `2ae018b`. This record first left out that two checks had run only on the first version.
+
+| Check | First version | Landed version |
+| --- | --- | --- |
+| `chadwick:check` and `chadwick:export` | before landing | after landing, on 2026-12-28 |
+| `bun run check`, the tests, the mutants and `chadwick:likely` | before landing | before landing |
+
+The later runs gave the same `chadwick:check` report and the same exported files, byte for byte.
+The `chadwick:export` report differs only in its elapsed time. `docs/backlog.md` has the
+proposed gate, under "Found by the skills v7.0.0 update".
