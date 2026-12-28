@@ -9,7 +9,9 @@ import type { ResolvedOutcomes } from "../../src/domain/resolution.ts"
 import {
   allButtons, rank, type GeneratedClick,
 } from "./click-generator.ts"
-import { B, First, H, buttons, errorCredit, f, kinds } from "./click-fixtures.ts"
+import {
+  B, First, H, buttons, errorCredit, f, kinds, safe,
+} from "./click-fixtures.ts"
 
 import {
   cases, decide, fieldFacts, origins, respond, verifyAccepted, withParticipant,
@@ -111,13 +113,45 @@ const checkCoverage = (fixtures: ReadonlyArray<GeneratedClick>) => {
   expect(situations.size).toBe(24)
   expect(fixtures.some(({ click }) => new Set(click.fielders).size < click.fielders.length)).toBe(true)
   expect(fixtures.some(({ walkOffPossible }) => walkOffPossible)).toBe(true)
+  checkBattedBallDestinations(fixtures)
+}
+
+const checkBattedBallDestinations = (fixtures: ReadonlyArray<GeneratedClick>) => {
   for (const { people, entry, click } of fixtures) {
+    if (click.button === buttons.Strikeout) continue
     if (Option.isNone(entry.batter) || !entry.batter.value.retired) continue
     const floor = rank(entry.batter.value.base)
-    expect(people.every(([, place]) => place.retired || rank(place.base) > floor),
+    const staysAhead = ([, place]: GeneratedClick["people"][number]) =>
+      place.retired || crosses(place) || rank(place.base) > floor
+    expect(people.every(staysAhead),
       JSON.stringify({ click, people })).toBe(true)
   }
 }
+
+it.effect("generates strikeouts with runners holding their bases", () =>
+  Effect.gen(function* () {
+    const fixtures = yield* cases
+    const strikeouts = fixtures.filter(({ click }) =>
+      click.button === buttons.Strikeout)
+    expect(strikeouts.some(({ state }) => Option.isSome(state.bases[First])))
+      .toBe(true)
+    for (const { people } of strikeouts) {
+      for (const [origin, place] of people) {
+        if (origin !== B) expect(place).toEqual(safe(origin))
+      }
+    }
+  }))
+
+it.effect("generates a triple with a scoring runner and the batter out at home",
+  () => Effect.gen(function* () {
+    const fixtures = yield* cases
+    const hasScoringRunner = ({ people }: GeneratedClick) =>
+      people.some(([origin, place]) => origin !== B && crosses(place))
+    const isOutAtHome = (place: LikelyPlace) => place.retired && place.base === H
+    expect(fixtures.some((fixture) => fixture.click.button === buttons.Triple &&
+      Option.exists(fixture.entry.batter, isOutAtHome) &&
+      hasScoringRunner(fixture))).toBe(true)
+  }))
 
 it.effect("asked answers complete legal generated entries with matching places, credits and runs", () =>
   Effect.gen(function* () {

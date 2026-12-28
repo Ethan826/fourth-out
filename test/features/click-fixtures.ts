@@ -66,7 +66,10 @@ interface FixtureAnswers {
   readonly byOrigin?: Readonly<Partial<Record<RunnerOrigin, FixtureParticipant>>>
 }
 
-const answersFor = ({ mainError, byOrigin }: FixtureAnswers): ClickAnswers => ({
+/** Convert the fixture's answers to the input shared by both click functions. */
+export const answersFor = (
+  { mainError, byOrigin }: FixtureAnswers,
+): ClickAnswers => ({
   shortCount: Option.none(),
   mainError: Option.fromUndefinedOr(mainError),
   byOrigin: Option.map(Option.fromUndefinedOr(byOrigin), (answers) =>

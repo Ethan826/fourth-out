@@ -89,11 +89,10 @@ const stateFor = (button: ClickButton, draw: Draw): GameState => {
 const occupiedBy = ({ bases: held }: GameState) =>
   bases.filter((base) => Option.isSome(held[base]))
 
-const batterPlace = (button: ClickButton, move: Move, hasRunners: boolean): LikelyPlace => {
+const batterPlace = (button: ClickButton, move: Move): LikelyPlace => {
   if (outButtons.includes(button)) return place(1, true, false)
   const hit = hitBases[button] ?? 1
-  const stretching = button !== buttons.FieldersChoice && move.putout === 0 &&
-    (hit < rank(Third) || !hasRunners)
+  const stretching = button !== buttons.FieldersChoice && move.putout === 0
   const extraOnError = hitBases[button] !== undefined && move.error && move.distance % 2 === 0
   return place(hit + Number(stretching || extraOnError), stretching && !extraOnError, extraOnError)
 }
@@ -172,16 +171,12 @@ const runnerEntry = (state: GameState, button: ClickButton, draw: Draw) => {
 }
 
 const placesFor = (state: GameState, button: ClickButton, draw: Draw) =>
-  Option.match(usualEntry(state, button), {
-    onNone: () => tablePlaces(state, button, draw),
-    onSome: (entry) => button === buttons.Strikeout && Option.isSome(state.bases[First])
-      ? { ...entry, runners: occupiedBy(state).map((base) => place(rank(base) + 1, false, false)) }
-      : entry,
-  })
+  Option.getOrElse(usualEntry(state, button), () =>
+    tablePlaces(state, button, draw))
 
 const tablePlaces = (state: GameState, button: ClickButton, draw: Draw) => {
   if (runnerButtons.includes(button)) return runnerEntry(state, button, draw)
-  const end = batterPlace(button, draw.moves[3], occupiedBy(state).length > 0)
+  const end = batterPlace(button, draw.moves[3])
   return { runners: ballInPlayRunners(state, end, draw.moves),
     partBases: Option.none<ReadonlyArray<PlateBase>>(), batter: Option.some(end) }
 }

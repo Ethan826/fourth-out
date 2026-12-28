@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import { RunnerPlayTiming } from "../../src/domain/plays.ts"
 import { reachedAt } from "../../src/features/places.ts"
+import { actFor } from "../../src/features/click-act.ts"
 import { OutcomeConflictsWithAward } from "../../src/features/step.ts"
 import { credit, home, out, reached, runnerPlay, type EncodedPart } from "../support/encoded.ts"
 import {
@@ -8,9 +9,10 @@ import {
   pickoffCaughtStealing, stolenBase, throwTo, wildPitch,
 } from "../support/plays.ts"
 import { at, after } from "../support/step.ts"
+import { expectAct } from "./click-act-fixtures.ts"
 import {
-  First, H, Second, Third, buttons, click, errorCredit, expectEvent, f, facts,
-  firstAndThird, identity, kinds, onFirst, retired, running, safe,
+  First, H, Second, Third, answersFor, buttons, click, errorCredit, expectEvent,
+  f, facts, firstAndThird, identity, kinds, onFirst, retired, running, safe,
 } from "./click-fixtures.ts"
 
 const timing = RunnerPlayTiming.enums
@@ -46,6 +48,16 @@ it.each(runnerCases)("builds $button with its exact part, with and without a pit
     expected(timing.BetweenPitches))
   expectEvent(pitched, click(pitched, item.button, noClicks, item.entry, item.answers),
     expected(item.between ? timing.BetweenPitches : timing.OnPitch))
+})
+
+it.each(runnerCases)("adds no pitch after one ball for $button", (item) => {
+  const state = after(onFirst(), at("3@A#0", ball))
+  const click = { button: item.button, fielders: noClicks }
+  const when = item.between ? timing.BetweenPitches : timing.OnPitch
+  const expected = runnerPlay([item.part], when, item.runners)
+  expectAct(state,
+    actFor(state, click, item.entry, answersFor(item.answers ?? {}), identity),
+    expected)
 })
 
 it("preserves the entry order of both steal targets", () => {

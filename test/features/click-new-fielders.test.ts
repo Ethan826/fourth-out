@@ -32,7 +32,7 @@ it.each([
     expectedBatter(state, result, {}))
 })
 
-it("uses an implicit catcher or the exact strikeout chain, and permits a safe batter with two outs", () => {
+it("uses an implicit catcher or the exact strikeout chain", () => {
   const state = seeded({})
   const entry = batting(retired(First))
   const chain = [f.Catcher, f.FirstBase]
@@ -42,14 +42,35 @@ it("uses an implicit catcher or the exact strikeout chain, and permits a safe ba
     expectedBatter(state, results.Strikeout, { fielders: chain }))
   expectEvent(state, click(state, buttons.Strikeout, chain, entry),
     expectedBatter(state, results.Strikeout, { fielders: chain }))
-  const two = onFirst(2)
-  expectEvent(two, click(two, buttons.Strikeout, [], droppedThird),
-    expectedBatter(two, results.Strikeout, {
+})
+
+const droppedThird = manual(batting(safe(First), [safe(Second)]))
+
+it("stores no strikeout fielders when the batter reaches with two outs", () => {
+  const state = onFirst(2)
+  const chain = [f.Catcher, f.FirstBase]
+  expectEvent(state, click(state, buttons.Strikeout, chain, droppedThird),
+    expectedBatter(state, results.Strikeout, {
       runners: { [B]: reached(First), [First]: reached(Second) },
     }))
 })
 
-const droppedThird = manual(batting(safe(First), [safe(Second)]))
+it("asks who retired the strikeout batter at second", () => {
+  const state = seeded({})
+  const entry = manual(batting(retired(Second)), [B])
+  const clicked = [f.Catcher, f.FirstBase]
+  const outFielders = [f.CenterField, f.Shortstop]
+  expect(click(state, buttons.Strikeout, clicked, entry)).toEqual({
+    _tag: kinds.Missing, facts: [{ _tag: facts.Out, origin: B }], uncounted: [],
+  })
+  expectEvent(state, click(state, buttons.Strikeout, clicked, entry, {
+    byOrigin: { [B]: { outFielders } },
+  }), expectedBatter(state, results.Strikeout, {
+    runners: { [B]: out(Second, {
+      credits: [credit(f.CenterField, f.Shortstop)],
+    }) },
+  }))
+})
 
 it("refuses a safe strikeout batter with first occupied, one out and no recorded pitch", () => {
   expect(click(onFirst(1), buttons.Strikeout, [], droppedThird)).toEqual({
@@ -102,6 +123,23 @@ it.each([
     { byOrigin: { [First]: { outFielders: [f.Shortstop, f.Catcher] } } }),
   expectedBatter(state, results.HomeRun, { marks: row.marks, fielders: [f.LeftField],
     runners: { [First]: out(H, { credits: [credit(f.Shortstop, f.Catcher)] }) } }), [B])
+})
+
+it("asks who retired the inside-the-park batter despite two location clicks", () => {
+  const state = seeded({})
+  const entry = manual(batting(retired(H)), [B])
+  const locations = [f.LeftField, f.RightField]
+  const outFielders = [f.CenterField, f.Catcher]
+  const button = buttons.InsideTheParkHomeRun
+  expect(click(state, button, locations, entry)).toEqual({
+    _tag: kinds.Missing, facts: [{ _tag: facts.Out, origin: B }], uncounted: [],
+  })
+  expectEvent(state, click(state, button, locations, entry, {
+    byOrigin: { [B]: { outFielders } },
+  }), expectedBatter(state, results.HomeRun, {
+    fielders: [f.LeftField], marks: [marks.InsideTheParkHomeRun],
+    runners: { [B]: out(H, { credits: [credit(f.CenterField, f.Catcher)] }) },
+  }))
 })
 
 it.each([
