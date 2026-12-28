@@ -2555,6 +2555,16 @@ The build settled four points that the design leaves open:
   over the fielders' (owner, 2026-12-27). A substitution's name wins over both.
 - The card has every name in force, one from a substitution after a refusal included.
 
+### 8.13 The table of likely results
+
+For a play button, the occupied bases, the outs and the fielders clicked, the table lists where
+the batter and runners ended in real games, most frequent first. The rules are in
+`2026-12-27-click-entry-design.md`, approved by the owner on 2026-12-27, and in S02's
+task, which built it. `assets/likely-results.txt` is the file. `bun run chadwick:likely` makes
+it from the real games, `src/format/likely-results/` reads and writes it, and
+`likelyRowAt` in `src/domain/likely-results.ts` finds a row. Nothing uses the table until S03. The
+list falls back to a broader row there, and the step checks each entry.
+
 ## 9. Closed vocabularies
 
 Each is a `Schema.Enum` in Domain (owner, 2026-12-16; built by V01). The
@@ -2612,6 +2622,7 @@ and `"S"` as its own constants.
 | `RowEnding` | `src/domain/scorecard.ts` | rowCompleted, rowCutShort, rowOpen, rowUnknown (section 8.12) |
 | `CardStanding` | `src/domain/scorecard.ts` | cardApplied, cardRefused, cardUnchecked (section 8.12) |
 | `CardChangeKind` | `src/domain/scorecard.ts` | cardEntered, cardMoved (section 8.12) |
+| `PlayButton` | `src/domain/likely-results.ts` | one for each button with rows, each ending in `Button`, such as singleButton and stealButton (section 8.13) |
 
 The refusal tags of sections 6.9, 8.6 and 8.8 are a closed vocabulary
 too. They are the `_tag` values of tagged error classes, each defined
@@ -2708,6 +2719,8 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/format/retrosheet/event.ts` | Format | decode and encode the event field | domain |
 | `src/format/retrosheet/records.ts` | Format | `play`, `start`, `sub`, `radj`, `presadj`, `ladj`, `info`, `com` lines | domain |
 | `src/format/retrosheet/file.ts` | Format | `decodeEventFile` (text to `DecodedEventFile`, syntax only), `decodePlayLine` (one line to `RawPlayLine`); the writer, `encodeEventFile(records)`, is in `src/format/retrosheet/` (T09a) | domain |
+| `src/domain/likely-results.ts` | Domain | `PlayButton`, `LikelyResults` and its parts, `likelyRowAt` (section 8.13) | domain |
+| `src/format/likely-results/index.ts` | Format | `decodeLikelyResults`, `encodeLikelyResults`; the refusals are in `lines.ts` (section 8.13) | domain |
 | `src/format/handoff/index.ts` | Format | `encodeLedger`, `decodeLedger`, and the refusals of section 11.3 in `errors.ts` (T07b) | domain |
 
 Each file's Retrosheet letters and keywords sit as constants at the top

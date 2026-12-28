@@ -15,7 +15,7 @@ v0.3.17 since 2026-12-26, Bun 1.5.0 locally and in CI. Live role draws are close
 to new tasks: wave w2's implementer cap is used and no new wave is open (the
 Tarlatan session, 2026-12-25), so the owner chooses each task's roles. The export
 agrees on 24,488 games of 26,727. V02, Skills v6.0.0 with `src` fixed, is done
-(session `my3dmohm-x6pkut`, 2026-12-25, `2947799`). Q02, timing the core
+(session `my3dmohm-x6pkut`, 2026-12-25, `2947799`). Q02, which times the core
 tests on GitHub's runners, is done (session `my3hm6e1-2ifs9f`, 2026-12-25). The
 next work, split off from V02 by the owner on 2026-12-21, moves
 `tools/chadwick/**` out of `testFiles` in `eslint.config.js` and fixes the 442
@@ -32,7 +32,10 @@ runner's advance stated in the exported line, is done (session `my66ebt8-df9p24`
 2026-12-27, `508055a`). S01, the rows of the linear scorecard and step 3 of the first
 release, is done (session `my6hgbpk-uwvt3q`, 2026-12-27, `b838e0f`). By the agreed order,
 step 4 comes next: click-entry support, which is the plays that make sense now and
-the default advances. It needs a design with the owner first.
+the default advances. The owner approved its design on 2026-12-27
+(`docs/plans/2026-12-27-click-entry-design.md`), in three tasks. S02, the table of likely
+results, is done (session `my7dhn06-j5m407`, 2026-12-28, `2ae018b`). Next is S03: the buttons,
+lists and plays. S04 follows, with automatic results and backing out.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -49,6 +52,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by T09h | 2, a note missing by type; 3, bare separators in tests; 4, timeouts under load |
 | Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
 | Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
+| Left by S02 | 1, an index for the table, if a timing asks for it |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
 | Found by T06g | 1, two long files and a gate for length; 2, a gate for unmarked schemas |
@@ -953,6 +957,12 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
    GitHub's runner, where no core test takes more than 749 ms. For S01's commits the
    owner let a passing run there stand in for the local core tests. Whether that
    becomes the rule in AGENTS.md is the owner's decision.
+
+## Left by S02
+
+1. **`likelyRowAt` looks through the rows in order.** There are 1,751, and one click looks up
+   two, so it does not matter for a person. If S03 tries every button's row on each pitch and
+   that shows in a timing, give the table an index.
 
 ## Q02: timing in CI
 

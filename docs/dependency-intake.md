@@ -223,7 +223,9 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   it as a separate program is fine.
 - Data: Retrosheet's event files for 2023 and the 2010s, downloaded on
   2026-12-16 and kept in `~/Desktop/fourth-out-checks/references/`. They are
-  never committed, and Retrosheet's notice goes with anything built from them.
+  never committed, and Retrosheet's notice goes with anything built from them. The one
+  such file in the repository is `assets/likely-results.txt` (S02, 2026-12-28), a list of
+  results in order with no game, player or count in it. Its first line is the notice.
 
 ## Considered and declined
 
