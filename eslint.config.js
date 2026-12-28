@@ -17,6 +17,10 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    { constant: "CardElementKind", module: "src/domain/scorecard.ts", names: ["cardHalf", "cardRow", "cardNote"] },
+    { constant: "RowEnding", module: "src/domain/scorecard.ts", names: ["rowCompleted", "rowCutShort", "rowOpen", "rowUnknown"] },
+    { constant: "CardStanding", module: "src/domain/scorecard.ts", names: ["cardApplied", "cardRefused", "cardUnchecked"] },
+    { constant: "CardChangeKind", module: "src/domain/scorecard.ts", names: ["cardEntered", "cardMoved"] },
     { constant: "LeftOutReason", module: "src/domain/export.ts", names: ["reimportRefused", "reimportStateDiffers", "notInSubset"] },
     { constant: "ExportResultKind", module: "src/domain/export.ts", names: ["exportComplete", "exportIncomplete"] },
     { constant: "PitchMarker", module: "src/domain/export-records.ts", names: ["runnerPlayMarker"] },

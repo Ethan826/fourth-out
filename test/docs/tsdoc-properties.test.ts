@@ -27,8 +27,9 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * marked step and the substitution facts. Its correction adds 2: the
  * raw line's play and pitch, each with a divergence always none.
  * T09h adds ten for the divergence record schemas and the held pitch note.
+ * S01 adds twenty-five properties for the scorecard.
  */
-const propertyMinimum = 465
+const propertyMinimum = 490
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)
