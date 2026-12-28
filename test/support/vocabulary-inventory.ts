@@ -14,6 +14,7 @@ import { GameEventKind } from "../../src/domain/events.ts"
 import { ExportRecordKind, PitchMarker } from "../../src/domain/export-records.ts"
 import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
 import { HandoffProblem } from "../../src/domain/handoff-problem.ts"
+import { PlayButton } from "../../src/domain/likely-results.ts"
 import { GameEndReason, GameStatusTag } from "../../src/domain/game-status.ts"
 import { ReachedOnTag } from "../../src/domain/state.ts"
 import {
@@ -88,6 +89,7 @@ const spreading = (
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
+  PlayButton: own(PlayButton, "src/domain/likely-results.ts"),
   CardChangeKind: own(CardChangeKind, scorecard),
   CardElementKind: own(CardElementKind, scorecard),
   CardStanding: own(CardStanding, scorecard),

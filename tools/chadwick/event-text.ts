@@ -1,7 +1,8 @@
 import { Array as Arr, Option, String as Str } from "effect"
 import { PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
 import { BatterResult, BattedBallType } from "../../src/domain/plays.ts"
-import { baseCodes, batterCodes, batterColumn, battedBallCodes,
+import { battedBallType } from "./batted-ball.ts"
+import { baseCodes, batterCodes, batterColumn,
   positionCodes, runnerColumns } from "./columns.ts"
 import type { Row } from "./input.ts"
 import { counted, emptyTally, type Counted } from "./tally.ts"
@@ -24,7 +25,8 @@ const targets: Readonly<Record<string, PlateBase>> = {
 }
 const columns = [batterColumn, ...runnerColumns]
 const catchTypes = [BattedBallType.enums.Fly, BattedBallType.enums.Line,
-  BattedBallType.enums.Pop]
+  BattedBallType.enums.Pop, BattedBallType.enums.PopBunt,
+  BattedBallType.enums.LineBunt]
 const outDestination = "0"
 const flagSet = "T"
 const alongsideSeparator = "+"
@@ -79,7 +81,7 @@ export const outReadings = (row: Row, text: string): Array<OutReading> => {
   const main = firstPart(mainField(text).split(alongsideSeparator))
   const explicit = mainOuts(main)
   const advanceReadings = advances(text).flatMap(advanceOut)
-  const type = battedBallCodes[row.BATTEDBALL_CD ?? Str.empty]
+  const type = battedBallType(row)
   const result = batterCodes[row.EVENT_CD ?? Str.empty]
   const batterFirst = Str.isNonEmpty(main) &&
     row.BAT_DEST_ID === outDestination &&

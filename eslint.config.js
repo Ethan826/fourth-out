@@ -17,6 +17,7 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    { constant: "PlayButton", module: "src/domain/likely-results.ts", names: ["singleButton", "doubleButton", "tripleButton", "groundButton", "flyButton", "lineButton", "popButton", "buntButton", "errorButton", "fieldersChoiceButton", "stealButton", "caughtStealingButton", "wildPitchButton", "passedBallButton", "balkButton", "pickoffButton", "pickoffCaughtStealingButton", "defensiveIndifferenceButton", "otherAdvanceButton"] },
     { constant: "CardElementKind", module: "src/domain/scorecard.ts", names: ["cardHalf", "cardRow", "cardNote"] },
     { constant: "RowEnding", module: "src/domain/scorecard.ts", names: ["rowCompleted", "rowCutShort", "rowOpen", "rowUnknown"] },
     { constant: "CardStanding", module: "src/domain/scorecard.ts", names: ["cardApplied", "cardRefused", "cardUnchecked"] },

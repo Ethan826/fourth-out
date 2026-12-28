@@ -5,6 +5,7 @@ import { BatterResult, PlayMark, RunnerPlayKind,
   RunnerPlayTiming } from "../../src/domain/plays.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { translateCauses, type AuditedTranslation } from "./advance-causes.ts"
+import { battedBallType } from "./batted-ball.ts"
 import { batterCodes, battedBallCodes, positionCodes, runnerColumns } from
   "./columns.ts"
 import { advances, interference, pickoffCaught, pickoffCaughtCode } from
@@ -90,7 +91,6 @@ export const translate = (
 export const translateLegacy = (row: Row, text: string, onPitch: boolean):
   Counted<Translation> => translateColumns(row, text, onPitch)
 
-/** A cause reading can remove only the tokens used to infer mixed parts. */
 const translateColumns = (
   row: Row, text: string, onPitch: boolean, mixedText = text,
 ): Counted<Translation> => {
@@ -170,7 +170,7 @@ const readingWhen = (condition: boolean, name: string) =>
 const batterEvent = (
   row: Row, text: string, result: BatterResult, runners: object,
 ) => {
-  const type = battedBallCodes[row.BATTEDBALL_CD ?? Str.empty]
+  const type = battedBallType(row)
   const fieldingCode = result === batter.CatchersInterference ?
     row.ERR1_FLD_CD : row.FLD_CD
   const fielder = positionCodes[fieldingCode ?? Str.empty]

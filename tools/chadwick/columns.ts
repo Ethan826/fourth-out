@@ -22,6 +22,13 @@ export const battedBallCodes: Readonly<Record<string, BattedBallType>> = {
   L: BattedBallType.enums.Line, P: BattedBallType.enums.Pop,
 }
 
+/** Chadwick ball codes that have a distinct meaning with BUNT_FL set. */
+export const buntBallCodes: Readonly<Record<string, BattedBallType>> = {
+  G: BattedBallType.enums.GroundBunt,
+  P: BattedBallType.enums.PopBunt,
+  L: BattedBallType.enums.LineBunt,
+}
+
 /** Indexed runner columns, in order from first through third. */
 export const runnerColumns = [
   { origin: Base.enums.First, player: "BASE1_RUN_ID",

@@ -28,8 +28,9 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * raw line's play and pitch, each with a divergence always none.
  * T09h adds ten for the divergence record schemas and the held pitch note.
  * S01 adds twenty-five properties for the scorecard.
+ * S02 adds fifteen properties for situations, outcomes, rows and refusals.
  */
-const propertyMinimum = 490
+const propertyMinimum = 505
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)
