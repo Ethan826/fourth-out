@@ -109,6 +109,15 @@ a walk or strikeout because the count falls short, the app offers two fixes. "I 
 pitch", listed first, adds one unknown pitch before the result, in the same act. "The umpire
 lost count" gives the result its mark (event model, section 7.10).
 
+The owner approved four additions on 2026-12-28, for cases that this section and "The list" did not cover:
+
+- Walk and Strikeout are ready when the app would offer the two fixes. A dimmed button could not reach them.
+- Fielder's choice is refused with `NobodyOnBase` too, since with nobody on there is no other runner to play on.
+- With runners on and no row in the table, a runner button is ready and has no entries, so the scorer gets "Other..."
+  alone. The table has 19 such situations, such as a steal with the bases loaded and nobody out.
+- A button with no rows keeps its usual result when a run on it does not count. On a walk-off, the award of a
+  ground-rule double allows no other entry.
+
 ### A click
 
 A **click** is the button and the fielders in the order they handled the ball. A fielder repeated
