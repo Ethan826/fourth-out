@@ -43,11 +43,19 @@ it.each([
 })
 
 it("uses the broad runner row even with two fielders clicked", () => {
+  const state = onFirst()
   const entry = running([safe(Second)], [Second])
-  const table = [row(buttons.Steal, [First], [entry])]
-  const broad = choices(table, onFirst(), buttons.Steal)
+  const alternate = running([safe(Third)], [Second])
+  const table = [
+    row(buttons.Steal, [First], [entry]),
+    row(buttons.Steal, [First], [alternate], 0, exactFielders),
+  ]
+  const broad = choices(table, state, buttons.Steal)
   expect(broad.map(({ entry }) => entry)).toEqual([entry])
-  expect(choices(table, onFirst(), buttons.Steal, exactFielders)).toEqual(broad)
+  const alternateBroad = [row(buttons.Steal, [First], [alternate])]
+  expect(choices(alternateBroad, state, buttons.Steal).map(({ entry }) => entry))
+    .toEqual([alternate])
+  expect(choices(table, state, buttons.Steal, exactFielders)).toEqual(broad)
 })
 
 it("keeps the earlier equivalent entry when only one out was recorded", () => {
@@ -80,6 +88,13 @@ it("distinguishes changes to a destination, retirement, error, part bases, and o
 
 const orders = (first: ClickEntry, ...other: ReadonlyArray<ClickEntry>) =>
   [row(buttons.Ground, [First], [first, ...other])]
+
+it("puts the batter first for a 3-6 ground ball", () => {
+  const fielders = [f.FirstBase, f.Shortstop]
+  const table = orders(batterLast, oneOut, batterFirst)
+  expect(choices(table, onFirst(), buttons.Ground, fielders)
+    .map(({ entry }) => entry)).toEqual([batterFirst, oneOut, batterLast])
+})
 
 it("trades reversed pairs for a last 3 or a last 6 and keeps pairs already in order", () => {
   const firstBasemanLast = [f.Shortstop, f.FirstBase]

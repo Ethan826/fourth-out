@@ -1,11 +1,16 @@
 import { Array as Arr, Option } from "effect"
 import { ClickButton } from "../domain/click-button.ts"
-import { ClickButtonGroup, ClickButtonRefusalKind, type ClickButtonMenu, type ClickButtonStatus } from "../domain/click-menu.ts"
+import {
+  ClickButtonGroup, ClickButtonRefusalKind,
+  type ClickButtonMenu, type ClickButtonStatus,
+} from "../domain/click-menu.ts"
 import type { ClickEntry } from "../domain/click-play.ts"
 import type { LikelyResults } from "../domain/likely-results.ts"
 import { PendingResult } from "../domain/pitch.ts"
 import type { GameState } from "../domain/state.ts"
-import { entriesAt, occupiedBases, requiresRunner, trialAt, trialRefusal } from "./click-menu-trials.ts"
+import {
+  entriesAt, occupiedBases, requiresRunner, trialAt, trialRefusal,
+} from "./click-menu-trials.ts"
 import type { ClickIdentity } from "./click-play.ts"
 import { usualEntry } from "./click-usual.ts"
 import type { Inconsistency } from "./step.ts"
@@ -15,36 +20,47 @@ const button = ClickButton.enums
 type DisplayGroup = readonly [ClickButtonGroup, ReadonlyArray<ClickButton>]
 const displayGroups: ReadonlyArray<DisplayGroup> = [
   [group.BallInPlay, [
-    button.Single, button.Double, button.Triple, button.HomeRun, button.Ground, button.Fly,
-    button.Line, button.Pop, button.Bunt, button.Error, button.FieldersChoice,
+    button.Single, button.Double, button.Triple, button.HomeRun,
+    button.Ground, button.Fly, button.Line, button.Pop, button.Bunt,
+    button.Error, button.FieldersChoice,
   ]],
   [group.Runners, [
-    button.Steal, button.CaughtStealing, button.WildPitch, button.PassedBall, button.Balk, button.Pickoff,
+    button.Steal, button.CaughtStealing, button.WildPitch, button.PassedBall,
+    button.Balk, button.Pickoff,
   ]],
   [group.Other, [
-    button.Walk, button.Strikeout, button.HitByPitch, button.IntentionalWalkSignaled,
-    button.GroundRuleDouble, button.InsideTheParkHomeRun, button.CatchersInterference,
-    button.DroppedFoulFly, button.PickoffCaughtStealing, button.DefensiveIndifference, button.OtherAdvance,
+    button.Walk, button.Strikeout, button.HitByPitch,
+    button.IntentionalWalkSignaled, button.GroundRuleDouble,
+    button.InsideTheParkHomeRun, button.CatchersInterference,
+    button.DroppedFoulFly, button.PickoffCaughtStealing,
+    button.DefensiveIndifference, button.OtherAdvance,
   ]],
 ]
 
-/** Give every button in display order, ready or refused, and suggest its starting group. */
+/**
+ * Give every button in display order, ready or refused, and suggest its
+ * starting group.
+ */
 export const buttonsAt = (
   table: LikelyResults, state: GameState, identity: ClickIdentity,
 ): ClickButtonMenu<Inconsistency> => {
   const bases = occupiedBases(state)
   const buttons = Arr.flatMap(displayGroups, ([section, members]) =>
     Arr.map(members, (selected): ClickButtonStatus<Inconsistency> => ({
-      button: selected, group: section, refusal: availability(table, state, bases, selected, identity),
+      button: selected,
+      group: section,
+      refusal: availability(table, state, bases, selected, identity),
     })))
-  const wanted = state.plateAppearance.pending === PendingResult.enums.BallInPlay
-    ? group.BallInPlay : group.Runners
+  const wanted =
+    state.plateAppearance.pending === PendingResult.enums.BallInPlay
+      ? group.BallInPlay : group.Runners
   return { buttons, wanted }
 }
 
 const availability = (
-  table: LikelyResults, state: GameState, bases: ReturnType<typeof occupiedBases>,
-  selected: ClickButton, identity: ClickIdentity,
+  table: LikelyResults, state: GameState,
+  bases: ReturnType<typeof occupiedBases>, selected: ClickButton,
+  identity: ClickIdentity,
 ): ClickButtonStatus<Inconsistency>["refusal"] => {
   if (Arr.isReadonlyArrayEmpty(bases) && requiresRunner(selected)) {
     return Option.some({ _tag: ClickButtonRefusalKind.enums.NobodyOnBase })
@@ -64,6 +80,7 @@ const firstRefusalUnlessReady = (
   const [first] = entries
   const refusal = trialRefusal(attempt(first))
   if (Option.isNone(refusal)) return refusal
-  const ready = Arr.some(Arr.tailNonEmpty(entries), (entry) => Option.isNone(trialRefusal(attempt(entry))))
+  const ready = Arr.some(Arr.tailNonEmpty(entries), (entry) =>
+    Option.isNone(trialRefusal(attempt(entry))))
   return ready ? Option.none() : refusal
 }

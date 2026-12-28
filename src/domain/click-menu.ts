@@ -1,6 +1,8 @@
 import { Schema, type Option } from "effect"
 import type { ClickButton } from "./click-button.ts"
-import type { ClickActResult, ClickEntry, ClickResult, ClickResultKind } from "./click-play.ts"
+import type {
+  ClickActResult, ClickEntry, ClickResult, ClickResultKind,
+} from "./click-play.ts"
 
 /** The three fixed groups of buttons in the click-entry design. */
 export const ClickButtonGroup = Schema.Enum({
@@ -20,7 +22,9 @@ export const ClickButtonRefusalKind = Schema.Enum({
 /** The first trial's refusal or the empty-basepaths guard. */
 export type ClickButtonRefusal<Refusal> =
   | Extract<ClickResult<Refusal>, {
-    readonly _tag: typeof ClickResultKind.enums.Misfit | typeof ClickResultKind.enums.Refused
+    readonly _tag:
+      | typeof ClickResultKind.enums.Misfit
+      | typeof ClickResultKind.enums.Refused
   }>
   | { readonly _tag: typeof ClickButtonRefusalKind.enums.NobodyOnBase }
 
@@ -39,10 +43,14 @@ export interface ClickButtonMenu<Refusal> {
   /** All 28 buttons in display order. */
   readonly buttons: ReadonlyArray<ClickButtonStatus<Refusal>>
   /** The group suggested by the pending pitch result. */
-  readonly wanted: typeof ClickButtonGroup.enums.BallInPlay | typeof ClickButtonGroup.enums.Runners
+  readonly wanted:
+    | typeof ClickButtonGroup.enums.BallInPlay
+    | typeof ClickButtonGroup.enums.Runners
 }
 
-/** One ranked destination entry and its act before the scorer supplies facts. */
+/**
+ * One ranked destination entry and its act before the scorer supplies facts.
+ */
 export interface ClickChoice<Refusal> {
   /** The proposed places and order of the play. */
   readonly entry: ClickEntry
