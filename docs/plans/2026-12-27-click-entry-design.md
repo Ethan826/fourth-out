@@ -305,8 +305,10 @@ For a ground ball with first occupied and under two outs, knowing every fielder 
 entry from 44% to 88%. A table from 2010 to 2012 does as well on 2023 as one from 2017 to 2019
 (81.6% and 81.8%), so age does not matter.
 
-The packed table for all eleven seasons is 31 KB, or 13 KB gzipped. It has 237 broad
-situations, 1,349 with fielders, 177 for runner plays, and 609 distinct entries.
+The packed table for all eleven seasons is about 31 KB, or 13 KB gzipped. It has 237 broad
+situations, 1,344 with fielders, 170 for runner plays, and 600 distinct entries. These counts
+are the ones S02's table must have: a double steal counts under Steal, and an entry for an
+Error does not say that the batter himself got there on one.
 
 ## Claims and their checks
 
