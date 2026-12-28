@@ -1,4 +1,5 @@
 import { Array as Arr, Option, Predicate } from "effect"
+import type { Base } from "../domain/bases.ts"
 import { ClickButton } from "../domain/click-button.ts"
 import type { ClickChoice } from "../domain/click-menu.ts"
 import {
@@ -37,20 +38,33 @@ export const choicesFor = (
   if (Option.isSome(usual)) {
     return Arr.filter([toChoice(attempt, usual.value)], accepted)
   }
+  const choices = tableChoices(table, state.outs, bases, rawClick, attempt)
+  return nobodyOn && rawClick.button !== button.Error
+    ? Arr.take(choices, 1) : choices
+}
+
+const tableChoices = (
+  table: LikelyResults, outs: number, bases: ReadonlyArray<Base>,
+  rawClick: PlayClick, attempt: ReturnType<typeof trialAt>,
+): ReadonlyArray<Choice> => {
   const click = { ...rawClick, fielders: Arr.dedupeAdjacent(rawClick.fielders) }
-  const broad = entriesAt(table, state.outs, bases, {
+  const ranked = rankClickEntries(click, clickRows(table, outs, bases, click))
+  const checkEntry = (entry: ClickEntry) => toChoice(attempt, entry)
+  return Arr.filter(Arr.map(ranked, checkEntry), tableAccepts)
+}
+
+const clickRows = (
+  table: LikelyResults, outs: number, bases: ReadonlyArray<Base>,
+  click: PlayClick,
+): ReadonlyArray<ClickEntry> => {
+  const broad = entriesAt(table, outs, bases, {
     ...click, fielders: Arr.empty(),
   })
   const exactFielders = rowFielders(click)
   const exact = Arr.isReadonlyArrayEmpty(exactFielders)
     ? Arr.empty<ClickEntry>()
-    : entriesAt(table, state.outs, bases, { ...click, fielders: exactFielders })
-  const ranked = rankClickEntries(click, Arr.appendAll(exact, broad))
-  const choices = Arr.filter(
-    Arr.map(ranked, (entry) => toChoice(attempt, entry)), tableAccepts,
-  )
-  return nobodyOn && click.button !== button.Error
-    ? Arr.take(choices, 1) : choices
+    : entriesAt(table, outs, bases, { ...click, fielders: exactFielders })
+  return Arr.appendAll(exact, broad)
 }
 
 const rowFielders = ({ button: selected, fielders }: PlayClick) => {

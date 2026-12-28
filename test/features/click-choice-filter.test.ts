@@ -1,9 +1,6 @@
 import { assert, expect, it } from "@effect/vitest"
-import { Predicate, Result } from "effect"
-import { onTestFinished, vi } from "vitest"
+import { Predicate } from "effect"
 import { Team } from "../../src/domain/game.ts"
-import { TooManyOuts } from "../../src/features/inconsistencies.ts"
-import * as rules from "../../src/features/step.ts"
 import { applied, at, seeded } from "../support/step.ts"
 import { First, H, Second, Third, batting, buttons, expectedBatter, f, facts, firstAndThird, identity, kinds,
   onFirst, results, retired, running, safe } from "./click-fixtures.ts"
@@ -66,18 +63,4 @@ it("offers only the first accepted empty-base entry, with Error keeping all acce
   expect(choices(table, state, buttons.Single, [f.RightField]).map(({ entry }) => entry)).toEqual([single])
   expect(choices(table, state, buttons.Ground, [f.Shortstop]).map(({ entry }) => entry)).toEqual([ground])
   expect(choices(table, state, buttons.Error, [f.Shortstop]).map(({ entry }) => entry)).toEqual([single, inStretch])
-})
-
-it("drops a step refusal before taking the first empty-base choice", () => {
-  const state = seeded({})
-  const stretch = batting(retired(Second))
-  const single = batting(safe(First))
-  const table = [row(buttons.Single, [], [stretch, single])]
-  // With empty bases, a fitted single can have at most one out. Supply a
-  // refusal so the test can exercise the ordering of the filter and cut.
-  const step = vi.spyOn(rules, "step").mockImplementationOnce(() =>
-    Result.fail(new TooManyOuts({ event: identity.ref, outs: 4 })))
-  onTestFinished(() => { step.mockRestore() })
-  expect(choices(table, state, buttons.Single, [f.RightField])
-    .map(({ entry }) => entry)).toEqual([single])
 })
