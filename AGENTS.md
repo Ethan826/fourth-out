@@ -24,7 +24,8 @@ are written as Retrosheet event file text (T09a), a play marked as a divergence 
 the rules included, with a comment that names it (T09h), and each line
 states every runner's advance (T09i). A game's events are grouped into the rows of the
 linear scorecard (S01). A table made from the real games lists the likely results of each
-play, for click entry (S02). The order of the rest is in
+play, for click entry (S02). A click on a play button, with its fielders and where everyone
+ended, becomes an exact play (S03a). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 

@@ -34,8 +34,11 @@ release, is done (session `my6hgbpk-uwvt3q`, 2026-12-27, `b838e0f`). By the agre
 step 4 comes next: click-entry support, which is the plays that make sense now and
 the default advances. The owner approved its design on 2026-12-27
 (`docs/plans/2026-12-27-click-entry-design.md`), in three tasks. S02, the table of likely
-results, is done (session `my7dhn06-j5m407`, 2026-12-28, `2ae018b`). Next is S03: the buttons,
-lists and plays. S04 follows, with automatic results and backing out.
+results, is done (session `my7dhn06-j5m407`, 2026-12-28, `2ae018b`). S03 is split in two, since the
+lists must try each play on the step. S03a, the play that a click makes, is done (session
+`my7hx9vy-y0ul12`, 2026-12-28, `bf10c8c`). Next is S03b: the lists, the state of each button, the buttons
+with no rows in the table, and the `X` for a missed pitch. S04 follows, with automatic results and
+backing out.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -53,6 +56,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
 | Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
 | Left by S02 | 1, an index for the table, if a timing asks for it |
+| Left by S03a | 1, generated plays in which the batter passes a runner; 2, an error with an assist, then the batter out, cannot be exported; 3 and 4, two steps for each task, proposed |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -964,6 +968,24 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 1. **`likelyRowAt` looks through the rows in order.** There are 1,751, and one click looks up
    two, so it does not matter for a person. If S03 tries every button's row on each pitch and
    that shows in a timing, give the table an index.
+
+## Left by S03a
+
+1. **Some generated plays have the batter pass a runner.** In `test/features/click-generator.ts`, a
+   batter put out at second leaves the runner from first free to stay there. The step takes the
+   play, since a batter who passes a runner is out, and no expected value is wrong. S03a's task asked
+   for entries in which nobody passes. S03b reuses the generator: keep the runners ahead of the
+   base where the batter was put out, and check that the shares of the sample still hold.
+2. **An error with an assist, after which the batter is put out, cannot be exported.** An example
+   is `5E3.BX2(36)`. The writer reads a main error only from a batter who is safe. No play of the
+   2,402,116 in the event files has it. The game keeps the play, and the export names it as refused.
+3. **Compare each task with its design before the task review.** S03a's task contradicted the
+   design on hand-set entries, the task review missed it, and the first run stopped with no code.
+   For each rule of the design, list the task's ruling beside it, and give the list to the
+   reviewer with the task. This is proposed to the owner and not yet a rule.
+4. **Match each row of a task's test table with a named test before the first review.** Three
+   rows of S03a's table had no test that met them, and the planted faults could not show it. A
+   fresh reader of the run did. This is proposed to the owner with item 3.
 
 ## Found by the skills v7.0.0 update
 
