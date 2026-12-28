@@ -182,9 +182,11 @@ order come first, and then the ones the scorer was asked about, the lead runner 
 batter last. Runs go just before the last out, the lead runner first.
 
 A run can cross and still not count, when the third out is a force or the batter's before first.
-In a play set by hand, the function then answers with a question: had the runner who
-was put out already touched the base he had to reach? Yes sets `forceRemovedAtOut`, and the
-run counts. No leaves it uncounted, and the scorer sees that before the play is recorded.
+In a play set by hand, the function then answers with a question: was the force still on the runner
+when he was put out? If the batter made the out, it asks whether he was out before he touched first. No sets
+`forceRemovedAtOut`, and the run counts. Yes leaves it uncounted, and the scorer sees that before the play is
+recorded. (Corrected on 2026-12-28. The question was whether he had touched the base, but a
+runner who touches it and goes back is forced again, by OBR rule 5.09(b)(6).)
 
 The marks come from the entry:
 
