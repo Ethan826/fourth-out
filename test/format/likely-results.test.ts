@@ -154,3 +154,21 @@ it("refuses every one-line removal and repetition", () => {
     expect(Result.isFailure(decodeLikelyResults(fileText([...earlier, line, line, ...later])))).toBe(true)
   }
 })
+
+it("refuses every cut of 1 to 200 characters from a complete file", () => {
+  const table = largeSample(false, false,
+    [place(plate.Second), place(plate.Third), place(plate.HomePlate)])
+  const encoded = encodeLikelyResults(table)
+  assert(Result.isSuccess(encoded))
+  const text = encoded.success
+  expect(decodeLikelyResults(text)).toEqual(Result.succeed(table))
+  for (let removed = 1; removed <= 200; removed++) {
+    const shortened = text.slice(0, -removed)
+    const refusal = shortened.endsWith("\n") ?
+      { _tag: "CountMismatch", lineNumber: 2 } :
+      { _tag: "MissingFinalLf", lineNumber: shortened.split("\n").length }
+    const description = `cut of ${String(removed)} characters`
+    expect(decodeLikelyResults(shortened), description)
+      .toEqual(Result.fail(refusal))
+  }
+})

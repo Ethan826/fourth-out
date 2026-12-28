@@ -43,7 +43,7 @@ export const decodeLikelyResults = (
   text: string,
 ): Result.Result<LikelyResults, LikelyResultsRefusal> =>
   Result.gen(function* () {
-    const [first, second = String.empty, ...body] = splitFile(text)
+    const [first, second = String.empty, ...body] = yield* splitFile(text)
     if (first !== notice) return yield* refuse("MissingNotice", 1)
     const counts = yield* readHeader(second)
     if (counts.entries + counts.rows !== Arr.length(body) ||
@@ -60,7 +60,10 @@ export const decodeLikelyResults = (
 
 const splitFile = (text: string) => {
   const lines = String.split(text, "\n")
-  return String.endsWith(text, "\n") ? Arr.dropRight(lines, 1) : lines
+  if (!String.endsWith(text, "\n")) {
+    return refuse("MissingFinalLf", Arr.length(lines))
+  }
+  return Result.succeed(Arr.dropRight(lines, 1))
 }
 
 const rowTexts = ({ entries }: LikelyRow) => Arr.map(entries, entryText)

@@ -7,8 +7,8 @@ export interface LikelyResultsRefusal {
   readonly _tag: "MissingNotice" | "WrongFormat" | "NewerVersion" |
     "UnreadableLine" | "CountMismatch" | "UnknownEntryCode" | "DuplicateEntry" |
     "DuplicateRow" | "DuplicateRowEntry" | "EmptyRow" | "MissingBroadRow" |
-    "EntryDoesNotFit"
-  /** One-based line containing the offending text or declaring the count. */
+    "EntryDoesNotFit" | "MissingFinalLf"
+  /** One-based line with the fault, including the last line for missing LF. */
   readonly lineNumber: number
 }
 

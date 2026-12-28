@@ -51,6 +51,10 @@ const pickoffTargetPattern = new RegExp(
 export const advances = (text: string): ReadonlyArray<string> =>
   (text.split(".")[1] ?? Str.empty).split(";")
 
+/** A WP or PB token must occur in its own parenthesized advance group. */
+export const hasAdvanceCode = (advance: string, code: string): boolean =>
+  advance.includes(`(${code})`)
+
 /** Whether a permitted interference modifier is present. */
 export const interference = (text: string): boolean =>
   interferencePattern.test(firstPart(text.split(".")))

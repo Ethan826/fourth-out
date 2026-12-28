@@ -8,8 +8,8 @@ import { translateCauses, type AuditedTranslation } from "./advance-causes.ts"
 import { battedBallType } from "./batted-ball.ts"
 import { batterCodes, battedBallCodes, positionCodes, runnerColumns } from
   "./columns.ts"
-import { advances, interference, pickoffCaught, pickoffCaughtCode } from
-  "./event-text.ts"
+import { advances, hasAdvanceCode, interference, pickoffCaught,
+  pickoffCaughtCode } from "./event-text.ts"
 import type { Row } from "./input.ts"
 import { outcomesFor } from "./outcomes.ts"
 import { Untranslated } from "./problem.ts"
@@ -91,6 +91,7 @@ export const translate = (
 export const translateLegacy = (row: Row, text: string, onPitch: boolean):
   Counted<Translation> => translateColumns(row, text, onPitch)
 
+/** A cause reading can remove only the tokens used to infer mixed parts. */
 const translateColumns = (
   row: Row, text: string, onPitch: boolean, mixedText = text,
 ): Counted<Translation> => {
@@ -224,10 +225,6 @@ const mixedPart = (
   const tally = { [`read:advance:${extra}`]: Arr.length(marked) }
   return counted(Result.succeed(extraKind), tally)
 }
-
-/** A WP or PB token must occur in its own parenthesized advance group. */
-const hasAdvanceCode = (advance: string, code: string): boolean =>
-  advance.includes(`(${code})`)
 
 /** Every marked advance belongs to an unflagged runner who moved. */
 const mixedAdvancesMatch = (

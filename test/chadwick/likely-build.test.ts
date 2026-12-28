@@ -61,6 +61,20 @@ it("ranks by count first and then entry text in code-unit order", () => {
   expect(textsAt(likelyTable(build), broad)).toEqual(["1,H", "1,2", "1,3"])
 })
 
+it("ranks twelve equal counts by entry text in code-unit order", () => {
+  const destinations = [plate.HomePlate, plate.Third, plate.Second]
+  const places = [true, false].flatMap((retired) => destinations.flatMap((base) => [
+    { base, retired, onError: true }, { base, retired, onError: false },
+  ]))
+  const entries = places.map((place) => ({ ...singleTo(place.base), runners: [place] }))
+  const expected = ["1,2", "1,2e", "1,3", "1,3e", "1,H", "1,He",
+    "1,X2", "1,X2e", "1,X3", "1,X3e", "1,XH", "1,XHe"]
+  expect(entries.map(entryText)).toEqual([...expected].reverse())
+  const observations = entries.map((entry) => ({ situation: broad, entry }))
+  const build = Arr.reduce(observations, emptyLikelyBuild, addLikelyObservation)
+  expect(textsAt(likelyTable(build), broad)).toEqual(expected)
+})
+
 const checked = (
   id: string, changed: boolean, refused: boolean,
 ): CheckedFile => {

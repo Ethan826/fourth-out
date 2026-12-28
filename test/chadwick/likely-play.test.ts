@@ -1,6 +1,10 @@
 import { assert, expect, it } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
+import { RunnerOrigin } from "../../src/domain/bases.ts"
+import { GameEventKind } from "../../src/domain/events.ts"
 import { PlayButton } from "../../src/domain/likely-results.ts"
+import { BatterResult } from "../../src/domain/plays.ts"
+import { FieldingPosition } from "../../src/domain/positions.ts"
 import { ReplayOutcome, ReplayResult } from "../../src/domain/replay.ts"
 import { entryText } from "../../src/format/likely-results/entry.ts"
 import { digitsOf } from "../../src/format/retrosheet/digits.ts"
@@ -22,6 +26,11 @@ const observe = (text: string, changes: Row, bases: ReadonlyArray<number>) => {
 }
 
 const observeApplied = (checked: Replay, text: string) => {
+  const { before, resolution } = lastApplied(checked)
+  return observeLikelyPlay(before, resolution, text)
+}
+
+const lastApplied = (checked: Replay) => {
   const { replay: folded, refusal } = foldReplay(checked)
   expect(refusal).toEqual(Option.none())
   assert(folded.folded !== undefined)
@@ -30,7 +39,7 @@ const observeApplied = (checked: Replay, text: string) => {
   const last = played.rows.at(-1)
   assert(Predicate.isTagged(last, ReplayOutcome.enums.Applied))
   assert(Option.isSome(last.resolution))
-  return observeLikelyPlay(last.before, last.resolution.value.play, text)
+  return { before: last.before, resolution: last.resolution.value.play }
 }
 
 const observed = (text: string, changes: Row, bases: ReadonlyArray<number>) => {
@@ -58,7 +67,6 @@ const fielded = [
   { text: "64(1)/FO", changes: force,
     button: button.FieldersChoice, fielders: "6", entry: "1,X2", bases: [1] },
   { text: "E6", changes: reachedOnError, button: button.Error, fielders: "6", entry: "1", bases: [] },
-  { text: "5E3", changes: { ...single }, button: button.Error, fielders: "53", entry: "1", bases: [] },
   { text: "FC6.1X2(64)", changes: force,
     button: button.FieldersChoice, fielders: "6", entry: "1,X2", bases: [1] },
   { text: "36(1)3", changes: doublePlay,
@@ -84,6 +92,32 @@ const fielded = [
 it.each(fielded)("reads button, fielders and entry from $text", (sample) => {
   expect(observed(sample.text, sample.changes, sample.bases))
     .toEqual({ button: sample.button, fielders: sample.fielders, text: sample.entry })
+})
+
+it("omits the batter's credited error from the Error button entry for 5E3", () => {
+  const text = "5E3/G56-"
+  const { replay: started, cursor, before } = withRunners([], 0)
+  const applied = applyPlay(started, cursor, { ...before, ...ground,
+    EVENT_CD: "2", BAT_DEST_ID: "1", EVENT_OUTS_CT: "0", FLD_CD: "5",
+    ERR_CT: "1", ASS1_FLD_CD: "5", ERR1_FLD_CD: "3",
+  }, text)
+  expect(applied.problem).toEqual(Option.none())
+  const resolved = lastApplied(applied.replay)
+  const play = resolved.resolution.play
+  assert(Predicate.isTagged(play, GameEventKind.enums.BatterPlay))
+  expect(play.result).toBe(BatterResult.enums.FieldedOut)
+  const stated = play.runners[RunnerOrigin.enums.Batter]
+  assert(Option.isSome(stated))
+  const { ThirdBase, FirstBase } = FieldingPosition.enums
+  expect(stated.value.credits).toEqual([{ handlers: [
+    { position: ThirdBase, madeError: false },
+    { position: FirstBase, madeError: true },
+  ], throwingError: false }])
+  const observed = observeLikelyPlay(resolved.before, resolved.resolution, text)
+  assert(Result.isSuccess(observed))
+  expect(observed.success.situation.button).toBe(button.Error)
+  expect(digitsOf(observed.success.situation.fielders)).toBe("53")
+  expect(entryText(observed.success.entry)).toBe("1")
 })
 
 it("counts an unclassified fielded out as omitted", () => {
