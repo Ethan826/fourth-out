@@ -1,10 +1,12 @@
 import { Array as Arr, Equal, Match, Option, Struct } from "effect"
 import { RunnerOrigin } from "../domain/bases.ts"
+import { ClickButton } from "../domain/click-button.ts"
+import type { BatterPlayDivergence } from "../domain/divergence.ts"
 import type { ClickEntry, PlayClick } from "../domain/click-play.ts"
 import {
   GameEventKind, type BatterPlay, type RunnerPlay,
 } from "../domain/events.ts"
-import { PlayButton, type LikelyPlace } from "../domain/likely-results.ts"
+import type { LikelyPlace } from "../domain/likely-results.ts"
 import type { RunnerOutcome } from "../domain/outcomes.ts"
 import { BattedBall } from "../domain/play-records.ts"
 import { BattedBallType, BatterResult } from "../domain/plays.ts"
@@ -20,10 +22,11 @@ import {
   destinationFor, ordersFor, outcomesFor, unstated,
 } from "./click-outcomes.ts"
 import { timingFor } from "./click-parts.ts"
+import { usualResult } from "./click-usual.ts"
 import { isOut } from "./places.ts"
 import { batterPlayTerms, runnerPlayTerms } from "./play-terms.ts"
 
-const button = PlayButton.enums
+const button = ClickButton.enums
 const result = BatterResult.enums
 const ball = BattedBallType.enums
 const batter = RunnerOrigin.enums.Batter
@@ -33,9 +36,11 @@ type Credits = RunnerOutcome["credits"]
 export const eventFor = (
   state: GameState, click: PlayClick, entry: ClickEntry, places: ClickPlaces,
   fielding: ClickFielding, force: Option.Option<RunnerOrigin>,
+  divergence: Option.Option<typeof BatterPlayDivergence.Type>,
 ): typeof BatterPlay.Type | typeof RunnerPlay.Type =>
   Option.match(places.parts, {
-    onNone: () => batterEvent(state, click, entry, places, fielding, force),
+    onNone: () =>
+      batterEvent(state, click, entry, places, fielding, force, divergence),
     onSome: (parts) =>
       runnerEvent(state, entry, places, parts, fielding, force),
   })
@@ -43,8 +48,12 @@ export const eventFor = (
 const batterEvent = (
   state: GameState, click: PlayClick, entry: ClickEntry, places: ClickPlaces,
   fielding: ClickFielding, force: Option.Option<RunnerOrigin>,
+  divergence: Option.Option<typeof BatterPlayDivergence.Type>,
 ): typeof BatterPlay.Type => {
-  const atFirst = isOutButton(click.button) && batterOutAtFirst(entry.batter)
+  const coversBatter = isOutButton(click.button) ||
+    click.button === button.Strikeout
+  const atFirst = coversBatter &&
+    batterOutAtFirst(entry.batter)
   const play: typeof BatterPlay.Type = {
     _tag: GameEventKind.enums.BatterPlay,
     assertedBatter: state.plateAppearance.batter,
@@ -53,17 +62,17 @@ const batterEvent = (
     battedBall: battedBall(click.button),
     marks: marksFor(state, click, entry, places),
     alongside: Arr.empty(),
-    divergence: Option.none(),
+    divergence,
     runners: unstated,
   }
   const chain = isOutButton(click.button) ? tableOutChain(entry) : Arr.empty()
   const order = ordersFor(state, entry, places, chain)
-  const credits = batterCredits(fielding, atFirst)
+  const credits = batterCredits(click.button, fielding, atFirst)
   return { ...play, runners: outcomesFor(state, batterPlayTerms(state, play),
     places, order, credits, force) }
 }
 
-const batterResult = (selected: PlayButton, { mainError }: ClickFielding) =>
+const batterResult = (selected: ClickButton, { mainError }: ClickFielding) =>
   Match.value(selected).pipe(
     Match.when(button.Single, () => result.Single),
     Match.when(button.Double, () => result.Double),
@@ -71,10 +80,11 @@ const batterResult = (selected: PlayButton, { mainError }: ClickFielding) =>
     Match.when(button.FieldersChoice, () => result.FieldersChoice),
     Match.when(button.Error, () => Option.exists(mainError, singleFielder)
       ? result.ReachedOnError : result.FieldedOut),
-    Match.orElse(() => result.FieldedOut),
+    Match.orElse(() =>
+      Option.getOrElse(usualResult(selected), () => result.FieldedOut)),
   )
 
-const battedBall = (selected: PlayButton) =>
+const battedBall = (selected: ClickButton) =>
   Match.value(selected).pipe(
     Match.when(button.Ground, () => Option.some(ball.Ground)),
     Match.when(button.Fly, () => Option.some(ball.Fly)),
@@ -94,23 +104,33 @@ const batterFielders = (
   click: PlayClick, places: ClickPlaces, fielding: ClickFielding,
   atFirst: boolean,
 ) => {
+  if (click.button === button.Strikeout) {
+    return atFirst ? click.fielders : Arr.empty()
+  }
   if (atFirst) return fielding.outAt(batter)
   const madeRunnerOut = (origin: RunnerOrigin) =>
     origin !== batter && fielding.clickedFor(origin)
   return Match.value(click.button).pipe(
-    Match.when(button.Error, () => Option.getOrElse(
-      Option.filter(fielding.mainError, singleFielder), Arr.empty)),
+    Match.whenOr(
+      button.Error, button.CatchersInterference, button.DroppedFoulFly,
+      () => Option.getOrElse(
+        Option.filter(fielding.mainError, singleFielder), Arr.empty),
+    ),
+    Match.whenOr(button.Walk, button.HitByPitch, button.IntentionalWalkSignaled,
+      () => Arr.empty()),
     Match.when(isOutButton, () => Arr.some(places.outs, madeRunnerOut)
       ? Arr.empty() : click.fielders),
     Match.orElse(() => Arr.take(click.fielders, 1)),
   )
 }
 
-const batterCredits = (fielding: ClickFielding, atFirst: boolean) =>
+const batterCredits = (
+  selected: ClickButton, fielding: ClickFielding, atFirst: boolean,
+) =>
   (origin: RunnerOrigin, place: LikelyPlace): Credits => {
     const hasMainGroup = (fielders: ReadonlyArray<unknown>) =>
       place.retired || !singleFielder(fielders)
-    const main = origin === batter
+    const main = origin === batter && selected === button.Error
       ? Option.map(Option.filter(fielding.mainError, hasMainGroup),
         (fielders) => creditGroup(fielders, true))
       : Option.none()

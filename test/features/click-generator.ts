@@ -1,35 +1,39 @@
 import { Arbitrary, Array as Arr, Option, Schema } from "effect"
 import { Base, PlateBase, RunnerOrigin } from "../../src/domain/bases.ts"
+import { ClickButton } from "../../src/domain/click-button.ts"
 import { ClickEntryKind, type ClickEntry, type PlayClick } from "../../src/domain/click-play.ts"
 import { Half } from "../../src/domain/game.ts"
-import { PlayButton, type LikelyPlace } from "../../src/domain/likely-results.ts"
+import type { LikelyPlace } from "../../src/domain/likely-results.ts"
+import { PitchOutcome } from "../../src/domain/pitch.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
 import type { GameState } from "../../src/domain/state.ts"
+import { usualEntry } from "../../src/features/click-usual.ts"
+import { pitch } from "../support/encoded.ts"
 import { shuffled } from "../support/orders.ts"
-import { seeded } from "../support/step.ts"
+import { after, at, seeded } from "../support/step.ts"
 
 const { First, Second, Third } = Base.enums
 const home = PlateBase.enums.HomePlate
 const batter = RunnerOrigin.enums.Batter
-const buttons = PlayButton.enums
+const buttons = ClickButton.enums
 const bases = [First, Second, Third]
 const destinations = [First, Second, Third, home]
 const players = { [First]: "v6", [Second]: "v7", [Third]: "v8" }
 const early = seeded({ bases: players })
 const late = seeded({ bases: { [First]: "d6", [Second]: "d7", [Third]: "d8" },
   half: Half.enums.Bottom, inning: 9 })
-const hitBases: Readonly<Partial<Record<PlayButton, number>>> = {
+const hitBases: Readonly<Partial<Record<ClickButton, number>>> = {
   [buttons.Single]: 1, [buttons.Double]: 2, [buttons.Triple]: 3,
 }
-const outButtons: ReadonlyArray<PlayButton> = [
+const outButtons: ReadonlyArray<ClickButton> = [
   buttons.Ground, buttons.Bunt, buttons.Line, buttons.Fly, buttons.Pop,
 ]
-const runnerButtons: ReadonlyArray<PlayButton> = [
+const runnerButtons: ReadonlyArray<ClickButton> = [
   buttons.Steal, buttons.CaughtStealing, buttons.Pickoff, buttons.PickoffCaughtStealing,
   buttons.WildPitch, buttons.PassedBall, buttons.Balk, buttons.DefensiveIndifference,
   buttons.OtherAdvance,
 ]
-const targeted: ReadonlyArray<PlayButton> = [
+const targeted: ReadonlyArray<ClickButton> = [
   buttons.Steal, buttons.CaughtStealing, buttons.Pickoff, buttons.PickoffCaughtStealing,
 ]
 const number = (maximum: number) => Schema.Int.check(Schema.isBetween({ minimum: 0, maximum }))
@@ -70,7 +74,7 @@ const place = (distance: number, retired: boolean, onError: boolean): LikelyPlac
     retired, onError })
 
 /** Seed any base occupancy and outs, with marked tied home ninths. */
-const stateFor = (button: PlayButton, draw: Draw): GameState => {
+const stateFor = (button: ClickButton, draw: Draw): GameState => {
   const template = draw.finish === 0 ? late : early
   const needsRunner = button === buttons.FieldersChoice || runnerButtons.includes(button)
   const mask = needsRunner ? Math.max(1, draw.mask) : draw.mask
@@ -85,10 +89,11 @@ const stateFor = (button: PlayButton, draw: Draw): GameState => {
 const occupiedBy = ({ bases: held }: GameState) =>
   bases.filter((base) => Option.isSome(held[base]))
 
-const batterPlace = (button: PlayButton, move: Move): LikelyPlace => {
+const batterPlace = (button: ClickButton, move: Move, hasRunners: boolean): LikelyPlace => {
   if (outButtons.includes(button)) return place(1, true, false)
   const hit = hitBases[button] ?? 1
-  const stretching = button !== buttons.FieldersChoice && move.putout === 0
+  const stretching = button !== buttons.FieldersChoice && move.putout === 0 &&
+    (hit < rank(Third) || !hasRunners)
   const extraOnError = hitBases[button] !== undefined && move.error && move.distance % 2 === 0
   return place(hit + Number(stretching || extraOnError), stretching && !extraOnError, extraOnError)
 }
@@ -113,7 +118,7 @@ const ballInPlayRunners = (
   state: GameState, batterEnd: LikelyPlace, draws: Draw["moves"],
 ) => {
   const occupied = occupiedBy(state)
-  const floor = batterEnd.retired ? 0 : rank(batterEnd.base)
+  const floor = rank(batterEnd.base)
   let space = { ceiling: 4, outsLeft: 3 - state.outs - Number(batterEnd.retired) }
   return occupied.map((origin, index) => ({ origin, index })).reverse().map(({ origin, index }) => {
     const move = draws[rank(origin) - 1] ?? draws[0]
@@ -127,7 +132,7 @@ const ballInPlayRunners = (
 }
 
 const targetedPlace = (
-  button: PlayButton, origin: Base, move: Move,
+  button: ClickButton, origin: Base, move: Move,
 ): readonly [PlateBase, LikelyPlace] => {
   const pickoff = button === buttons.Pickoff
   const steal = button === buttons.Steal
@@ -138,13 +143,13 @@ const targetedPlace = (
   return [target.base, end]
 }
 
-const awardedOrOpen = (button: PlayButton, origin: Base, ceiling: number, move: Move) => {
+const awardedOrOpen = (button: ClickButton, origin: Base, ceiling: number, move: Move) => {
   if (button !== buttons.Balk) return anySafe(rank(origin) + 1, 4, move, rank(origin))
   const extra = move.error && move.distance % 2 === 0 && rank(origin) + 1 < ceiling
   return place(rank(origin) + 1 + Number(extra), false, extra)
 }
 
-const runnerEntry = (state: GameState, button: PlayButton, draw: Draw) => {
+const runnerEntry = (state: GameState, button: ClickButton, draw: Draw) => {
   const occupied = occupiedBy(state)
   const lead = occupied.at(-1)
   const move = draw.moves[3]
@@ -166,16 +171,26 @@ const runnerEntry = (state: GameState, button: PlayButton, draw: Draw) => {
   return { runners, partBases: Option.some(Arr.empty<PlateBase>()), batter: Option.none<LikelyPlace>() }
 }
 
-const placesFor = (state: GameState, button: PlayButton, draw: Draw) => {
+const placesFor = (state: GameState, button: ClickButton, draw: Draw) =>
+  Option.match(usualEntry(state, button), {
+    onNone: () => tablePlaces(state, button, draw),
+    onSome: (entry) => button === buttons.Strikeout && Option.isSome(state.bases[First])
+      ? { ...entry, runners: occupiedBy(state).map((base) => place(rank(base) + 1, false, false)) }
+      : entry,
+  })
+
+const tablePlaces = (state: GameState, button: ClickButton, draw: Draw) => {
   if (runnerButtons.includes(button)) return runnerEntry(state, button, draw)
-  const end = batterPlace(button, draw.moves[3])
+  const end = batterPlace(button, draw.moves[3], occupiedBy(state).length > 0)
   return { runners: ballInPlayRunners(state, end, draw.moves),
     partBases: Option.none<ReadonlyArray<PlateBase>>(), batter: Option.some(end) }
 }
 
 /** Build a legal play lead runner first, then attach a generated order of outs. */
-export const generateClick = (button: PlayButton, draw: Draw): GeneratedClick => {
-  const state = stateFor(button, draw)
+export const generateClick = (button: ClickButton, draw: Draw): GeneratedClick => {
+  const initial = stateFor(button, draw)
+  const state = draw.order % 3 === 0
+    ? after(initial, at("3@A#0", pitch(PitchOutcome.enums.Unknown))) : initial
   const places = placesFor(state, button, draw)
   const people = Arr.appendAll(
     Arr.map(Arr.fromOption(places.batter), (end): readonly [RunnerOrigin, LikelyPlace] => [batter, end]),

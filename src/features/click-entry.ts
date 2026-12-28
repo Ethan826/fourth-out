@@ -1,5 +1,6 @@
 import { Array as Arr, Option, Predicate, Result } from "effect"
 import { RunnerOrigin } from "../domain/bases.ts"
+import { ClickButton } from "../domain/click-button.ts"
 import {
   ClickEntryKind, ClickMisfit, type ClickEntry,
 } from "../domain/click-play.ts"
@@ -27,12 +28,13 @@ type Misfit = typeof ClickMisfit.Type
 
 /** Match the entry's places, part targets and out order to this click. */
 export const clickPlaces = (
-  state: GameState, button: PlayButton, entry: ClickEntry,
+  state: GameState, button: ClickButton, entry: ClickEntry,
 ): Result.Result<ClickPlaces, Misfit> =>
   Result.gen(function* () {
     const kind = runnerKindOf(button)
-    const hasRunnerParts = Option.isSome(kind)
-    if (hasRunnerParts === Option.isSome(entry.batter)) {
+    const needsBatter = Option.isNone(kind) &&
+      button !== ClickButton.enums.DroppedFoulFly
+    if (needsBatter !== Option.isSome(entry.batter)) {
       return yield* Result.fail(misfit.BatterPlace)
     }
     const isOccupied = (base: typeof baseOrder[number]) =>

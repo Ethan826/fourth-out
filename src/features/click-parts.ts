@@ -1,5 +1,6 @@
 import { Array as Arr, Match, Option, Schema } from "effect"
 import { Base, type PlateBase } from "../domain/bases.ts"
+import type { ClickButton } from "../domain/click-button.ts"
 import { PlayButton } from "../domain/likely-results.ts"
 import { RunnerPlayKind, RunnerPlayTiming } from "../domain/plays.ts"
 import { StealBase, type RunnerPlayPart } from "../domain/runner-parts.ts"
@@ -10,6 +11,7 @@ const kind = RunnerPlayKind.enums
 const timing = RunnerPlayTiming.enums
 const isBase = Schema.is(Base)
 const isStealBase = Schema.is(StealBase)
+const isTableButton = Schema.is(PlayButton)
 
 const noRunnerKind = Option.none<RunnerPlayKind>()
 type ButtonKinds = Readonly<Record<PlayButton, Option.Option<RunnerPlayKind>>>
@@ -37,9 +39,9 @@ const kindByButton: ButtonKinds = {
 
 /** The part kind of a runner button, or none for a batted ball. */
 export const runnerKindOf = (
-  selected: PlayButton,
+  selected: ClickButton,
 ): Option.Option<RunnerPlayKind> =>
-  kindByButton[selected]
+  isTableButton(selected) ? kindByButton[selected] : Option.none()
 
 /** The ordered parts for the given targets, or none for invalid targets. */
 export const partsFor = (

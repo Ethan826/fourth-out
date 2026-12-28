@@ -19,6 +19,16 @@ const runnerButtons = new Set<PlayButton>([
   button.DefensiveIndifference, button.OtherAdvance,
 ])
 
+it("keeps the 19 PlayButton members in table code order", () => {
+  expect(Object.values(PlayButton.enums)).toEqual([
+    button.Single, button.Double, button.Triple, button.Ground, button.Fly,
+    button.Line, button.Pop, button.Bunt, button.Error, button.FieldersChoice,
+    button.Steal, button.CaughtStealing, button.WildPitch, button.PassedBall,
+    button.Balk, button.Pickoff, button.PickoffCaughtStealing,
+    button.DefensiveIndifference, button.OtherAdvance,
+  ])
+})
+
 it("ships the full corpus table with its notice, byte limit and exact counts", () => {
   const text = readFileSync(asset, "utf8")
   expect(readFileSync(asset).byteLength).toBeLessThanOrEqual(40_000)
