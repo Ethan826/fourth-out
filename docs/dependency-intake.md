@@ -153,14 +153,14 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored folder, listed in its manifest.
 
-## tarlatan v0.3.17 (external release)
+## tarlatan v0.3.18 (external release)
 
 - Why: the owner runs supervised agent cycles through tarlatan. Below 1.0
   its stored formats may change in a minor release, so this project stays
   on one known tag.
-- What: tag `v0.3.17`, commit `2f719c3fb7c8f4f0cc1dec325d8767072da6354e`,
+- What: tag `v0.3.18`, commit `5a73178d0643924160a29819273468f3e5e420c8`,
   run from the owner's release worktree
-  `~/Desktop/tarlatan-release/v0.3.17`.
+  `~/Desktop/tarlatan-release/v0.3.18`.
 - Footprint: none in this repository. Nothing in `src/` or `test/`
   imports it. Its three runtime dependencies, `effect` 4.2.1, `markdown-it`
   14.3.3 and `picomatch` 4.0.7, install in the release worktree from
@@ -204,7 +204,12 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   verified both client pins afterwards. On 2026-12-26 the wrapper moved to
   v0.3.17 (`2f719c3`, old wrapper kept as `tl-fourth-out.v0.3.16.bak`), a patch
   with no change to the formats or the configuration, in which `tl account`
-  also lists every review finding and what became of it. The probe script still
+  also lists every review finding and what became of it. On 2026-12-28 at 00:20 the
+  wrapper moved to v0.3.18 (`5a73178`, old wrapper kept as
+  `tl-fourth-out.v0.3.17.bak`), a patch with no change to the formats, the configuration
+  or the commands, in which `tl status` and `tl next` also say what became of
+  every finding. This project's coordinator noticed the move only later that day, and the owner
+  approved it then. The probe script still
   points at v0.3.12; no probe has run on the later releases.
 - Upgrades: point the wrapper at the new tag's release worktree after
   reading its `CHANGELOG.md` for state-format changes, and record the

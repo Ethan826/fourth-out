@@ -1,6 +1,6 @@
 # Session record: S03a, the play that a click makes
 
-Session `my7hx9vy-y0ul12`, tarlatan v0.3.17, Bun 1.5.0, opened on 2026-12-28 from
+Session `my7hx9vy-y0ul12`, tarlatan v0.3.18, Bun 1.5.0, opened on 2026-12-28 from
 `b091572`, closed finished the same day and landed as `bf10c8c`. `tl account` finds
 no path that landed from outside the session.
 

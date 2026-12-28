@@ -2562,7 +2562,7 @@ the batter and runners ended in real games, most frequent first. The rules are i
 `2026-12-27-click-entry-design.md`, approved by the owner on 2026-12-27, and in S02's
 task, which built it. `assets/likely-results.txt` is the file. `bun run chadwick:likely` makes
 it from the real games, `src/format/likely-results/` reads and writes it, and
-`likelyRowAt` in `src/domain/likely-results.ts` finds a row. Nothing uses the table until S03b. The
+`likelyRowAt` in `src/domain/likely-results.ts` finds a row. Nothing uses the table until S03c. The
 list falls back to a broader row there, and the step checks each entry.
 
 ### 8.14 The play that a click makes
@@ -2573,6 +2573,16 @@ step's refusal, the facts still missing, the question about a force, or the even
 `2026-12-27-click-entry-design.md` and in S03a's task, which built it. While a fact is missing, the
 step is tried with the pitcher standing in, so an illegal entry is refused before anyone is asked. The
 stand-in is never in a result.
+
+`ClickButton` adds nine buttons to the 19 that have rows in the table. `usualEntry` in
+`src/features/click-usual.ts` says where everyone ends on each of the nine, from the step's own
+defaults and awards.
+
+`actFor` in `src/features/click-act.ts` takes what `playFor` takes and gives one or two events. If the at-bat has a
+recorded pitch and no result is pending, it puts an `X` before a play that needs a ball in play. If the
+step refuses a walk or a strikeout because the count falls short, it offers two fixes: the scorer missed a pitch,
+or the umpire lost count. The first adds an unknown pitch, and the second gives the play its mark
+(section 7.10). The second event's reference has `item` one higher than the first's.
 
 ## 9. Closed vocabularies
 
@@ -2632,9 +2642,11 @@ and `"S"` as its own constants.
 | `CardStanding` | `src/domain/scorecard.ts` | cardApplied, cardRefused, cardUnchecked (section 8.12) |
 | `CardChangeKind` | `src/domain/scorecard.ts` | cardEntered, cardMoved (section 8.12) |
 | `PlayButton` | `src/domain/likely-results.ts` | one for each button with rows, each ending in `Button`, such as singleButton and stealButton (section 8.13) |
+| `ClickButton` | `src/domain/click-button.ts` | the values of `PlayButton`, and walkButton, strikeoutButton, hitByPitchButton, intentionalWalkSignaledButton, homeRunButton, insideTheParkHomeRunButton, groundRuleDoubleButton, catchersInterferenceButton, droppedFoulFlyButton (section 8.14) |
+| `ShortCountFix` | `src/domain/click-play.ts` | clickMissedPitch, clickUmpireLostCount (section 8.14) |
 | `ClickEntryKind` | `src/domain/click-play.ts` | clickTableEntry, clickHandSetEntry (section 8.14) |
 | `ClickMisfit` | `src/domain/click-play.ts` | clickBatterPlace, clickRunnerPlaces, clickPartBases, clickDuplicateMainError, clickRepeatedOut, clickUnknownOut, clickMissingOut (section 8.14) |
-| `ClickResultKind` | `src/domain/click-play.ts` | clickMisfit, clickRefused, clickMissingFacts, clickForceQuestion, clickReady (section 8.14) |
+| `ClickResultKind` | `src/domain/click-play.ts` | clickMisfit, clickRefused, clickShortCount, clickMissingFacts, clickForceQuestion, clickReady (section 8.14) |
 | `ClickFactKind` | `src/domain/click-play.ts` | clickMainError, clickRunnerError, clickRunnerOut (section 8.14) |
 
 The refusal tags of sections 6.9, 8.6 and 8.8 are a closed vocabulary
@@ -2734,6 +2746,9 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/format/retrosheet/file.ts` | Format | `decodeEventFile` (text to `DecodedEventFile`, syntax only), `decodePlayLine` (one line to `RawPlayLine`); the writer, `encodeEventFile(records)`, is in `src/format/retrosheet/` (T09a) | domain |
 | `src/domain/likely-results.ts` | Domain | `PlayButton`, `LikelyResults` and its parts, `likelyRowAt` (section 8.13) | domain |
 | `src/domain/click-play.ts` | Domain | `PlayClick`, `ClickEntry`, `ClickAnswers`, `ClickResult` and their parts (section 8.14) | domain |
+| `src/domain/click-button.ts` | Domain | `ClickButton` (section 8.14) | domain |
+| `src/features/click-act.ts` | Features | `actFor` (section 8.14) | domain, features |
+| `src/features/click-usual.ts` | Features | `usualEntry` (section 8.14) | domain, features |
 | `src/features/click-play.ts` | Features | `playFor`; its parts are in the other `click-*.ts` files (section 8.14) | domain, features |
 | `src/format/likely-results/index.ts` | Format | `decodeLikelyResults`, `encodeLikelyResults`; the refusals are in `lines.ts` (section 8.13) | domain |
 | `src/format/handoff/index.ts` | Format | `encodeLedger`, `decodeLedger`, and the refusals of section 11.3 in `errors.ts` (T07b) | domain |

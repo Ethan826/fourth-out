@@ -11,7 +11,7 @@ Read this first in a new session, then "Delegation" and the skill
 
 Where to start (checkpoint of 2026-12-21): T06g, the divergence mark in the
 core, is done and pushed (session `mxxtqsey-s0r5r4`, `9924d5b`). tarlatan is
-v0.3.17 since 2026-12-26, Bun 1.5.0 locally and in CI. Live role draws are closed
+v0.3.18 since 2026-12-28, Bun 1.5.0 locally and in CI. Live role draws are closed
 to new tasks: wave w2's implementer cap is used and no new wave is open (the
 Tarlatan session, 2026-12-25), so the owner chooses each task's roles. The export
 agrees on 24,488 games of 26,727. V02, Skills v6.0.0 with `src` fixed, is done
@@ -34,10 +34,11 @@ release, is done (session `my6hgbpk-uwvt3q`, 2026-12-27, `b838e0f`). By the agre
 step 4 comes next: click-entry support, which is the plays that make sense now and
 the default advances. The owner approved its design on 2026-12-27
 (`docs/plans/2026-12-27-click-entry-design.md`), in three tasks. S02, the table of likely
-results, is done (session `my7dhn06-j5m407`, 2026-12-28, `2ae018b`). S03 is split in two, since the
+results, is done (session `my7dhn06-j5m407`, 2026-12-28, `2ae018b`). S03 is split in three, since the
 lists must try each play on the step. S03a, the play that a click makes, is done (session
-`my7hx9vy-y0ul12`, 2026-12-28, `bf10c8c`). Next is S03b: the buttons
-with no rows in the table, and the pitch for a scorer who missed one. Then S03c: the lists and the state of each
+`my7hx9vy-y0ul12`, 2026-12-28, `bf10c8c`). S03b, the buttons
+with no rows in the table and the pitch for a scorer who missed one, is done (session
+`my7l3d7g-ujvs6w`, 2026-12-28, `bf7c098`). Next is S03c: the lists and the state of each
 button, which must be able to try every button. S04 follows, with automatic results and
 backing out.
 
@@ -57,7 +58,8 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
 | Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
 | Left by S02 | 1, an index for the table, if a timing asks for it |
-| Left by S03a | 1, generated plays in which the batter passes a runner; 2, an error with an assist, then the batter out, cannot be exported |
+| Left by S03a | 2, an error with an assist, then the batter out, cannot be exported |
+| Left by S03b | 1, two unused exports; 2, a missing line in a comment; 3, two untidy imports in tests; 4, the checker's missing inside-the-park mark; 5, a pickoff out that loses its fielders; 6, unusual endings in the generated plays; 7, four proposals |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -235,7 +237,7 @@ That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
 - List every change to the approved design when asking for a task's approval. In
   T06a one was left out.
 - Ask for the push with the commits each time a task lands (2026-12-16).
-- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.17, and the
+- The wrapper is `~/.config/tarlatan/tl-fourth-out`, on v0.3.18, and the
   check is `~/.config/tarlatan/check-fourth-out.sh`.
 - How each task has gone: `bun run verify` and `bun run engine` after
   every step, recorded as a ruling; the coordinator breaks rules in a copy
@@ -972,17 +974,41 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 
 ## Left by S03a
 
-1. **Some generated plays have the batter pass a runner.** In `test/features/click-generator.ts`, a
-   batter put out at second leaves the runner from first free to stay there. The step takes the
+1. Done in S03b. **Some generated plays had the batter pass a runner.** In `test/features/click-generator.ts`, a
+   batter put out at second left the runner from first free to stay there. The step takes the
    play, since a batter who passes a runner is out, and no expected value is wrong. S03a's task asked
-   for entries in which nobody passes. S03b reuses the generator: keep the runners ahead of the
-   base where the batter was put out, and check that the shares of the sample still hold.
+   for entries in which nobody passes. Now every safe runner ends ahead of the base where the batter
+   was put out, and a test asserts it. A strikeout is left out, since a runner may hold on one.
 2. **An error with an assist, after which the batter is put out, cannot be exported.** An example
    is `5E3.BX2(36)`. The writer reads a main error only from a batter who is safe. No play of the
    2,402,116 in the event files has it. The game keeps the play, and the export names it as refused.
 3. Done on 2026-12-28: two steps for every code task, a list of the design's rules beside the task's
    rulings and a named test for each row of the test table, are in AGENTS.md, "Working under
    tarlatan". No gate checks that they were taken.
+
+## Left by S03b
+
+The last review found the first three points. All are minor and right. By the owner's practice a
+review with only minor findings gets no further round. S03c changes the same files and should fix them.
+
+1. **Two exports have no user.** `clickButtonOrder` in `src/domain/click-button.ts` and
+   `ClickActEvent` in `src/domain/click-play.ts`. Use them in S03c, or remove them and lower the
+   minimum in `test/docs/tsdoc.test.ts`.
+2. **The comment above `propertyMinimum` has no line for S03b.** The minimum in
+   `test/docs/tsdoc-properties.test.ts` went from 528 to 533.
+3. **Two imports in tests are untidy.** `test/features/click-usual.test.ts` has a type import inside a
+   parameter, and `test/features/click-new-fielders.test.ts` imports `effect` after the local files.
+4. **The checker does not read `IPHR`.** `tools/chadwick/` turns an inside-the-park home run into a
+   home run with no mark. The files of 2018, 2019 and 2023 have 34, and S03b's main check of the real
+   plays clicked them as plain home runs.
+5. **The checker loses the fielders of an out after a pickoff error.** In `PO1(E1/TH).1X3(35)`
+   (SLN202309300), the runner's out has no credits in the model's play.
+6. **The generated plays give the nine new buttons only their usual endings.** Fixtures and 81 real
+   plays cover the others, such as a dropped third strike.
+7. **Four proposals for the coordinator's work, none approved.** Report the count of real plays for
+   every button, zeros included. Compare `tl --version` with `docs/dependency-intake.md` before a session
+   opens. After an edit to the script of planted faults, run it on a version with a known result. Say in
+   the standing OK for `perf/**` that it does not cover overwriting a branch.
 
 ## Found by the skills v7.0.0 update
 

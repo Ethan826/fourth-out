@@ -25,7 +25,8 @@ the rules included, with a comment that names it (T09h), and each line
 states every runner's advance (T09i). A game's events are grouped into the rows of the
 linear scorecard (S01). A table made from the real games lists the likely results of each
 play, for click entry (S02). A click on a play button, with its fielders and where everyone
-ended, becomes an exact play (S03a). The order of the rest is in
+ended, becomes an exact play (S03a), and a click can also add a pitch that the scorer
+missed (S03b). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
@@ -163,13 +164,17 @@ These hold for every agent tarlatan launches here, and for anyone else:
   exactly as written. Wrap anything that needs globs, redirects or file
   arguments in a package script.
 
-The coordinator takes two more steps on every code task (owner, 2026-12-28):
+The coordinator takes four more steps on every code task (owner, 2026-12-28):
 
 - Before the task review, write a list with each rule of the design beside the
   task's ruling for it. Settle every difference, and give the list to the
   task reviewer with the task.
+- Before the task review, try each ruling on ordinary plays, and give each part of it a
+  row in the task's test table.
 - Before the first code review, match every row of the task's test table with a
   named test. Give any row that has none to the reviewer, and tell the owner about it.
+- In a report on a real-game check, give every count that differs, was left out, was
+  skipped or was made up by the script.
 
 ## Prior art and provenance
 
