@@ -59,13 +59,25 @@ const checkedPlay = (
     ...identity,
     event: eventFor(state, click, entry, places, fielding, force, divergence),
   })
+  return checkClickPlay(state, entry, answers, withForce, fielding.missing)
+    .act
+}
+
+/** Check a built play and retain its trial state even if facts are missing. */
+export const checkClickPlay = (
+  state: GameState, entry: ClickEntry, answers: ClickAnswers,
+  withForce: (force: Option.Option<RunnerOrigin>) => ClickEvent,
+  missing: ClickFielding["missing"],
+) => {
   const play = withForce(Option.none())
   const applied = step(state, play)
   if (Result.isFailure(applied)) {
-    return { _tag: kind.Refused, refusal: applied.failure }
+    const act: Decision = { _tag: kind.Refused, refusal: applied.failure }
+    return { act, after: Option.none<GameState>() }
   }
-  return checkedDecision(state, entry, answers, withForce, play,
-    applied.success.resolution, fielding.missing)
+  const act = checkedDecision(state, entry, answers, withForce, play,
+    applied.success.resolution, missing)
+  return { act, after: Option.some(applied.success.after) }
 }
 
 const checkedDecision = (
