@@ -9,6 +9,11 @@ const batter = RunnerOrigin.enums.Batter
 const button = ClickButton.enums
 const fielder = FieldingPosition.enums
 const doublePlayOuts = 2
+/**
+ * Minimum fielders for reordering under rule 4 of “The list” in the
+ * click-entry design.
+ */
+const minimumDoublePlayFielders = 2
 const samePlace: Equivalence.Equivalence<LikelyPlace> = Equivalence.Struct({
   base: Equivalence.strictEqual(),
   retired: Equivalence.strictEqual(),
@@ -23,7 +28,8 @@ const sameOrder = Arr.makeEquivalence(Equivalence.strictEqual<RunnerOrigin>())
 
 /**
  * Keep the earliest equivalent entry, then trade slots for reversed double
- * plays when at least two fielders handled the ball.
+ * plays when at least two fielders handled the ball. The caller passes
+ * fielders with adjacent repeats removed.
  */
 export const rankClickEntries = (
   click: PlayClick, entries: ReadonlyArray<ClickEntry>,
@@ -32,8 +38,8 @@ export const rankClickEntries = (
   if (click.button !== button.Ground && click.button !== button.Bunt) {
     return unique
   }
-  const fielders = Arr.dedupeAdjacent(click.fielders)
-  if (Arr.length(fielders) < doublePlayOuts) return unique
+  const { fielders } = click
+  if (Arr.length(fielders) < minimumDoublePlayFielders) return unique
   const last = Arr.last(fielders)
   if (Option.contains(last, fielder.FirstBase)) {
     return preferBatterOrder(unique, false)

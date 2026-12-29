@@ -7,7 +7,11 @@ import type { GameState } from "../domain/state.ts"
 import { continuedAfterEnd } from "./divergence.ts"
 import type { Inconsistency } from "./step.ts"
 
-/** Offer the count one pitch before the terminal ball or strike. */
+/**
+ * Offer one fewer ball after ball four or one fewer strike after strike
+ * three, keeping the other number. Return none unless the pitch was
+ * refused for following one of those results and the count is known.
+ */
 export const offeredCount = (state: GameState, refusal: Inconsistency) => {
   if (!continuedAfterEnd(refusal)) return Option.none()
   const { count, pending } = state.plateAppearance

@@ -6,9 +6,9 @@ import { EntryKind } from "../../src/domain/ledger.ts"
 import { PendingResult, type PitchOutcome } from "../../src/domain/pitch.ts"
 import type { GameState } from "../../src/domain/state.ts"
 import { decideRecord, decideUndo } from "../../src/features/decide.ts"
-import { pitchActFor } from "../../src/features/pitch-act.ts"
+import { pitchActFor, resultOf } from "../../src/features/pitch-act.ts"
 import { currentState } from "../../src/features/replay.ts"
-import { step } from "../../src/features/step.ts"
+import { step, type Inconsistency } from "../../src/features/step.ts"
 import { A, end, opened, success } from "../support/decisions.ts"
 import { pitch } from "../support/encoded.ts"
 import { ref } from "../support/ledger.ts"
@@ -21,14 +21,26 @@ import { continued, effectivePitch, pitchKinds, ready, umpire } from "./pitch-ac
 const pending = PendingResult.enums
 const settles = [pending.FourthBall, pending.ThirdStrike, pending.PitchHitBatter]
 
+const expectedOffer = (before: GameState, refusal: Inconsistency) => {
+  const { count } = before.plateAppearance
+  if (!Predicate.isTagged(refusal, "PitchAfterPlateAppearanceEnded") || Option.isNone(count)) {
+    return Option.none()
+  }
+  const { balls, strikes } = count.value
+  if (refusal.pending === pending.FourthBall) return Option.some(umpire(balls - 1, strikes))
+  if (refusal.pending === pending.ThirdStrike) return Option.some(umpire(balls, strikes - 1))
+  return Option.none()
+}
+
 const checkAct = (
   before: GameState, outcome: PitchOutcome, count: Option.Option<UmpireCount>,
-  offered: Option.Option<UmpireCount>, seen: Set<string>,
+  seen: Set<string>,
 ) => {
   const act = pitchActFor(before, pitch(outcome), count, identity)
   expect(pitchActFor(before, pitch(outcome), count, identity)).toEqual(act)
   const unmarked = effectivePitch(pitch(outcome))
   const first = step(before, unmarked)
+  const offered = Result.isFailure(first) ? expectedOffer(before, first.failure) : Option.none()
   if (Result.isFailure(first) && Option.isNone(offered)) {
     expect(act).toEqual({ _tag: pitchKinds.Refused, refusal: first.failure })
     seen.add(pitchKinds.Refused)
@@ -47,6 +59,7 @@ const checkAct = (
   expect(events).toHaveLength(settles.some((each) => each === afterPitch.plateAppearance.pending) ? 2 : 1)
   after(before, ...events)
   const play = events[1]?.event
+  expect(play).toEqual(Option.getOrUndefined(resultOf(before, actualPitch)))
   if (play !== undefined) {
     expect(play).toMatchObject({ _tag: GameEventKind.enums.BatterPlay })
     seen.add(play.result)
@@ -58,21 +71,21 @@ it.effect("checks generated pitch acts against the step, including all automatic
     const draws = yield* Arbitrary.sampleEffect(clickDraw, { count: 5, seed: 404 })
     const seen = new Set<string>()
     const prefixes = [
-      { outcomes: [p.Ball, p.Ball, p.Ball], offered: Option.none() },
-      { outcomes: [p.CalledStrike, p.CalledStrike], offered: Option.none() },
-      { outcomes: [p.InPlay], offered: Option.none() },
-      { outcomes: [p.HitBatter], offered: Option.none() },
-      { outcomes: [p.CalledStrike, p.Ball, p.Ball, p.Ball, p.Ball], offered: Option.some(umpire(3, 1)) },
-      { outcomes: [p.Ball, p.CalledStrike, p.CalledStrike, p.CalledStrike], offered: Option.some(umpire(1, 2)) },
+      [p.Ball, p.Ball, p.Ball],
+      [p.CalledStrike, p.CalledStrike],
+      [p.InPlay],
+      [p.HitBatter],
+      [p.CalledStrike, p.Ball, p.Ball, p.Ball, p.Ball],
+      [p.Ball, p.CalledStrike, p.CalledStrike, p.CalledStrike],
     ]
     for (const draw of draws) {
       const { state } = generateClick(buttons.Single, draw)
-      for (const { outcomes, offered } of prefixes) {
+      for (const outcomes of prefixes) {
         const before = after(state, ...outcomes.map((outcome, index) => at(`${String(index + 2)}@A#0`, pitch(outcome))))
         const supplied = Option.some(umpire(draw.mask % 4, draw.outs))
         for (const outcome of Object.values(p)) {
-          checkAct(before, outcome, Option.none(), offered, seen)
-          checkAct(before, outcome, supplied, offered, seen)
+          checkAct(before, outcome, Option.none(), seen)
+          checkAct(before, outcome, supplied, seen)
         }
       }
     }
