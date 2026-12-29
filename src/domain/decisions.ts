@@ -45,6 +45,14 @@ export class EntryNotInLedger extends Data.TaggedError("EntryNotInLedger")<{
   readonly named: EntryId
 }> {}
 
+/** A replacement fails to complete one at-bat in its original half. */
+export class AtBatLeftUnfinished extends Data.TaggedError(
+  "AtBatLeftUnfinished",
+)<{
+  /** The entry identifier the scorer named, including an older version. */
+  readonly named: EntryId
+}> {}
+
 /** The device has no undoable act in force (design section 6.5). */
 export class NothingToUndo extends Data.TaggedError("NothingToUndo")<{
   /** The writing device for which there is no in-force undo candidate. */

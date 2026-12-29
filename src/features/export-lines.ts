@@ -3,7 +3,7 @@ import { GameEventKind, type ObservedCount } from "../domain/events.ts"
 import { LeftOutReason, type ExportPlay, type PlayRecord } from
   "../domain/export.ts"
 import { PitchOutcome, type Count } from "../domain/pitch.ts"
-import { BatterResult } from "../domain/plays.ts"
+import { BatterResult, completesAtBat } from "../domain/plays.ts"
 import { ballsForWalk } from "./count.ts"
 import {
   appendNote, appendPlayRecord, continuingLine, flushHeld, heldCheckpoint,
@@ -20,7 +20,7 @@ const endsAppearance = (play: ExportPlay, row: ExportRow["row"]) =>
   row.before.half !== row.after.half ||
   row.before.inning !== row.after.inning ||
   (Predicate.isTagged(play, GameEventKind.enums.BatterPlay) &&
-    play.result !== BatterResult.enums.FoulFlyError)
+    completesAtBat(play.result))
 
 const signaled = (play: ExportPlay) =>
   Predicate.isTagged(play, GameEventKind.enums.BatterPlay) &&

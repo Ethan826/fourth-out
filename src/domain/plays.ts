@@ -116,6 +116,10 @@ export type RunnerPlayTiming = typeof RunnerPlayTiming.Type
 /** One batter's result. */
 export type BatterResult = typeof BatterResult.Type
 
+/** Whether this result completes the at-bat, apart from a half ending. */
+export const completesAtBat = (result: BatterResult): boolean =>
+  result !== BatterResult.enums.FoulFlyError
+
 /** Whether the batter's result implies an out at first (section 7.7). */
 export const batterDefaultsToOut = (result: BatterResult): boolean =>
   result === BatterResult.enums.FieldedOut ||

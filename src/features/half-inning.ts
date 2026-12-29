@@ -10,7 +10,7 @@ import type { EventRef } from "../domain/effective.ts"
 import { GameStatusTag } from "../domain/game-status.ts"
 import { Half } from "../domain/game.ts"
 import { PendingResult } from "../domain/pitch.ts"
-import { BatterResult } from "../domain/plays.ts"
+import { completesAtBat, type BatterResult } from "../domain/plays.ts"
 import type {
   ResolvedOutcome,
   ResolvedOutcomes,
@@ -69,9 +69,9 @@ export const afterBatterPlay = (
   result: BatterResult,
   battery: Battery,
 ): GameState =>
-  result === BatterResult.enums.FoulFlyError
-    ? halfEndedIfOver(stillAtBat(moved(state, ref, outcomes, battery), ref))
-    : pipe(moved(state, ref, outcomes, battery), nextBatterUp, halfEndedIfOver)
+  completesAtBat(result)
+    ? pipe(moved(state, ref, outcomes, battery), nextBatterUp, halfEndedIfOver)
+    : halfEndedIfOver(stillAtBat(moved(state, ref, outcomes, battery), ref))
 
 /**
  * The state after a runner play: the play's moves, the plate appearance

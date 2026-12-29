@@ -161,6 +161,17 @@ it("leaves the foul-fly error on an open row when it is the last event", () => {
   expect(rows).toMatchObject([{ batter: Option.some(playerId("d1")), ending: endings.Open }])
 })
 
+it("keeps a dropped foul fly after a refusal with the result that closes its row", () => {
+  const rows = cardRows(scorecard(scorecardGame([
+    thrown(PitchOutcome.enums.HitBatter), ball, foulError("d1"), strikeout("d1"),
+  ])))
+  expect(rows).toMatchObject([{ ending: endings.Unknown }])
+  expect(rows[0]?.lines.map(lineRefs)).toEqual([
+    { pitches: [eventRef("2@A#0"), eventRef("3@A#0")], event: Option.some(eventRef("4@A#0")) },
+    { pitches: [], event: Option.some(eventRef("5@A#0")) },
+  ])
+})
+
 it("cuts the row short when a foul-fly error records the third out on the bases", () => {
   const game = scorecardGame([
     strikeout("d1"), strikeout("d2"), play(BatterResult.enums.Single, "d3"),

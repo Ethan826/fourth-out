@@ -74,8 +74,9 @@ declare const process: { cwd: () => string }
  * S03c adds thirteen net exports for the ranked choices and button menu.
  * S04a adds ten exports for pitch acts and the continued count.
  * S04b adds 23 exports for joined plays, choices and runner-button readiness.
+ * S04c adds seven exports for moved events and at-bat replacements.
  */
-const exportsAddedByT02 = 783
+const exportsAddedByT02 = 790
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>
