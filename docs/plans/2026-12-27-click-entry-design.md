@@ -256,6 +256,9 @@ three, with the other number unchanged. Until that next pitch the step refuses m
 things, and `buttonsAt` dims those as usual. A steal or a pickoff throw is still accepted. An added
 `X` gets the mark too, when the step needs it.
 
+The owner changed this on 2026-12-28. The ball-in-play buttons, and the buttons under Other that need a ball in play, are ready at that
+moment too. If they were dimmed, a scorer who missed the next pitches could not reach the added `X`. The app then asks for the umpire's count.
+
 "Something else" is a strikeout or walk with a runner play on the same pitch, a runner who
 advanced on it, or a dropped third strike. The runners start from the runner play's most common
 entry and are set by hand.
@@ -412,7 +415,8 @@ balk with an error and strikeouts with no pitches typed held by reading the code
 ## Size
 
 A project of three tasks, each about the size of S01: the table, with its script, its decoder and the
-checker's bunts; the buttons, lists and plays; automatic results and backing out.
+checker's bunts; the buttons, lists and plays; automatic results and backing out. The owner approved splitting the last
+one on 2026-12-28: automatic results, a runner play on the pitch of a result, and backing out.
 
 ## Left to the builder
 
