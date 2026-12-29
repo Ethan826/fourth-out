@@ -4,11 +4,11 @@ import { ClickButtonGroup, ClickButtonRefusalKind } from "../../src/domain/click
 import { ClickMisfit } from "../../src/domain/click-play.ts"
 import { PendingResult } from "../../src/domain/pitch.ts"
 import { buttonsAt } from "../../src/features/click-buttons.ts"
-import { PlayInconsistentWithPitch, RunnersOnOneBase, TooManyOuts } from "../../src/features/step.ts"
+import { RunnersOnOneBase, TooManyOuts } from "../../src/features/step.ts"
 import { seeded } from "../support/step.ts"
 import { act, p, pitches } from "./click-act-fixtures.ts"
 import { B, First, H, Second, Third, batting, buttons, firstAndThird, identity, kinds,
-  loaded, onFirst, results, retired, running, safe } from "./click-fixtures.ts"
+  loaded, onFirst, retired, running, safe } from "./click-fixtures.ts"
 import { choices, refusalAt, row, runnerButtons, shippedTable, walkOffState } from "./click-menu-fixtures.ts"
 
 const group = ClickButtonGroup.enums
@@ -66,13 +66,10 @@ it("keeps a button ready when its only entry has an uncounted run or asks for fi
   expect(refusalAt(outTable, onFirst(), buttons.Single)).toEqual(Option.none())
 })
 
-it("refuses a Single after strike three with the step's full refusal", () => {
+it("keeps a Single ready after strike three", () => {
   const state = pitches({}, p.CalledStrike, p.CalledStrike, p.CalledStrike)
   const table = [row(buttons.Single, [], [batting(safe(First))])]
-  expect(refusalAt(table, state, buttons.Single)).toEqual(Option.some({
-    _tag: kinds.Refused, refusal: new PlayInconsistentWithPitch({ event: identity.ref,
-      pending: PendingResult.enums.ThirdStrike, result: results.Single }),
-  }))
+  expect(refusalAt(table, state, buttons.Single)).toEqual(Option.none())
 })
 
 it("reports the first step refusal or first entry misfit when none of the entries fit", () => {

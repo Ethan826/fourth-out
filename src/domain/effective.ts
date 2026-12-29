@@ -33,6 +33,13 @@ export interface EffectiveEvent<E> {
   readonly versions: Arr.NonEmptyReadonlyArray<EntryId>
 }
 
+/** The reference and nonempty version history supplied for a new event. */
+export type EventIdentity = Pick<EffectiveEvent<unknown>, "ref" | "versions">
+
+/** The next item in the same record and version, with its history intact. */
+export const nextItem = ({ ref, versions }: EventIdentity): EventIdentity =>
+  ({ ref: { ...ref, item: ref.item + 1 }, versions })
+
 /** The effective setup from the fold (design section 6.1). */
 export interface EffectiveSetup<S> {
   /** The game's nonempty identifier from its root act (section 5.2). */

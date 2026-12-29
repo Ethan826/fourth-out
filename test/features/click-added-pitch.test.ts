@@ -1,11 +1,10 @@
 import { expect, it } from "@effect/vitest"
-import { Option, Predicate } from "effect"
+import { Option, Predicate, Result } from "effect"
 import { ClickMisfit } from "../../src/domain/click-play.ts"
 import { Half, Team } from "../../src/domain/game.ts"
-import { PendingResult } from "../../src/domain/pitch.ts"
 import { RunnerPlayKind, RunnerPlayTiming } from "../../src/domain/plays.ts"
 import {
-  EventAfterGameEnded, PlayInconsistentWithPitch, RunnersOnOneBase,
+  EventAfterGameEnded, RunnersOnOneBase, step,
 } from "../../src/features/step.ts"
 import { pitch, runnerPlay } from "../support/encoded.ts"
 import { after, at, played } from "../support/step.ts"
@@ -14,6 +13,7 @@ import {
   B, First, H, Second, Third, balls, batting, buttons, expectedBatter,
   f, fielded, identity, kinds, marks, results, retired, safe,
 } from "./click-fixtures.ts"
+import { ballFour, continued, strikeThree, umpire } from "./pitch-act-fixtures.ts"
 
 const ground = batting(retired(First))
 const single = batting(safe(First))
@@ -66,7 +66,7 @@ it("adds no in-play pitch after a ball for the other five batter buttons", () =>
     expectedBatter(state, results.FoulFlyError, { fielders }))
 })
 
-it("adds an in-play pitch after unknown and skips it after X, no pitch, noPitch or strike three", () => {
+it("adds an in-play pitch after unknown, skips it when unnecessary, and asks after strike three", () => {
   const unknown = pitches({}, p.Unknown)
   expectAct(unknown, act(unknown, buttons.Single, single),
     pitch(p.InPlay), expectedBatter(unknown, results.Single, {}))
@@ -75,9 +75,7 @@ it("adds an in-play pitch after unknown and skips it after X, no pitch, noPitch 
   }
   const struck = pitches({}, p.CalledStrike, p.CalledStrike, p.CalledStrike)
   expect(act(struck, buttons.Single, single)).toEqual({
-    _tag: kinds.Refused, refusal: new PlayInconsistentWithPitch({
-      event: identity.ref, pending: PendingResult.enums.ThirdStrike, result: results.Single,
-    }),
+    _tag: kinds.UmpireCount, offered: { balls: 0, strikes: 2 }, uncounted: [],
   })
 })
 
@@ -120,4 +118,51 @@ it("keeps the corrected version and gives the pitch item 2 and the play item 3",
 it("returns an entry misfit before trying a pitch the step would refuse", () => {
   expect(act(ended(), buttons.Single, batting(safe(First), [safe(Second)])))
     .toEqual({ _tag: kinds.Misfit, reason: ClickMisfit.enums.RunnerPlaces })
+})
+
+it.each([
+  { state: () => ballFour(), balls: 3, strikes: 0 },
+  { state: () => strikeThree(), balls: 0, strikes: 2 },
+])("offers $balls-$strikes and records the exact marked X before a Single", ({ state, balls, strikes }) => {
+  const before = state()
+  const offered = umpire(balls, strikes)
+  expect(act(before, buttons.Single, single)).toEqual({
+    _tag: kinds.UmpireCount, offered, uncounted: [],
+  })
+  for (const count of [offered, umpire(1, 1)]) {
+    expectAct(before, act(before, buttons.Single, single, Option.none(), [], Option.some(count)),
+      continued(p.InPlay, count), expectedBatter(before, results.Single, {}))
+  }
+})
+
+it.each([...airAndGround, ...fixed])("continues after strike three for $button", (fixture) => {
+  const state = strikeThree()
+  const { button } = fixture
+  const fielders = [f.Catcher]
+  const entry = "type" in fixture ? ground : batting(safe(fixture.end))
+  const expected = "type" in fixture ? fielded(state, fixture.type, { fielders }) :
+    expectedBatter(state, fixture.result, { fielders, marks: fixture.mark === undefined ? [] : [fixture.mark] })
+  const count = umpire(0, 2)
+  expect(act(state, button, entry, Option.none(), fielders)).toEqual({
+    _tag: kinds.UmpireCount, offered: count, uncounted: [],
+  })
+  expectAct(state, act(state, button, entry, Option.none(), fielders, Option.some(count)),
+    continued(p.InPlay, count), expected)
+})
+
+it.each([
+  { button: buttons.Walk, result: results.Walk },
+  { button: buttons.HitByPitch, result: results.HitByPitch },
+  { button: buttons.DroppedFoulFly, result: results.FoulFlyError },
+])("keeps the step refusal for $button after strike three", ({ button, result }) => {
+  const state = strikeThree()
+  const fielders = button === buttons.DroppedFoulFly ? [f.Catcher] : []
+  const play = at("18@A#2 (21@A)", expectedBatter(state, result, { fielders }))
+  const refusal = step(state, play)
+  expect(Result.isFailure(refusal)).toBe(true)
+  if (Result.isFailure(refusal)) {
+    expect(act(state, button, usual(state, button), Option.none(), fielders)).toEqual({
+      _tag: kinds.Refused, refusal: refusal.failure,
+    })
+  }
 })

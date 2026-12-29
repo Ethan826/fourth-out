@@ -71,6 +71,7 @@ export const answersFor = (
   { mainError, byOrigin }: FixtureAnswers,
 ): ClickAnswers => ({
   shortCount: Option.none(),
+  umpireCount: Option.none(),
   mainError: Option.fromUndefinedOr(mainError),
   byOrigin: Option.map(Option.fromUndefinedOr(byOrigin), (answers) =>
     HashMap.fromIterable(Arr.getSomes([B, First, Second, Third].map((origin) =>

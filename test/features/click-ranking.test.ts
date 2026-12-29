@@ -108,6 +108,17 @@ it("trades reversed pairs for a last 3 or a last 6 and keeps pairs already in or
   expect(listed(firstBasemanLast, batterFirst, oneOut)).toEqual([batterFirst, oneOut])
 })
 
+it("keeps reversed double plays in table order with one fielder, even if repeated", () => {
+  const listed = (fielders: ReadonlyArray<FieldingPosition>, first: ClickEntry, second: ClickEntry) =>
+    choices(orders(first, second), onFirst(), buttons.Ground, fielders).map(({ entry }) => entry)
+  for (const fielders of [[f.FirstBase], [f.FirstBase, f.FirstBase]]) {
+    expect(listed(fielders, batterFirst, batterLast)).toEqual([batterFirst, batterLast])
+  }
+  expect(listed([f.Shortstop], batterLast, batterFirst)).toEqual([batterLast, batterFirst])
+  expect(listed([f.SecondBase, f.FirstBase], batterFirst, batterLast)).toEqual([batterLast, batterFirst])
+  expect(listed([f.SecondBase, f.Shortstop], batterLast, batterFirst)).toEqual([batterFirst, batterLast])
+})
+
 it("trades Bunt pairs and leaves Fly pairs, different places, and different errors in order", () => {
   const lastFirstBase = [f.Shortstop, f.FirstBase]
   for (const button of [buttons.Bunt, buttons.Fly] as const) {

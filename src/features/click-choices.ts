@@ -24,22 +24,26 @@ const firstFielderButtons: ReadonlyArray<ClickButton> = [
 type Choice = ClickChoice<Inconsistency>
 
 /**
- * Offer checked choices in likelihood order, with the adjustments in The list.
+ * Offer checked choices in likelihood order. The nine buttons without table
+ * rows keep their usual entry even when a run does not count. No usable
+ * entry leaves an empty list, as do runner plays and fielder's choice with
+ * empty bases. With empty bases, keep only the first choice except for Error.
  */
 export const choicesFor = (
   table: LikelyResults, state: GameState, rawClick: PlayClick,
   identity: ClickIdentity,
 ): ReadonlyArray<Choice> => {
   const bases = occupiedBases(state)
-  const nobodyOn = Arr.isReadonlyArrayEmpty(bases)
-  if (nobodyOn && requiresRunner(rawClick.button)) return Arr.empty()
+  if (Arr.isReadonlyArrayEmpty(bases) && requiresRunner(rawClick.button)) {
+    return Arr.empty()
+  }
   const attempt = trialAt(state, rawClick, identity)
   const usual = usualEntry(state, rawClick.button)
   if (Option.isSome(usual)) {
     return Arr.filter([toChoice(attempt, usual.value)], accepted)
   }
   const choices = tableChoices(table, state.outs, bases, rawClick, attempt)
-  return nobodyOn && rawClick.button !== button.Error
+  return Arr.isReadonlyArrayEmpty(bases) && rawClick.button !== button.Error
     ? Arr.take(choices, 1) : choices
 }
 
@@ -82,7 +86,9 @@ const accepted = ({ act }: Choice) => Option.isNone(trialRefusal(act))
 const tableAccepts = (choice: Choice) => {
   const { act } = choice
   if (
-    Predicate.isTagged(act, kind.Ready) || Predicate.isTagged(act, kind.Missing)
+    Predicate.isTagged(act, kind.Ready) ||
+    Predicate.isTagged(act, kind.Missing) ||
+    Predicate.isTagged(act, kind.UmpireCount)
   ) {
     return Arr.isReadonlyArrayEmpty(act.uncounted)
   }

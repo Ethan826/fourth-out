@@ -72,8 +72,9 @@ declare const process: { cwd: () => string }
  * S03a adds 34 exports for interpreting a play click.
  * S03b adds twelve exports for the new buttons and pitch-plus-play acts.
  * S03c adds thirteen net exports for the ranked choices and button menu.
+ * S04a adds ten exports for pitch acts and the continued count.
  */
-const exportsAddedByT02 = 750
+const exportsAddedByT02 = 760
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>
