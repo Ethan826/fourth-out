@@ -2613,6 +2613,14 @@ batter ended. An entry that leaves the same situation as the result alone is not
 `runnerButtonsAfter` in `src/features/runner-buttons-after.ts` says which runner buttons are ready on that pitch and which in the next at-bat. The rules are in
 `2026-12-27-click-entry-design.md` and in S04b's task, which built all of it. Nothing calls it until S04c and the screens come.
 
+### 8.18 The events that an act moves to another batter
+
+`movedBy` in `src/features/moved-by.ts` takes a ledger and a decision made from it, before the new entry is stored. It lists each pitch, pickoff throw, runner play and observed count
+that would have another batter than the last one it was known to have. That batter comes from the newest earlier ledger whose replay applied the event, so a move that takes two acts is
+listed too. `replaceAtBatEnd` in `src/features/replace-at-bat-end.ts` replaces an older act that ended an at-bat. It fails with `AtBatLeftUnfinished` unless exactly one event completes an
+at-bat, that event is last, and the half does not end before it. `completesAtBat` in `src/domain/plays.ts` is the one rule for what completes an at-bat. The rules are in
+`2026-12-27-click-entry-design.md` and in S04c's task, which built all of it. Nothing calls the two functions until S04d and the screens come.
+
 ## 9. Closed vocabularies
 
 Each is a `Schema.Enum` in Domain (owner, 2026-12-16; built by V01). The
@@ -2784,6 +2792,9 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/click-buttons.ts` | Features | `buttonsAt` (section 8.15) | domain, features |
 | `src/features/click-act.ts` | Features | `actFor` (section 8.14) | domain, features |
 | `src/domain/on-pitch.ts` | Domain | `RunnerButton`, `OnPitchChoice`, `RunnerButtonAfter` (section 8.17) | domain |
+| `src/domain/batter-move.ts` | Domain | `BatterMove`, `TrackedBatterEvent` (section 8.18) | domain |
+| `src/features/moved-by.ts` | Features | `movedBy`, `movedByWith` (section 8.18) | domain, features |
+| `src/features/replace-at-bat-end.ts` | Features | `replaceAtBatEnd` (section 8.18) | domain, features |
 | `src/domain/situation.ts` | Domain | `sameSituation` (section 8.17) | domain |
 | `src/features/on-pitch-play.ts` | Features | `playOnPitch`; the places are in `on-pitch-places.ts` (section 8.17) | domain, features |
 | `src/features/on-pitch-choices.ts` | Features | `onPitchChoices`, `startingEntry` (section 8.17) | domain, features |

@@ -29,7 +29,8 @@ ended, becomes an exact play (S03a), and a click can also add a pitch that the s
 missed (S03b). For a click, the likely results are listed in order, and each button is ready or
 refused with its reason (S03c). The pitch that ends an at-bat brings its walk, strikeout or hit
 batter with it, and the pitch after a missed count asks for the umpire's (S04a). A runner play on the
-pitch of a strikeout or a walk joins that result as one play (S04b). The order of the rest is in
+pitch of a strikeout or a walk joins that result as one play (S04b). Before an act is written, the pitches
+that it would move to another batter are listed (S04c). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
