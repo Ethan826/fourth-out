@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Arbitrary, Predicate, Result, Schema } from "effect"
+import { Arbitrary, Effect, Predicate, Result } from "effect"
 import type { BatterMove } from "../../src/domain/batter-move.ts"
 import { RecordPlace } from "../../src/domain/decisions.ts"
 import type { EventRef } from "../../src/domain/effective.ts"
@@ -10,7 +10,10 @@ import { ReplayOutcome } from "../../src/domain/replay.ts"
 import { movedBy } from "../../src/features/moved-by.ts"
 import { kinds, root } from "../support/batter-moves.ts"
 import { modelGame } from "../support/decision-model.ts"
-import { drawnMoveCommands, moveScripts, type MoveCommand } from "../support/generated-batter-moves.ts"
+import { A, B } from "../support/decisions.ts"
+import {
+  drawnMoveCommand, moveDraws, moveScripts, officialMoveStart, type MoveCommand,
+} from "../support/generated-batter-moves.ts"
 
 const tracked = [kinds.Pitch, kinds.PickoffThrow, kinds.RunnerPlay, kinds.ObservedCount] as const
 
@@ -29,13 +32,18 @@ const assignments = (entries: Game["entries"]) => {
   })
 }
 
-const compare = (initial: Game["entries"], commands: ReadonlyArray<MoveCommand>, seen: Set<string>) => {
+const compare = <Command>(
+  initial: Game["entries"], commands: ReadonlyArray<Command>, seen: Set<string>,
+  resolve: (command: Command, current: Game["entries"]) => MoveCommand,
+) => {
   let current = initial
+  let accepted = 0
   const last = new Map(assignments([initial[0]]).map((row) => [key(row.event), row.to]))
   for (let length = 2; length <= initial.length; length += 1) {
     for (const row of assignments([initial[0], ...initial.slice(1, length)])) last.set(key(row.event), row.to)
   }
-  for (const command of commands) {
+  for (const input of commands) {
+    const command = resolve(input, current)
     const decision = command.run(current)
     if (Result.isFailure(decision)) continue
     const { entry } = decision.success
@@ -55,36 +63,72 @@ const compare = (initial: Game["entries"], commands: ReadonlyArray<MoveCommand>,
       last.set(id, row.to)
     }
     expect(movedBy(current, decision.success)).toEqual(Result.succeed(expected))
+    accepted += 1
     if (expected.length === 0) seen.add("no moves")
+    seen.add(entry.id.device)
     seen.add(command.label)
-    if (Predicate.isTagged(entry.act, EntryKind.enums.Record)) {
-      for (const event of entry.act.events) {
-        for (const tag of [...tracked, kinds.GameCalled]) {
-          if (Predicate.isTagged(event, tag)) seen.add(tag)
-        }
-        if (Predicate.isTagged(event, kinds.BatterPlay)) seen.add(event.result)
-      }
-    }
+    observeEvents(entry.act, seen)
     current = next
+  }
+  return accepted
+}
+
+const observeEvents = (act: Game["entries"][number]["act"], seen: Set<string>) => {
+  const content = Predicate.isTagged(act, EntryKind.enums.Correct) ? act.replacement : act
+  if (!Predicate.isTagged(content, EntryKind.enums.Record)) return
+  for (const event of content.events) {
+    for (const tag of [...tracked, kinds.GameCalled]) {
+      if (Predicate.isTagged(event, tag)) seen.add(tag)
+    }
+    if (Predicate.isTagged(event, kinds.BatterPlay)) seen.add(event.result)
   }
 }
 
+const places = RecordPlace.enums
+const required = [
+  ...tracked, places.End, places.Before, places.After, "correction", "retraction", "undo act",
+  `moves by ${places.Before}`, "moves by correction", "moves by retraction", "moves by undo act",
+  "older prefix", "other device", "no moves", A, B,
+]
+
 it.each([false, true])("generated scripts cover accepted moves with swapped devices %s", (swap) => {
   const seen = new Set<string>()
-  for (const { initial, commands } of moveScripts(swap)) compare(initial, commands, seen)
-  const places = RecordPlace.enums
+  for (const { initial, commands } of moveScripts(swap)) compare(initial, commands, seen, (command) => command)
   expect([...seen]).toEqual(expect.arrayContaining([
-    ...tracked, ...Object.values(BatterResult.enums), kinds.GameCalled,
-    places.End, places.Before, places.After, "correction", "retraction", "undo act",
-    `moves by ${places.Before}`, "moves by correction", "moves by retraction", "moves by undo act",
-    "older prefix", "other device", "no moves",
+    ...required, ...Object.values(BatterResult.enums), kinds.GameCalled,
   ]))
 })
 
-const draws = Arbitrary.array(Arbitrary.schema(Schema.Int.check(Schema.isBetween({
-  minimum: 0, maximum: 99,
-}))), { minLength: 12, maxLength: 12 })
-
-it.prop("generated two-device suffixes agree with the forward model", [draws], ([sample]) => {
-  compare([root], drawnMoveCommands(sample), new Set())
+it.prop("mixed generated acts agree with the forward model", [moveDraws], ([sample]) => {
+  compare([root], sample, new Set(), drawnMoveCommand)
 }, { arbitrary: { runs: 4 } })
+
+const coverageDraws = [0, 1, 2, 4, 5, 6, 7, 11, 14, 18]
+
+it.effect("fixed draws exercise accepted mixed acts and historical moves", () =>
+  Effect.gen(function* () {
+    const samples = yield* Arbitrary.sampleEffect(moveDraws, { seed: 615, count: 19 })
+    const seen = new Set<string>()
+    let accepted = 0
+    let attempted = 0
+    for (const index of coverageDraws) {
+      const sample = samples[index]
+      if (!sample) return expect.unreachable("missing generated history")
+      accepted += compare([root], sample, seen, drawnMoveCommand)
+      attempted += sample.length
+    }
+    expect(accepted).toBeGreaterThan(attempted / 2)
+    for (const name of [...required, `moves by ${places.After}`, ...Object.values(BatterResult.enums)]) {
+      expect(seen.has(name), name).toBe(true)
+    }
+  }))
+
+it.effect("fixed late-game draws exercise an accepted official call", () =>
+  Effect.gen(function* () {
+    const samples = yield* Arbitrary.sampleEffect(moveDraws, { seed: 615, count: 18 })
+    const sample = samples[17]
+    if (!sample) return expect.unreachable("missing generated late game")
+    const seen = new Set<string>()
+    compare(officialMoveStart, sample, seen, drawnMoveCommand)
+    expect(seen.has(kinds.GameCalled)).toBe(true)
+  }))

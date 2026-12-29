@@ -1,5 +1,5 @@
 import {
-  Array as Arr, Equal, HashMap, HashSet, Iterable, Option, Predicate, Result,
+  Array as Arr, HashMap, HashSet, Iterable, Option, Predicate, Result,
 } from "effect"
 import type { BatterMove, TrackedBatterEvent } from "../domain/batter-move.ts"
 import type { EffectiveEvent, EventRef } from "../domain/effective.ts"
@@ -80,13 +80,13 @@ const isReplayed = Predicate.isTagged(ReplayResult.enums.Replayed)
 const candidatesIn = (game: Game, decided: Decided): ReadonlyArray<Candidate> =>
   isReplayed(decided.replay)
     ? Arr.getSomes(Arr.zipWith(game.events, decided.replay.rows,
-        candidateFor(decided.entry.id)))
+        candidateFor))
     : Arr.empty()
 
-const candidateFor = (written: EntryId) => (
+const candidateFor = (
   { ref, event }: EffectiveEvent<GameEvent>, row: ReplayRow<Inconsistency>,
 ): Option.Option<Candidate> =>
-  isApplied(row) && !Equal.equals(ref.version, written)
+  isApplied(row)
     ? Option.map(trackedKind(event), candidate(ref, row))
     : Option.none()
 

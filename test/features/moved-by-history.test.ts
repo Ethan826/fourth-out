@@ -5,7 +5,7 @@ import { BatterResult } from "../../src/domain/plays.ts"
 import { ReplayOutcome } from "../../src/domain/replay.ts"
 import { decideRecord, decideUndo } from "../../src/features/decide.ts"
 import { movedBy } from "../../src/features/moved-by.ts"
-import { B, end, replacement, success } from "../support/decisions.ts"
+import { A, B, before, end, replacement, success } from "../support/decisions.ts"
 import { continued } from "../support/divergence.ts"
 import { recordEntry, setupEntry } from "../support/encoded.ts"
 import { ball, between, caughtStealing, play, strike, strikeout } from "../support/plays.ts"
@@ -108,4 +108,21 @@ it("distinguishes items and reads the batter before a runner's third out", () =>
   ]))
   expect(movedBy(entries, correct(entries, "5@A", ball, strike)))
     .toEqual(Result.succeed([]))
+})
+
+it("assigns a moved third-out runner play to the batter before the play", () => {
+  const entries = historyOf(signal, k2, caught, ball)
+  const inserted = success(decideRecord(entries, A, {
+    place: before("4@A"), ...replacement(k3),
+  }))
+  expect(inserted.replay).toMatchObject({ rows: [
+    ...Array.from({ length: 3 }, () => ({ _tag: ReplayOutcome.enums.Applied })),
+    { _tag: ReplayOutcome.enums.Applied, event: eventRef("4@A#0"),
+      before: { plateAppearance: { batter: "d4" } },
+      after: { plateAppearance: { batter: "bumba001" } } },
+    { _tag: ReplayOutcome.enums.Applied, event: eventRef("5@A#0") },
+  ] })
+  expect(movedBy(entries, inserted)).toEqual(Result.succeed([
+    move("4@A#0", "d3", "d4", kinds.RunnerPlay), move("5@A#0", "d3", "bumba001"),
+  ]))
 })

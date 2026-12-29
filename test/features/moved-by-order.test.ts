@@ -69,7 +69,18 @@ it("reports every tracked kind and excludes applied notes and substitutions", ()
     between([stolenBase(Base.enums.Second)]), observed(1, 0), comment("note"),
     substitute(Team.enums.HomeTeam, "relief", fielder(FieldingPosition.enums.Pitcher)))
   const entries = [...prefix, later.entry]
-  expect(movedBy(entries, retract(entries, "3@A"))).toEqual(Result.succeed([
+  const decision = retract(entries, "3@A")
+  for (const [played, batter] of [[later.replay, "d3"], [decision.replay, "d2"]] as const) {
+    if (!Predicate.isTagged(played, ReplayResult.enums.Replayed)) {
+      return expect.unreachable("expected a replay with an accepted setup")
+    }
+    expect(played.rows.slice(-2)).toMatchObject([4, 5].map((item) => ({
+      _tag: ReplayOutcome.enums.Applied,
+      event: eventRef(`4@A#${String(item)}`),
+      before: { plateAppearance: { batter } },
+    })))
+  }
+  expect(movedBy(entries, decision)).toEqual(Result.succeed([
     move("4@A#0", "d3", "d2"), move("4@A#1", "d3", "d2", kinds.PickoffThrow),
     move("4@A#2", "d3", "d2", kinds.RunnerPlay),
     move("4@A#3", "d3", "d2", kinds.ObservedCount),
