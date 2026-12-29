@@ -229,7 +229,8 @@ The owner approved two changes on 2026-12-28:
 
 - After a strikeout, Wild pitch and Passed ball put the batter at first whenever the rules let him run on that third strike. The two
   buttons are ready then, even with nobody on. In the real games of 2018, 2019 and 2023 he reached first 238 times and was simply out twice.
-- On the pitch of a strikeout or walk, a result that changes nothing is left out of the list.
+- On the pitch of a strikeout or walk, a result that changes nothing is left out of the list. A runner button with nothing left on its
+  list is dimmed for that pitch. After a strikeout for the third out that is normally every runner button but Wild pitch and Passed ball.
 
 "Other..." gives the same function an entry set by hand: any destination for each runner, on
 an error or not, and the outs in the order they happened. The fielders clicked cover the

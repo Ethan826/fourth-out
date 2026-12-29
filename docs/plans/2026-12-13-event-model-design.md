@@ -2604,6 +2604,15 @@ strike three. It offers the count from before that ball or strike, and the pitch
 same file, gives the result alone, from the pending result after the pitch (section 8.3). The rules are in
 `2026-12-27-click-entry-design.md` and in S04a's task, which built both. Neither has a caller until the screens come.
 
+### 8.17 A runner play on the pitch of a result
+
+`playOnPitch` in `src/features/on-pitch-play.ts` takes a recorded strikeout or walk, a runner button if there is one, and where everyone ended. It gives one
+batter play with the button's parts in `alongside` (section 7.5), or what `playFor` gives when it cannot. `onPitchChoices` in
+`src/features/on-pitch-choices.ts` lists the likely entries, best first, and `startingEntry` gives the one to begin from by hand. Each entry says where the
+batter ended. An entry that leaves the same situation as the result alone is not listed; `sameSituation` in `src/domain/situation.ts` compares the two.
+`runnerButtonsAfter` in `src/features/runner-buttons-after.ts` says which runner buttons are ready on that pitch and which in the next at-bat. The rules are in
+`2026-12-27-click-entry-design.md` and in S04b's task, which built all of it. Nothing calls it until S04c and the screens come.
+
 ## 9. Closed vocabularies
 
 Each is a `Schema.Enum` in Domain (owner, 2026-12-16; built by V01). The
@@ -2774,6 +2783,11 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/click-choices.ts` | Features | `choicesFor`; the order is in `click-ranking.ts` (section 8.15) | domain, features |
 | `src/features/click-buttons.ts` | Features | `buttonsAt` (section 8.15) | domain, features |
 | `src/features/click-act.ts` | Features | `actFor` (section 8.14) | domain, features |
+| `src/domain/on-pitch.ts` | Domain | `RunnerButton`, `OnPitchChoice`, `RunnerButtonAfter` (section 8.17) | domain |
+| `src/domain/situation.ts` | Domain | `sameSituation` (section 8.17) | domain |
+| `src/features/on-pitch-play.ts` | Features | `playOnPitch`; the places are in `on-pitch-places.ts` (section 8.17) | domain, features |
+| `src/features/on-pitch-choices.ts` | Features | `onPitchChoices`, `startingEntry` (section 8.17) | domain, features |
+| `src/features/runner-buttons-after.ts` | Features | `runnerButtonsAfter` (section 8.17) | domain, features |
 | `src/domain/pitch-act.ts` | Domain | `TypedPitch`, `PitchActResult` (section 8.16) | domain |
 | `src/features/pitch-act.ts` | Features | `pitchActFor`, `resultOf`; the umpire's count is in `pitch-continuation.ts` (section 8.16) | domain, features |
 | `src/features/click-usual.ts` | Features | `usualEntry` (section 8.14) | domain, features |
