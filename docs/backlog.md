@@ -39,8 +39,10 @@ lists must try each play on the step. S03a, the play that a click makes, is done
 `my7hx9vy-y0ul12`, 2026-12-28, `bf10c8c`). S03b, the buttons
 with no rows in the table and the pitch for a scorer who missed one, is done (session
 `my7l3d7g-ujvs6w`, 2026-12-28, `bf7c098`). S03c, the lists and the state of each
-button, is done (session `my7p62p6-w9r2w9`, 2026-12-28, `9c2521f`). Next is S04: automatic results and
-backing out.
+button, is done (session `my7p62p6-w9r2w9`, 2026-12-28, `9c2521f`). S04 is split in three
+(owner, 2026-12-28). S04a, automatic results and the pitch after a missed count, is done (session
+`my82i9pe-d2zhtd`, 2026-12-28, `f7e991e`). Next is S04b, a runner play on the pitch of a strikeout or a
+walk. S04c follows, with the menu that takes a result back, the edit of an older at-bat and `movedBy`.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -59,7 +61,8 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S01 | 1, unexplained numbers in a test generator; 2, timeouts under load |
 | Left by S03a | 2, an error with an assist, then the batter out, cannot be exported |
 | Left by S03b | 4, the checker's missing inside-the-park mark; 5, a pickoff out that loses its fielders; 6, unusual endings in the generated plays; 7, four proposals |
-| Left by S03c | 1, edge cases missing from two comments; 2, no gate for the house budgets; 3, rule 4 with one fielder, for S04; 4, whether the line width covers tests |
+| Left by S03c | 2, no gate for the house budgets; 4, whether the line width covers tests |
+| Left by S04a | 1, no real case after strike three; 2, when to commit a task |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -1011,17 +1014,26 @@ review with only minor findings gets no further round. S03c changed the same fil
 
 ## Left by S03c
 
-1. **Two comments leave out the edge cases.** The comments of `choicesFor` and `buttonsAt` should say when the list is empty,
+1. Done in S04a. **Two comments left out the edge cases.** The comments of `choicesFor` and `buttonsAt` should say when the list is empty,
    when it is cut to one choice, that the nine buttons with no rows keep their usual result, and when `NobodyOnBase` is given. The last review
-   found this. It was the only finding, and minor, so it got no further round. S04 calls both functions and should fix it.
+   found this. It was the only finding, and minor, so it got no further round.
 2. **No gate counts the house budgets.** `choicesFor` passed every check with ten local names against eight and more than 30 lines. S03a had
    the same fault in `playFor`. A lint rule in the skills repository, or a script in `tools/`, would find it. Neither is approved.
-3. **Rule 4 of the list needs two or more fielders.** The owner approved this on 2026-12-28, for S04. A first baseman who
-   makes both outs alone usually steps on first before he tags the runner, so the batter is out first. The rule puts
-   him last. In the real plays of 2018, 2019 and 2023, nine such double plays are placed differently because of it: six `3(B)3(1)` go
-   down the list, and three `3(1)3` go up. Change `src/features/click-ranking.ts` and add a test with one fielder.
+   `~/Desktop/fourth-out-checks/runs/S04/budgets.mjs` counts all four budgets with a parser, and the coordinator runs it by hand.
+3. Done in S04a. **Rule 4 of the list needs two or more fielders.** The owner approved this on 2026-12-28, for S04. A first baseman who
+   makes both outs alone usually steps on first before he tags the runner, so the batter is out first. The rule put
+   him last. In the real plays of 2018, 2019 and 2023, the change moves nine such double plays: six `3(B)3(1)` go
+   up the list, and three `3(1)3` go down.
 4. **Does the limit of 80 columns cover tests?** The house rule does not say. The click tests have many longer lines, and 15
    lines in 8 files of `src` had them before S03c. This is a question for the owner.
+
+## Left by S04a
+
+1. **No real case of an at-bat that went on after strike three.** The event files of 2010 to 2019 and 2023 have 15 that went on
+   after ball four, and none after strike three. That path has made-up tests only.
+2. **Two texts disagree about when to commit a task.** The skill `tl-coordinator` commits it before the task review. The coordinator's notes commit it
+   after. In S04a the reviewer found the old design in the tree and the changed one only as an attachment, which cost a major finding. For S04b,
+   commit first, or tell the reviewer that the attachment replaces the file.
 
 ## Found by the skills v7.0.0 update
 

@@ -2579,7 +2579,8 @@ stand-in is never in a result.
 defaults and awards.
 
 `actFor` in `src/features/click-act.ts` takes what `playFor` takes and gives one or two events. If the at-bat has a
-recorded pitch and no result is pending, it puts an `X` before a play that needs a ball in play. If the
+recorded pitch and no result is pending, it puts an `X` before a play that needs a ball in play. After ball four or strike
+three, that `X` needs the umpire's count, so `actFor` asks for it once nothing else is missing (S04a). If the
 step refuses a walk or a strikeout because the count falls short, it offers two fixes: the scorer missed a pitch,
 or the umpire lost count. The first adds an unknown pitch, and the second gives the play its mark
 (section 7.10). The second event's reference has `item` one higher than the first's.
@@ -2593,6 +2594,15 @@ that it is not, and the result says which group the scorer probably wants. The r
 `2026-12-27-click-entry-design.md` and in S03c's task, which built both. Neither has a caller until the screens
 come. Both rely on two facts about the shipped table, which `test/features/click-shipped-choices.test.ts` checks: every
 ball-in-play button has the rows it needs, and with nobody on the first entry is the usual result, except after an error.
+
+### 8.16 The events of a typed pitch
+
+`pitchActFor` in `src/features/pitch-act.ts` takes the state, a pitch as typed and the umpire's count, if the scorer gave
+one. It gives the step's refusal, a question, or the events: the pitch, and after it the walk, strikeout or hit by pitch that it
+settles. An editor records the events as one act, so one undo takes back both. The question comes when the at-bat went on after ball four or
+strike three. It offers the count from before that ball or strike, and the pitch then gets its mark (section 7.10). `resultOf`, in the
+same file, gives the result alone, from the pending result after the pitch (section 8.3). The rules are in
+`2026-12-27-click-entry-design.md` and in S04a's task, which built both. Neither has a caller until the screens come.
 
 ## 9. Closed vocabularies
 
@@ -2658,7 +2668,8 @@ and `"S"` as its own constants.
 | `ShortCountFix` | `src/domain/click-play.ts` | clickMissedPitch, clickUmpireLostCount (section 8.14) |
 | `ClickEntryKind` | `src/domain/click-play.ts` | clickTableEntry, clickHandSetEntry (section 8.14) |
 | `ClickMisfit` | `src/domain/click-play.ts` | clickBatterPlace, clickRunnerPlaces, clickPartBases, clickDuplicateMainError, clickRepeatedOut, clickUnknownOut, clickMissingOut (section 8.14) |
-| `ClickResultKind` | `src/domain/click-play.ts` | clickMisfit, clickRefused, clickShortCount, clickMissingFacts, clickForceQuestion, clickReady (section 8.14) |
+| `ClickResultKind` | `src/domain/click-play.ts` | clickMisfit, clickRefused, clickShortCount, clickMissingFacts, clickForceQuestion, clickUmpireCountQuestion, clickReady (section 8.14) |
+| `PitchActKind` | `src/domain/pitch-act.ts` | pitchActRefused, pitchActUmpireCountQuestion, pitchActReady (section 8.16) |
 | `ClickFactKind` | `src/domain/click-play.ts` | clickMainError, clickRunnerError, clickRunnerOut (section 8.14) |
 
 The refusal tags of sections 6.9, 8.6 and 8.8 are a closed vocabulary
@@ -2763,6 +2774,8 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/click-choices.ts` | Features | `choicesFor`; the order is in `click-ranking.ts` (section 8.15) | domain, features |
 | `src/features/click-buttons.ts` | Features | `buttonsAt` (section 8.15) | domain, features |
 | `src/features/click-act.ts` | Features | `actFor` (section 8.14) | domain, features |
+| `src/domain/pitch-act.ts` | Domain | `TypedPitch`, `PitchActResult` (section 8.16) | domain |
+| `src/features/pitch-act.ts` | Features | `pitchActFor`, `resultOf`; the umpire's count is in `pitch-continuation.ts` (section 8.16) | domain, features |
 | `src/features/click-usual.ts` | Features | `usualEntry` (section 8.14) | domain, features |
 | `src/features/click-play.ts` | Features | `playFor`; its parts are in the other `click-*.ts` files (section 8.14) | domain, features |
 | `src/format/likely-results/index.ts` | Format | `decodeLikelyResults`, `encodeLikelyResults`; the refusals are in `lines.ts` (section 8.13) | domain |

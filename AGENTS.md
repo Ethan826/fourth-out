@@ -27,7 +27,8 @@ linear scorecard (S01). A table made from the real games lists the likely result
 play, for click entry (S02). A click on a play button, with its fielders and where everyone
 ended, becomes an exact play (S03a), and a click can also add a pitch that the scorer
 missed (S03b). For a click, the likely results are listed in order, and each button is ready or
-refused with its reason (S03c). The order of the rest is in
+refused with its reason (S03c). The pitch that ends an at-bat brings its walk, strikeout or hit
+batter with it, and the pitch after a missed count asks for the umpire's (S04a). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
@@ -168,12 +169,15 @@ These hold for every agent tarlatan launches here, and for anyone else:
 The coordinator takes four more steps on every code task (owner, 2026-12-28):
 
 - Before the task review, write a list with each rule of the design beside the
-  task's ruling for it. Settle every difference, and give the list to the
-  task reviewer with the task.
+  task's ruling for it. The list covers every section of the design whose functions the
+  task touches, dated additions included. Settle every difference, and give the list to
+  the task reviewer with the task.
 - Before the task review, try each ruling on ordinary plays, and give each part of it a
   row in the task's test table.
 - Before the first code review, match every row of the task's test table with a
-  named test. Give any row that has none to the reviewer, and tell the owner about it.
+  named test and the exact assertion that meets the row. An expected value taken from the
+  code under test does not meet it. Give any row that is not met to the reviewer, and tell
+  the owner about it.
 - In a report on a real-game check, give every count that differs, was left out, was
   skipped or was made up by the script.
 
