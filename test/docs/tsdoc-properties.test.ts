@@ -33,6 +33,7 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * S03b adds five properties for short-count fixes and pitch-plus-play acts.
  * S03c adds seven properties for choices and the button menu.
  * S04a adds six properties for pitch acts and the continued count.
+ * S04b adds six properties for on-pitch choices and runner-button timings.
  */
 const propertyMinimum = 552
 

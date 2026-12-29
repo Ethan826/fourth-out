@@ -40,7 +40,6 @@ export const onPitchChoices = (
   table: LikelyResults, state: GameState, recorded: Recorded,
   button: RunnerButton, identity: ClickIdentity,
 ): ReadonlyArray<Choice> => {
-  if (button === buttons.Balk) return Arr.empty()
   const original = recordedAt(state, recorded, identity)
   if (Result.isFailure(original)) return Arr.empty()
   const trial = (entry: ClickEntry) =>

@@ -100,6 +100,18 @@ it("keeps K23 fielders from the table and a hand-set entry and on a newly ordere
     }), [Third])
 })
 
+it("orders the recorded batter out first and keeps its K23 fielders", () => {
+  const state = firstAndThird(1)
+  const fielders = [f.Catcher, f.FirstBase]
+  const play = recorded(state, results.Strikeout, { fielders, runners: { [B]: out(First) } })
+  const entry = alongside(batterOut, [retired(Second), safe(H)], [Second])
+  expectEvent(state, join(state, play, buttons.CaughtStealing, entry, catchersThrow),
+    expectedBatter(state, results.Strikeout, {
+      fielders, alongside: [caughtStealing(Second)], marks: [marks.DoublePlay],
+      runners: { [B]: out(First, { order: 1 }), [Third]: home(2), [First]: out(Second, { order: 3 }) },
+    }), [Third])
+})
+
 it("clears the recorded fielders and asks only about changed batter facts", () => {
   const state = strikeThree()
   const play = recorded(state, results.Strikeout, { fielders: [f.Catcher, f.FirstBase] })
