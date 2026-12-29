@@ -23,7 +23,7 @@ const sameOrder = Arr.makeEquivalence(Equivalence.strictEqual<RunnerOrigin>())
 
 /**
  * Keep the earliest equivalent entry, then trade slots for reversed double
- * plays.
+ * plays when at least two fielders handled the ball.
  */
 export const rankClickEntries = (
   click: PlayClick, entries: ReadonlyArray<ClickEntry>,
@@ -32,7 +32,9 @@ export const rankClickEntries = (
   if (click.button !== button.Ground && click.button !== button.Bunt) {
     return unique
   }
-  const last = Arr.last(click.fielders)
+  const fielders = Arr.dedupeAdjacent(click.fielders)
+  if (Arr.length(fielders) < doublePlayOuts) return unique
+  const last = Arr.last(fielders)
   if (Option.contains(last, fielder.FirstBase)) {
     return preferBatterOrder(unique, false)
   }

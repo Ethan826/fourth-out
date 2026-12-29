@@ -1,6 +1,7 @@
 import { Array as Arr, Option, Predicate, Result } from "effect"
 import { DestinationKind, type RunnerOrigin } from "../domain/bases.ts"
 import type { BatterPlayDivergence } from "../domain/divergence.ts"
+import type { EventIdentity } from "../domain/effective.ts"
 import {
   ClickEntryKind, ClickResultKind, type ClickAnswers, type ClickEntry,
   type ClickEvent, type ClickResult, type PlayClick,
@@ -18,7 +19,7 @@ import { step, type Inconsistency } from "./step.ts"
 
 type Decision = ClickResult<Inconsistency>
 /** The caller's event reference and its nonempty version history. */
-export type ClickIdentity = Pick<ClickEvent, "ref" | "versions">
+export type ClickIdentity = EventIdentity
 const kind = ClickResultKind.enums
 
 /**
@@ -32,7 +33,7 @@ export const playFor = (
 ): Decision =>
   playWithDivergence(state, click, entry, answers, identity, Option.none())
 
-/** Check the entry and play, applying the scorer's short-count mark if given. */
+/** Check the entry and play with any short-count mark the scorer supplied. */
 export const playWithDivergence = (
   state: GameState, click: PlayClick, entry: ClickEntry,
   answers: ClickAnswers, identity: ClickIdentity,

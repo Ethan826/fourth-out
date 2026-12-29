@@ -16,6 +16,7 @@ import { baseOrder } from "./places.ts"
 
 const noAnswers: ClickAnswers = {
   shortCount: Option.none(), mainError: Option.none(), byOrigin: Option.none(),
+  umpireCount: Option.none(),
 }
 const isTableButton = Schema.is(PlayButton)
 const isLikelyOutCount = Schema.is(LikelyOutCount)
@@ -27,8 +28,7 @@ export const trialAt = (
 ) => (entry: ClickEntry) => actFor(state, click, entry, noAnswers, identity)
 
 /**
- * Extract the misfit or refusal. Missing facts and short-count offers stay
- * usable.
+ * Extract the misfit or refusal. Entries that still ask a question stay usable.
  */
 export const trialRefusal = (act: ReturnType<ReturnType<typeof trialAt>>) =>
   Predicate.isTagged(act, kind.Refused) || Predicate.isTagged(act, kind.Misfit)

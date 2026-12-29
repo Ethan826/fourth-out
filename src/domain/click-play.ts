@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import type { HashMap, Option } from "effect"
 import type { RunnerOrigin } from "./bases.ts"
 import type { ClickButton } from "./click-button.ts"
+import type { UmpireCount } from "./divergence.ts"
 import type { EffectiveEvent } from "./effective.ts"
 import type { BatterPlay, Pitch, RunnerPlay } from "./events.ts"
 import type { LikelyEntry } from "./likely-results.ts"
@@ -39,6 +40,8 @@ export interface ParticipantAnswers {
 
 /** The scorer's optional answers to questions about a click. */
 export interface ClickAnswers {
+  /** The umpire's count, read only if an added pitch needs it. */
+  readonly umpireCount: Option.Option<UmpireCount>
   /** The selected short-count fix, read only when the step offers it. */
   readonly shortCount: Option.Option<ShortCountFix>
   /** Fielders on the main error, the last charged with it. */
@@ -67,6 +70,7 @@ export const ClickResultKind = Schema.Enum({
   ShortCount: "clickShortCount",
   Missing: "clickMissingFacts",
   Force: "clickForceQuestion",
+  UmpireCount: "clickUmpireCountQuestion",
   Ready: "clickReady",
 })
 
@@ -107,6 +111,13 @@ export type ClickActResult<Refusal> =
   | Exclude<ClickResult<Refusal>, {
     readonly _tag: typeof ClickResultKind.enums.Ready
   }>
+  | {
+    readonly _tag: typeof ClickResultKind.enums.UmpireCount
+    /** The count to offer before the added pitch. */
+    readonly offered: UmpireCount
+    /** The participants whose crossings do not count as runs. */
+    readonly uncounted: ReadonlyArray<RunnerOrigin>
+  }
   | {
     readonly _tag: typeof ClickResultKind.enums.ShortCount
     /** The step's original short-count refusal. */

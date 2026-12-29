@@ -14,6 +14,7 @@ import { ClickButton } from "../../src/domain/click-button.ts"
 import { ClickButtonGroup, ClickButtonRefusalKind } from "../../src/domain/click-menu.ts"
 import { ClickEntryKind, ClickFactKind, ClickMisfit, ClickResultKind, ShortCountFix } from "../../src/domain/click-play.ts"
 import { GameEventKind } from "../../src/domain/events.ts"
+import { PitchActKind } from "../../src/domain/pitch-act.ts"
 import { ExportRecordKind, PitchMarker } from "../../src/domain/export-records.ts"
 import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
 import { HandoffProblem } from "../../src/domain/handoff-problem.ts"
@@ -99,6 +100,7 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   ClickFactKind: own(ClickFactKind, "src/domain/click-play.ts"),
   ClickMisfit: own(ClickMisfit, "src/domain/click-play.ts"),
   ClickResultKind: own(ClickResultKind, "src/domain/click-play.ts"),
+  PitchActKind: own(PitchActKind, "src/domain/pitch-act.ts"),
   ShortCountFix: own(ShortCountFix, "src/domain/click-play.ts"),
   ClickButton: spreading(ClickButton, "src/domain/click-button.ts", PlayButton),
   PlayButton: own(PlayButton, "src/domain/likely-results.ts"),

@@ -2,6 +2,7 @@ import { assert, expect } from "@effect/vitest"
 import { Option, Predicate } from "effect"
 import type { ClickButton } from "../../src/domain/click-button.ts"
 import type { ClickEntry, ShortCountFix } from "../../src/domain/click-play.ts"
+import type { UmpireCount } from "../../src/domain/divergence.ts"
 import type { EncodedGameEvent } from "../../src/domain/events.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
 import type { FieldingPosition } from "../../src/domain/positions.ts"
@@ -26,8 +27,9 @@ export const usual = (state: GameState, button: ClickButton) => {
 export const act = (
   state: GameState, button: ClickButton, entry: ClickEntry,
   shortCount = Option.none<ShortCountFix>(), fielders: ReadonlyArray<FieldingPosition> = [],
+  umpireCount = Option.none<UmpireCount>(),
 ) => actFor(state, { button, fielders }, entry, {
-  mainError: Option.none(), byOrigin: Option.none(), shortCount,
+  mainError: Option.none(), byOrigin: Option.none(), shortCount, umpireCount,
 }, identity)
 
 export const expectAct = (

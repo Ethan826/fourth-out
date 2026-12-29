@@ -39,7 +39,10 @@ const displayGroups: ReadonlyArray<DisplayGroup> = [
 
 /**
  * Give every button in display order, ready or refused, and suggest its
- * starting group.
+ * starting group. Empty bases give runner plays and fielder's choice
+ * NobodyOnBase. The nine buttons without table rows try their usual result.
+ * A missing broad row leaves a button ready with no choices for a click
+ * without fielders. If every trial is refused, the first refusal stands.
  */
 export const buttonsAt = (
   table: LikelyResults, state: GameState, identity: ClickIdentity,

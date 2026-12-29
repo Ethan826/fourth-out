@@ -13,6 +13,7 @@ const noAnswer: ParticipantAnswers = {
 }
 export const empty: ClickAnswers = {
   mainError: Option.none(), byOrigin: Option.none(), shortCount: Option.none(),
+  umpireCount: Option.none(),
 }
 const askedOut = Option.some([f.Catcher, f.Shortstop])
 const askedError = Option.some([f.CenterField, f.ThirdBase])

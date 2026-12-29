@@ -38,12 +38,9 @@ const missedCountPending: ReadonlyArray<PendingResult> = [
 ]
 
 /** Whether a refusal is a pitch after ball four or strike three. */
-const continuedAfterEnd = (refusal: Inconsistency): boolean =>
-  Match.value(refusal).pipe(
-    Match.tag("PitchAfterPlateAppearanceEnded", ({ pending }) =>
-      Arr.contains(missedCountPending, pending)),
-    Match.orElse(() => false),
-  )
+export const continuedAfterEnd = (refusal: Inconsistency) =>
+  Predicate.isTagged(refusal, "PitchAfterPlateAppearanceEnded") &&
+  Arr.contains(missedCountPending, refusal.pending)
 
 /**
  * The refusal each kind of mark answers (T06g ruling 3). A pitch with a
