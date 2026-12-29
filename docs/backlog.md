@@ -42,8 +42,8 @@ with no rows in the table and the pitch for a scorer who missed one, is done (se
 button, is done (session `my7p62p6-w9r2w9`, 2026-12-28, `9c2521f`). S04 is split in three
 (owner, 2026-12-28). S04a, automatic results and the pitch after a missed count, is done (session
 `my82i9pe-d2zhtd`, 2026-12-28, `f7e991e`). S04b, a runner play on the pitch of a strikeout or a
-walk, is done (session `my854ko0-eoecbg`, 2026-12-28, `95befa1`). Next is S04c: the question "On that pitch" and its correction in the
-ledger, the menu that takes a result back, the edit of an older at-bat and `movedBy`.
+walk, is done (session `my854ko0-eoecbg`, 2026-12-28, `95befa1`). The rest is in two parts. S04c is next: `movedBy`, and
+the rule that a replaced older at-bat still ends in a result. S04d follows: the question "On that pitch" and its correction in the ledger, and the menu that takes a result back.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -969,7 +969,8 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
    `step-coverage.test.ts` and "two crossings" in `step-coverage-orders.test.ts`. All pass on
    GitHub's runner, where no core test takes more than 749 ms. For S01's commits the
    owner let a passing run there stand in for the local core tests. Whether that
-   becomes the rule in AGENTS.md is the owner's decision.
+   becomes the rule in AGENTS.md is the owner's decision. On 2026-12-29 a fifth did the same in a run for a change to documents alone:
+   property C7 in `scorecard-properties.test.ts`, with the load average near 70. It failed again when its file ran alone at 65.
 
 ## Left by S02
 

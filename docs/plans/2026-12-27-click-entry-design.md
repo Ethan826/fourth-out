@@ -291,6 +291,13 @@ Whitaker's pitches to Lemon", and can go back. The decide functions already retu
 before anything is stored (event model, section 8.10). A later play that no longer fits stays on
 the card and is marked (S01).
 
+The owner approved two changes on 2026-12-29:
+
+- `movedBy` compares each event with the last batter it was known to have, even if that was several acts ago. Comparing only the replays just
+  before and just after an act misses moves that take two acts. The first act makes the step refuse a later pitch, so the pitches after it have no batter, and the second
+  act repairs that. In a trial on 60 real games, 612 of 1,243 such pairs moved later events, and comparing the two replays listed none.
+- A count that the scorer entered without its pitches is listed too, since it can move to another batter in the same way.
+
 ### The table
 
 A script in `tools/` builds it from the real games, through the checker that already turns
