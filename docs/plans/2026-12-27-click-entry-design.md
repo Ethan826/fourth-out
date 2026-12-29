@@ -225,6 +225,12 @@ were at the pitch. If nobody was on, or the batter reached on a third strike, it
 ready if either state allows it. The question goes away when any event but a comment follows, from
 either device, or when the scorer answers it.
 
+The owner approved two changes on 2026-12-28:
+
+- After a strikeout, Wild pitch and Passed ball put the batter at first whenever the rules let him run on that third strike. The two
+  buttons are ready then, even with nobody on. In the real games of 2018, 2019 and 2023 he reached first 238 times and was simply out twice.
+- On the pitch of a strikeout or walk, a result that changes nothing is left out of the list.
+
 "Other..." gives the same function an entry set by hand: any destination for each runner, on
 an error or not, and the outs in the order they happened. The fielders clicked cover the
 batter's out when it is the only one, and the scorer names the fielders of every other out.
