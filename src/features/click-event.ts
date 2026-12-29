@@ -164,11 +164,15 @@ const runnerEvent = (
 const withoutBatter = (runners: typeof unstated) =>
   Struct.omit(runners, [batter])
 
-const impliesOut = ([origin, place]: Participant, part: RunnerPlayPart) =>
+/** Whether a part supplies this participant's out at the same base. */
+export const impliesOut = (
+  [origin, place]: Participant, part: RunnerPlayPart,
+) =>
   Option.exists(implicationOf(part), ([source, end]) =>
     origin === source && isOut(end) && Equal.equals(end, destinationFor(place)))
 
-const partWithCredits = (
+/** Give the part its fielders when it supplies the participant's out. */
+export const partWithCredits = (
   places: ClickPlaces, fielding: ClickFielding, part: RunnerPlayPart,
 ): RunnerPlayPart => {
   const eligible = (each: Participant) => impliesOut(each, part)
@@ -179,7 +183,8 @@ const partWithCredits = (
   })
 }
 
-const creditsFor = (
+/** Credits for an error and for an out not already credited elsewhere. */
+export const creditsFor = (
   fielding: ClickFielding, origin: RunnerOrigin, place: LikelyPlace,
   outSpokenFor: boolean,
 ): Credits => {

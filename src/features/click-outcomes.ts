@@ -1,5 +1,5 @@
 import {
-  Array as Arr, Equal, Match, Option, Predicate, Record as Rec,
+  Array as Arr, Equal, Match, Option, Predicate, Record as Rec, Struct,
 } from "effect"
 import { DestinationKind, PlateBase, RunnerOrigin } from "../domain/bases.ts"
 import { ClickEntryKind, type ClickEntry } from "../domain/click-play.ts"
@@ -24,6 +24,18 @@ type OrderFor = (origin: RunnerOrigin) => Option.Option<typeof PlayOrder.Type>
 export const destinationFor = ({ base, retired }: LikelyPlace): Destination =>
   retired ? outAt(base) :
     base === PlateBase.enums.HomePlate ? crossed : reachedAt(base)
+
+/** Read a resolved place for an entry without assigning a new error. */
+export const likelyPlaceOf = (end: ResolvedDestination): LikelyPlace =>
+  Match.value(end).pipe(
+    Match.tag(destination.Reached, ({ base }) =>
+      ({ base, retired: false, onError: false })),
+    Match.tag(destination.Out, (out) =>
+      ({ base: Struct.get(out, "at"), retired: true, onError: false })),
+    Match.tag(destination.Home, () =>
+      ({ base: PlateBase.enums.HomePlate, retired: false, onError: false })),
+    Match.exhaustive,
+  )
 
 /** Empty stated outcomes for querying the step's usual destinations. */
 export const unstated: BatterPlayOutcomes = {

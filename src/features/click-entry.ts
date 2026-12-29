@@ -29,11 +29,26 @@ type Misfit = typeof ClickMisfit.Type
 /** Match the entry's places, part targets and out order to this click. */
 export const clickPlaces = (
   state: GameState, button: ClickButton, entry: ClickEntry,
+): Result.Result<ClickPlaces, Misfit> => {
+  const kind = runnerKindOf(button)
+  const needsBatter = Option.isNone(kind) &&
+    button !== ClickButton.enums.DroppedFoulFly
+  const duplicateError = button === PlayButton.enums.Error &&
+    Option.exists(entry.batter, ({ onError }) => onError)
+  return checkPlaces(state, kind, entry, needsBatter, duplicateError)
+}
+
+/** Validate a joined result: it has a batter even when it has runner parts. */
+export const onPitchPlaces = (
+  state: GameState, button: Option.Option<ClickButton>, entry: ClickEntry,
+): Result.Result<ClickPlaces, Misfit> =>
+  checkPlaces(state, Option.flatMap(button, runnerKindOf), entry, true)
+
+const checkPlaces = (
+  state: GameState, kind: ReturnType<typeof runnerKindOf>, entry: ClickEntry,
+  needsBatter: boolean, duplicateError = false,
 ): Result.Result<ClickPlaces, Misfit> =>
   Result.gen(function* () {
-    const kind = runnerKindOf(button)
-    const needsBatter = Option.isNone(kind) &&
-      button !== ClickButton.enums.DroppedFoulFly
     if (needsBatter !== Option.isSome(entry.batter)) {
       return yield* Result.fail(misfit.BatterPlace)
     }
@@ -44,10 +59,7 @@ export const clickPlaces = (
       return yield* Result.fail(misfit.RunnerPlaces)
     }
     const parts = yield* checkedParts(kind, entry)
-    if (button === PlayButton.enums.Error &&
-      Option.exists(entry.batter, ({ onError }) => onError)) {
-      return yield* Result.fail(misfit.MainError)
-    }
+    if (duplicateError) return yield* Result.fail(misfit.MainError)
     const batters = Arr.fromOption(Option.map(entry.batter, batterPlace))
     const people = Arr.appendAll(batters, Arr.zip(occupied, entry.runners))
     const outs = Arr.map(Arr.filter(people, isRetired), ([origin]) => origin)

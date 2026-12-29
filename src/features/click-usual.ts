@@ -1,21 +1,20 @@
-import { Array as Arr, HashSet, Match, Option, Schema, Struct } from "effect"
-import { DestinationKind, PlateBase, RunnerOrigin } from "../domain/bases.ts"
+import { Array as Arr, HashSet, Option, Schema } from "effect"
+import { RunnerOrigin } from "../domain/bases.ts"
 import { ClickButton } from "../domain/click-button.ts"
 import { ClickEntryKind, type ClickEntry } from "../domain/click-play.ts"
-import { PlayButton, type LikelyPlace } from "../domain/likely-results.ts"
+import { PlayButton } from "../domain/likely-results.ts"
 import type { PlayerId } from "../domain/players.ts"
 import { BatterResult, PlayMark } from "../domain/plays.ts"
 import type { Destination, ResolvedOutcome } from "../domain/resolution.ts"
 import type { GameState } from "../domain/state.ts"
 import { awardOfResult, batterDefault } from "./batter-awards.ts"
-import { unstated } from "./click-outcomes.ts"
+import { likelyPlaceOf, unstated } from "./click-outcomes.ts"
 import { baseOrder } from "./places.ts"
 import { resolveOutcomes } from "./resolve.ts"
 import { batterPlayStated, claimsOf } from "./runner-claims.ts"
 
 const button = ClickButton.enums
 const result = BatterResult.enums
-const destination = DestinationKind.enums
 const noClaims = claimsOf(batterPlayStated(unstated), Arr.empty())
 const isTableButton = Schema.is(PlayButton)
 
@@ -67,13 +66,4 @@ const entryFor = (
 }
 
 const batterOrigin = RunnerOrigin.enums.Batter
-const placeOf = ({ destination: end }: ResolvedOutcome): LikelyPlace =>
-  Match.value(end).pipe(
-    Match.tag(destination.Reached, ({ base }) =>
-      ({ base, retired: false, onError: false })),
-    Match.tag(destination.Out, (out) =>
-      ({ base: Struct.get(out, "at"), retired: true, onError: false })),
-    Match.tag(destination.Home, () =>
-      ({ base: PlateBase.enums.HomePlate, retired: false, onError: false })),
-    Match.exhaustive,
-  )
+const placeOf = ({ destination }: ResolvedOutcome) => likelyPlaceOf(destination)

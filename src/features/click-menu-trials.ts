@@ -14,7 +14,8 @@ import { runnerKindOf } from "./click-parts.ts"
 import type { ClickIdentity } from "./click-play.ts"
 import { baseOrder } from "./places.ts"
 
-const noAnswers: ClickAnswers = {
+/** No answers supplied to a click trial. */
+export const noAnswers: ClickAnswers = {
   shortCount: Option.none(), mainError: Option.none(), byOrigin: Option.none(),
   umpireCount: Option.none(),
 }
