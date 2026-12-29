@@ -4,7 +4,7 @@ import { GameEventKind, type GameEvent } from "../domain/events.ts"
 import type { Game } from "../domain/game-ledger.ts"
 import { GameStatusTag } from "../domain/game-status.ts"
 import type { PlayerId } from "../domain/players.ts"
-import { BatterResult } from "../domain/plays.ts"
+import { completesAtBat } from "../domain/plays.ts"
 import {
   ReplayOutcome, ReplayResult, type ReplayRow,
 } from "../domain/replay.ts"
@@ -184,7 +184,7 @@ const inOrder = <A>(stack: Stack<A>): ReadonlyArray<A> =>
 
 const completesRow = (event: GameEvent): boolean =>
   Predicate.isTagged(event, kinds.BatterPlay) &&
-  event.result !== BatterResult.enums.FoulFlyError
+  completesAtBat(event.result)
 
 /** Once replay stops, only a terminal batter play can close the row. */
 const eventEnding = (

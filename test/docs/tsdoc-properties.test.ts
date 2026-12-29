@@ -34,8 +34,9 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * S03c adds seven properties for choices and the button menu.
  * S04a adds six properties for pitch acts and the continued count.
  * S04b adds six properties for on-pitch choices and runner-button timings.
+ * S04c adds five properties for moved events and unfinished replacements.
  */
-const propertyMinimum = 552
+const propertyMinimum = 557
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)
