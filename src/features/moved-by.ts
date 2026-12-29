@@ -1,5 +1,5 @@
 import {
-  Array as Arr, HashMap, HashSet, Iterable, Option, Predicate, Result,
+  Array as Arr, HashMap, HashSet, Iterable, Number, Option, Predicate, Result,
 } from "effect"
 import type { BatterMove, TrackedBatterEvent } from "../domain/batter-move.ts"
 import type { EffectiveEvent, EventRef } from "../domain/effective.ts"
@@ -38,13 +38,36 @@ interface Cursor {
   readonly result: SearchResult
 }
 
-/** Find events that gain another batter, in the proposed game order. */
+/**
+ * List pitches, pickoff throws, runner plays, and observed counts that
+ * would move to another batter, in the proposed game order. Pass the
+ * same ledger used to make the decision. For the same `EventRef`, `from`
+ * is the batter just before the event in the newest earlier ledger
+ * whose replay applied it. Refused events, events after a refusal, and
+ * events under a refused setup have no batter in that replay. The act's
+ * own events are never listed.
+ *
+ * Returns `LedgerDoesNotFold` if the ledger fails to fold before or
+ * after adding the proposed entry. See the click-entry design, “Backing
+ * out,” including the additions of 2026-12-29.
+ */
 export const movedBy = (
   entries: Iterable<GameEntry>, decided: Decided,
 ): Result.Result<ReadonlyArray<BatterMove>, LedgerDoesNotFold> =>
   movedByWith(checkLedger, replay)(entries, decided)
 
-/** Find moves using the supplied ledger check and replay functions. */
+/**
+ * Find the same moves as `movedBy` using the supplied fold and replay.
+ * For each tracked event, `from` is the batter just before the same
+ * `EventRef` in the newest earlier ledger whose replay applied it.
+ * Refused events, events after a refusal, and events under a refused
+ * setup have no batter in that replay. The act's own events are never
+ * listed.
+ *
+ * Returns `LedgerDoesNotFold` if the ledger fails to fold before or
+ * after adding the proposed entry. See the click-entry design, “Backing
+ * out,” including the additions of 2026-12-29.
+ */
 export const movedByWith = (fold: Fold, play: Play) => (
   entries: Iterable<GameEntry>, decided: Decided,
 ): Result.Result<ReadonlyArray<BatterMove>, LedgerDoesNotFold> =>
@@ -188,7 +211,7 @@ interface AppendScan {
 /** A record appended if no earlier-written record follows it in game order. */
 const appendCounters = (order: ReadonlyArray<EntryId>) =>
   Arr.reduceRight(order, {
-    lowest: Number.POSITIVE_INFINITY, appends: HashSet.empty<number>(),
+    lowest: Number.ReducerMin.initialValue, appends: HashSet.empty<number>(),
   }, markAppend).appends
 
 const markAppend = (

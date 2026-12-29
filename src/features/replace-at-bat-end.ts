@@ -10,7 +10,17 @@ import { decideCorrect, type ActRefusal, type Decided } from "./decide.ts"
 
 export { AtBatLeftUnfinished } from "../domain/decisions.ts"
 
-/** Correct an older result with exactly one at-bat ending in its own half. */
+/**
+ * Replace the act that ended an older at-bat. Before reading the ledger,
+ * require exactly one play that completes an at-bat, as the last event.
+ * A dropped foul fly does not qualify. Next call `decideCorrect` and
+ * return any refusal unchanged. Then check that the first and last
+ * replacement events start in the same inning and half in the proposed
+ * replay. A failure of the first or last check returns
+ * `AtBatLeftUnfinished` with the identifier supplied by the caller.
+ *
+ * See the click-entry design, “Backing out,” and event model section 8.10.
+ */
 export const replaceAtBatEnd = (
   entries: Iterable<GameEntry>,
   device: DeviceId,
