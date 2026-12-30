@@ -321,7 +321,9 @@ const anchorOfEntry = <S, E>(entry: Entry<S, E>) =>
 
 /** The computer of an undoable entry, as a key. */
 const undoableComputer = <S, E>(entry: Entry<S, E>) =>
-  isUndoable(entry.act) ? Option.some(computerOf(entry.id.device)) : Option.none()
+  isUndoable(entry.act)
+    ? Option.some(computerOf(entry.id.device))
+    : Option.none()
 
 /**
  * The subjects of earlier corrections, with this one's added: the target

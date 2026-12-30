@@ -40,7 +40,9 @@ export type ReferenceRole = typeof ReferenceRole.Type
 
 /**
  * The full identifier of a writer, any text including empty text. A writer
- * can use a new identifier on each opening (design section 5.1).
+ * can use a new identifier on each opening. Two writers never share one,
+ * and an opening's identifier is never used again, so that no two acts get
+ * the same entry identifier (design section 5.1).
  */
 export const DeviceId = Schema.String.pipe(Schema.brand("DeviceId"))
 

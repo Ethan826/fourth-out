@@ -49,6 +49,8 @@ export const inForceTable = <S, E>(
 /**
  * The act undo on `device` would retract: the newest undoable act still
  * in force across that computer's openings, or none (design section 6.5).
+ * Acts of another computer, one with a different part before the first
+ * slash, are never candidates (section 13.7).
  */
 export const undoCandidate = <S, E>(
   ledger: StructuredLedger<S, E>,

@@ -102,6 +102,7 @@ export const inForceAt = <S, E>(
 /**
  * The act undo on `device` would retract in the prefix: the newest undoable
  * act still in force across that computer's openings, or none (section 6.5).
+ * Acts of another computer are never candidates (section 13.7).
  */
 export const candidateAt = <S, E>(
   prefix: Prefix<S, E>,
