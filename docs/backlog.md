@@ -43,7 +43,8 @@ button, is done (session `my7p62p6-w9r2w9`, 2026-12-28, `9c2521f`). S04 is split
 (owner, 2026-12-28). S04a, automatic results and the pitch after a missed count, is done (session
 `my82i9pe-d2zhtd`, 2026-12-28, `f7e991e`). S04b, a runner play on the pitch of a strikeout or a
 walk, is done (session `my854ko0-eoecbg`, 2026-12-28, `95befa1`). The rest is in two parts. S04c, `movedBy` and
-the rule that a replaced older at-bat still ends in a result, is done (session `my945reg-kwzkwx`, 2026-12-29, `43038ac`). S04d is next: the question "On that pitch" and its correction in the ledger, and the menu that takes a result back.
+the rule that a replaced older at-bat still ends in a result, is done (session `my945reg-kwzkwx`, 2026-12-29, `43038ac`). S04d, the question "On that pitch" with its correction in
+the ledger, and the menu that takes a result back, is done (session `my9fiss0-nhrtm9`, 2026-12-29, `3f2285c`). That ends step 4 of the first release.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -65,7 +66,8 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S03c | 2, no gate for the house budgets; 4, whether the line width covers tests |
 | Left by S04a | 1, no real case after strike three; 2, when to commit a task |
 | Left by S04b | 1, a steal with a wild pitch on one pitch; 2, Retrosheet's `NDP`; 3, three proposals |
-| Left by S04c | 1, Effect 4.2.1 can run an item twice; 2, core tests near the time limit; 3, an at-bat that a runner's out cut short; 4, proposals |
+| Left by S04c | 1, Effect 4.2.1 can run an item twice; 2, core tests near the time limit; 4, proposals |
+| Left by S04d | 1, four cases missing from the random histories; 2, expected references taken from the code; 3, a script for the findings files; 4, proposals |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -1057,8 +1059,20 @@ review with only minor findings gets no further round. S03c changed the same fil
    runs one item at a time. The report's script was not run here.
 2. **Older core tests come near the limit on GitHub.** The limit is 1,250 ms. Over S04c's three runs the slowest took 1,185, 1,033 and 1,184 ms, in `click-menu-properties` and
    `scorecard-properties`. None is a test of S04c.
-3. **An older at-bat cannot be replaced by one that a runner's out cut short.** If the scorer took a caught stealing for the third out as a strikeout, `replaceAtBatEnd` refuses the
+3. Done by S04d (2026-12-29). **An older at-bat cannot be replaced by one that a runner's out cut short.** If the scorer took a caught stealing for the third out as a strikeout, `replaceAtBatEnd` refuses the
    replacement, as the design says, since no play in it completes the at-bat. `decideCorrect` still takes it, and `movedBy` lists what it moves. S04d should say what the menu offers then.
+4. **Proposals for the coordinator's work, none approved.** They are in the session record.
+
+## Left by S04d
+
+1. **The random histories of the menu miss four cases.** They never replace an older at-bat with a runner's out, keep a hit batter at the plate with a called strike, keep a runner play after
+   "The at-bat went on", or meet a refusal of `changeResult` or `joinOnPitch`. Written tests cover all four, and the real games cover the first. The coordinator also tried the first two on 1,760
+   random histories outside the repository, and the model and the code agreed: 54 older at-bats took a runner's third out, 162 were refused with fewer than two out before, and 164 hit batters
+   stayed at the plate with a called strike. The committed test should draw all four.
+2. **Some expected offers copy their references from the code under test.** `result-offer.test.ts` and `change-result.test.ts` take the event's reference and versions from `latestResult`.
+   `recorded-result.test.ts` writes them out and catches a wrong one. They should be written out in all three.
+3. **A script should build each file of findings for a correction.** tarlatan refuses a review when the handoff says that the work is incomplete. The coordinator's notes for two of
+   the corrections left out the sentence that prevents it, and one correction had to be handed off again. The script would copy the draft and always add that sentence.
 4. **Proposals for the coordinator's work, none approved.** They are in the session record.
 
 ## Found by the skills v7.0.0 update

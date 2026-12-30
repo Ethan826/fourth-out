@@ -2617,9 +2617,19 @@ batter ended. An entry that leaves the same situation as the result alone is not
 
 `movedBy` in `src/features/moved-by.ts` takes a ledger and a decision made from it, before the new entry is stored. It lists each pitch, pickoff throw, runner play and observed count
 that would have another batter than the last one it was known to have. That batter comes from the newest earlier ledger whose replay applied the event, so a move that takes two acts is
-listed too. `replaceAtBatEnd` in `src/features/replace-at-bat-end.ts` replaces an older act that ended an at-bat. It fails with `AtBatLeftUnfinished` unless exactly one event completes an
-at-bat, that event is last, and the half does not end before it. `completesAtBat` in `src/domain/plays.ts` is the one rule for what completes an at-bat. The rules are in
-`2026-12-27-click-entry-design.md` and in S04c's task, which built all of it. Nothing calls the two functions until S04d and the screens come.
+listed too. `replaceAtBatEnd` in `src/features/replace-at-bat-end.ts` replaces an older act that ended an at-bat. Comments may follow its last event. That event completes the at-bat, or
+it is a runner play or a dropped foul fly on which a runner makes the third out (S04d). No earlier event completes an at-bat, and the half does not end before the last one. Otherwise it
+fails with `AtBatLeftUnfinished`. A play that completes nothing does not qualify when the winning run ends the game on it. `completesAtBat` in `src/domain/plays.ts` is the one rule for what completes an at-bat. The rules are in
+`2026-12-27-click-entry-design.md` and in the tasks of S04c and S04d. Nothing calls the two functions until the screens come.
+
+### 8.19 The menu on a strikeout, a walk or a hit batter
+
+`resultIn` in `src/features/recorded-result.ts` finds the result in a named act, and `latestResult` finds it only while nothing but comments follows it in the game. Neither stores anything.
+`src/features/result-menu.ts` says what the scorer can do with it: `choicesOn` lists the menu, `asksOnPitch` says whether a runner play may belong to the same pitch, and `onPitchOffer`
+says what a runner button opens there. Each choice is one act. `mistypedLastPitch`, `atBatWentOn` and `keptAtPlate` are in `src/features/result-pitches.ts`; `changeResult` and `joinOnPitch`
+are in `src/features/change-result.ts`. Each reads the ledger itself, corrects the version in force, and retracts the record when no event is left. It fails with `ResultNotLatest` when
+something else has followed, and with `ChoiceNotOffered` when the result does not have the choice. The rules are in `2026-12-27-click-entry-design.md` and in S04d's task. Nothing calls
+them until the screens come.
 
 ## 9. Closed vocabularies
 
@@ -2792,6 +2802,11 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/click-buttons.ts` | Features | `buttonsAt` (section 8.15) | domain, features |
 | `src/features/click-act.ts` | Features | `actFor` (section 8.14) | domain, features |
 | `src/domain/on-pitch.ts` | Domain | `RunnerButton`, `OnPitchChoice`, `RunnerButtonAfter` (section 8.17) | domain |
+| `src/domain/result-menu.ts` | Domain | `ResultChoice`, `RecordedResult`, the offers and the two refusals (section 8.19) | domain |
+| `src/features/recorded-result.ts` | Features | `resultIn`, `latestResult`, `completesAppearance` (section 8.19) | domain, features |
+| `src/features/result-menu.ts` | Features | `choicesOn`, `asksOnPitch`, `onPitchOffer`, `plainResult` (section 8.19) | domain, features |
+| `src/features/result-pitches.ts` | Features | `mistypedLastPitch`, `atBatWentOn`, `keptAtPlate`; the checks they share are in `result-decision.ts`, and the runner play that stays is in `result-runner-play.ts` (section 8.19) | domain, features |
+| `src/features/change-result.ts` | Features | `changeResult`, `joinOnPitch` (section 8.19) | domain, features |
 | `src/domain/batter-move.ts` | Domain | `BatterMove`, `TrackedBatterEvent` (section 8.18) | domain |
 | `src/features/moved-by.ts` | Features | `movedBy`, `movedByWith` (section 8.18) | domain, features |
 | `src/features/replace-at-bat-end.ts` | Features | `replaceAtBatEnd` (section 8.18) | domain, features |
