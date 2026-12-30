@@ -68,7 +68,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S03c | 2, no gate for the house budgets; 4, whether the line width covers tests |
 | Left by S04a | 1, no real case after strike three; 2, when to commit a task |
 | Left by S04b | 1, a steal with a wild pitch on one pitch; 2, Retrosheet's `NDP`; 3, three proposals |
-| Left by S04c | 1, Effect 4.2.1 can run an item twice; 2, core tests near the time limit; 4, proposals |
+| Left by S04c | 2, core tests near the time limit; 4, proposals |
 | Left by S04d | 1, four cases missing from the random histories; 2, expected references taken from the code; 3, a script for the findings files; 4, proposals |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
@@ -1056,9 +1056,10 @@ review with only minor findings gets no further round. S03c changed the same fil
 
 ## Left by S04c
 
-1. **Upgrade Effect to 4.2.2 before Runtime is written.** The durable-effect session reported on 2026-12-29 that `Effect.forEach` with limited concurrency can run
+1. Done by R00 (2026-12-29). **Upgrade Effect to 4.2.2 before Runtime is written.** The durable-effect session reported on 2026-12-29 that `Effect.forEach` with limited concurrency can run
    one item twice in 4.0.0 to 4.2.1, and that 4.2.2 does not. Nothing here sets a concurrency today: the one `Effect.forEach`, in `test/domain/vocabularies.test.ts`,
-   runs one item at a time. The report's script was not run here.
+   runs one item at a time. The report's script was not run here; the
+   coordinator's own script shows the fault in 4.2.1 and not in 4.2.2 (`docs/dependency-intake.md`).
 2. **Older core tests come near the limit on GitHub.** The limit is 1,250 ms. Over S04c's three runs the slowest took 1,185, 1,033 and 1,184 ms, in `click-menu-properties` and
    `scorecard-properties`. None is a test of S04c.
 3. Done by S04d (2026-12-29). **An older at-bat cannot be replaced by one that a runner's out cut short.** If the scorer took a caught stealing for the third out as a strikeout, `replaceAtBatEnd` refuses the

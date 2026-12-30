@@ -113,7 +113,7 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 
 ## The work
 
-1. **R00.** Effect 4.2.2 with its intake record. It fixes a fault in `Effect.forEach`. Version 4.2.3 is a day old and waits.
+1. **R00.** Effect 4.2.2 with its intake record. It fixes a fault in `Effect.forEach`. Version 4.2.3 came out less than an hour before the upgrade and waits.
 2. **U01.** Undo by the first part of the identifier, in the core, with section 5.1 and 6.5 of the event model.
 3. **R01.** The services on disk and in memory, with their errors in Domain. It adds `@effect/platform-bun`, reviewed first, extends the recursion audit to the outer layers, and amends section 10 of the event model.
 4. **R02.** Program from the list of games to a saved act, with the table of likely results.

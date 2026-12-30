@@ -5,7 +5,7 @@ in `package.json`, and `bun install` resolves it into the committed
 `bun.lock`. Our ESLint packages and TypeScript match the versions used
 to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
 
-## effect 4.2.1
+## effect 4.2.2
 
 - Why: the owner chose TypeScript with Effect v4 for the project
   (2026-12-03). Schema decodes the Retrosheet and handoff formats; the
@@ -40,8 +40,31 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
 
   All 850 tests passed on every run of a dozen, and test times are
   within the machine's noise of 4.1.4.
+- Upgrade from 4.2.1 on 2026-12-29, before Runtime is written. In 4.2.1,
+  `Effect.forEach` with limited concurrency can run one item twice, when an
+  item finishes another while the loop is still starting items. The
+  coordinator's script did that in 112 of 208 cases under 4.2.1 and in none
+  under 4.2.2. The one `Effect.forEach` here runs an item at a time.
+  Reviewed: the changelog of 4.2.2, against the Effect functions that
+  `src/`, `test/` and `tools/` call. No code changed, and no other package
+  moved. What touches this project:
+  - `Iterable` functions close their source when they stop early. The
+    sources here are arrays, or a caller's entries, which are read once.
+  - `Match.exhaustive` refuses, at compile time, an object pattern that
+    misses an absent optional key. The types pass, so none does here.
+  - `Schema.Record` refuses names such as `1` beside `"1"`. No record here
+    has both.
+  - `Equal.equals` tells a hole in an array from `undefined`, and compares
+    iterators by reference. All tests pass with both changes.
 
-## @effect/vitest 4.2.1 and vitest 5.1.0
+  All 2,988 tests passed. On 594 games of 2019, 54 of them skipped by the
+  checker, the two real-game checks of S04d gave the same files under both
+  versions. `bun audit` reports the same two advisories, one high and one
+  moderate. The vendored skills were checked against 4.2.1, and the two
+  versions export the same modules. Version 4.2.3 was published on
+  2026-12-30 at 02:52 UTC, less than an hour before this review, and waits.
+
+## @effect/vitest 4.2.2 and vitest 5.1.0
 
 - Why: Effect-aware tests (`it.effect`, shared layers) and their runner.
 - Alternatives considered: `bun test`, which `@effect/vitest` does not
