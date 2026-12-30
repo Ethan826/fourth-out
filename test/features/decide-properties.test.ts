@@ -253,4 +253,3 @@ const checkRepeats = (model: GameModel, draws: ReadonlyArray<number>) => {
     expect(runCommand(repeated, command)).toEqual(runCommand(entries, command))
   }
 }
-

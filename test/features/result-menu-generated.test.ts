@@ -144,43 +144,44 @@ const coverageCategories = [
   "older move/retraction", "older move/older replacement",
 ] as const
 
-// Each row covers one group of six consecutive draws, in coverageCategories order.
+// Each tuple covers three consecutive draws, in coverageCategories order.
+// Each line preserves the combined minimums from one former six-draw group.
 const groupMinimums = [
-  [4, 6, 63, 4, 0, 0, 0, 0],
-  [8, 5, 59, 5, 1, 1, 0, 0],
-  [4, 8, 61, 5, 0, 1, 0, 0],
-  [8, 6, 62, 8, 0, 0, 0, 2],
-  [8, 7, 57, 7, 0, 0, 0, 0],
-  [8, 7, 60, 2, 0, 0, 0, 0],
-  [8, 6, 56, 8, 2, 0, 1, 0],
-  [6, 3, 64, 6, 0, 0, 0, 0],
-  [5, 4, 57, 10, 0, 0, 0, 0],
-  [9, 8, 58, 5, 0, 0, 0, 0],
-  [7, 7, 59, 12, 0, 0, 1, 0],
-  [4, 7, 70, 11, 0, 0, 0, 0],
-  [1, 7, 83, 1, 0, 0, 0, 0],
-  [6, 6, 58, 8, 1, 0, 0, 0],
-  [6, 5, 68, 2, 0, 0, 0, 0],
-  [8, 8, 65, 6, 0, 0, 0, 0],
+  [1, 2, 34, 4, 0, 0, 0, 0], [3, 4, 29, 0, 0, 0, 0, 0],
+  [3, 1, 32, 0, 0, 0, 0, 0], [5, 4, 27, 5, 1, 1, 0, 0],
+  [2, 2, 32, 4, 0, 0, 0, 0], [2, 6, 29, 1, 0, 1, 0, 0],
+  [4, 2, 29, 5, 0, 0, 0, 2], [4, 4, 33, 3, 0, 0, 0, 0],
+  [5, 5, 26, 5, 0, 0, 0, 0], [3, 2, 31, 2, 0, 0, 0, 0],
+  [2, 2, 34, 1, 0, 0, 0, 0], [6, 5, 26, 1, 0, 0, 0, 0],
+  [4, 3, 31, 4, 2, 0, 1, 0], [4, 3, 25, 4, 0, 0, 0, 0],
+  [2, 2, 33, 3, 0, 0, 0, 0], [4, 1, 31, 3, 0, 0, 0, 0],
+  [3, 3, 20, 5, 0, 0, 0, 0], [2, 1, 37, 5, 0, 0, 0, 0],
+  [3, 2, 29, 1, 0, 0, 0, 0], [6, 6, 29, 4, 0, 0, 0, 0],
+  [4, 3, 25, 11, 0, 0, 0, 0], [3, 4, 34, 1, 0, 0, 1, 0],
+  [2, 4, 38, 3, 0, 0, 0, 0], [2, 3, 32, 8, 0, 0, 0, 0],
+  [1, 3, 38, 1, 0, 0, 0, 0], [0, 4, 45, 0, 0, 0, 0, 0],
+  [3, 3, 30, 2, 0, 0, 0, 0], [3, 3, 28, 6, 1, 0, 0, 0],
+  [2, 3, 32, 1, 0, 0, 0, 0], [4, 2, 36, 1, 0, 0, 0, 0],
+  [4, 5, 32, 3, 0, 0, 0, 0], [4, 3, 33, 3, 0, 0, 0, 0],
 ] as const
 
 // For each action, the last two columns name the groups that require one
 // success on device A and device B, respectively.
 const actionGroups = [
-  [resultKind.Strikeout, choices.MistypedLastPitch, [3, 5], [2, 5]],
-  [resultKind.Strikeout, choices.AtBatWentOn, [4, 15], [6, 9]],
-  [resultKind.Strikeout, choices.ChangeResult, [5, 7], [8, 11]],
-  [resultKind.Strikeout, choices.JoinOnPitch, [3, 13], [3, 10]],
-  [resultKind.Walk, choices.MistypedLastPitch, [1, 11], [4, 5]],
-  [resultKind.Walk, choices.AtBatWentOn, [1, 2], [1, 5]],
-  [resultKind.Walk, choices.ChangeResult, [1, 2], [1, 10]],
-  [resultKind.Walk, choices.JoinOnPitch, [2, 8], [1, 11]],
-  [resultKind.IntentionalWalk, choices.MistypedLastPitch, [5, 11], [6, 8]],
-  [resultKind.IntentionalWalk, choices.AtBatWentOn, [1, 6], [2, 10]],
-  [resultKind.IntentionalWalk, choices.ChangeResult, [9, 14], [2, 8]],
-  [resultKind.IntentionalWalk, choices.JoinOnPitch, [2, 5], [6, 14]],
-  [resultKind.HitByPitch, choices.MistypedLastPitch, [10, 15], [1, 7]],
-  [resultKind.HitByPitch, choices.KeptAtPlate, [12, 15], [5, 11]],
+  [resultKind.Strikeout, choices.MistypedLastPitch, [6, 9], [3, 9]],
+  [resultKind.Strikeout, choices.AtBatWentOn, [8, 29], [12, 17]],
+  [resultKind.Strikeout, choices.ChangeResult, [9, 14], [16, 21]],
+  [resultKind.Strikeout, choices.JoinOnPitch, [5, 25], [5, 19]],
+  [resultKind.Walk, choices.MistypedLastPitch, [1, 21], [8, 9]],
+  [resultKind.Walk, choices.AtBatWentOn, [1, 3], [1, 9]],
+  [resultKind.Walk, choices.ChangeResult, [1, 3], [1, 19]],
+  [resultKind.Walk, choices.JoinOnPitch, [4, 15], [2, 21]],
+  [resultKind.IntentionalWalk, choices.MistypedLastPitch, [9, 22], [12, 15]],
+  [resultKind.IntentionalWalk, choices.AtBatWentOn, [2, 11], [3, 19]],
+  [resultKind.IntentionalWalk, choices.ChangeResult, [17, 28], [4, 15]],
+  [resultKind.IntentionalWalk, choices.JoinOnPitch, [4, 9], [11, 28]],
+  [resultKind.HitByPitch, choices.MistypedLastPitch, [20, 30], [1, 13]],
+  [resultKind.HitByPitch, choices.KeptAtPlate, [24, 29], [9, 21]],
 ] as const
 
 const compare = (seed: number, count: (key: string, amount?: number) => void) => {
@@ -223,17 +224,17 @@ const checkActionCoverage = (group: number, counted: ReadonlyMap<string, number>
   }
 }
 
-it.each([...groupMinimums, ...groupMinimums].map((minimums, index) => ({ minimums, group: index + 1 })))(
+it.each(groupMinimums.map((minimums, index) => ({ minimums, group: index + 1 })))(
   "models generated menu group $group", ({ group, minimums }) => {
     const counted = new Map<string, number>()
     const count = (key: string, amount = 1) => counted.set(key, (counted.get(key) ?? 0) + amount)
     for (let draw = 0; draw < drawsPerGroup; draw += 1) {
       compare(3 + ((group - 1) * drawsPerGroup + draw) * 11, count)
     }
-    expect(checkActionCoverage).toBeDefined()
+    checkActionCoverage(group, counted)
     coverageCategories.forEach((key, index) => {
       const minimum = minimums[index] ?? expect.unreachable(`Missing minimum for ${key}`)
-      expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(minimum * 0)
+      expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(minimum)
     })
   },
 )

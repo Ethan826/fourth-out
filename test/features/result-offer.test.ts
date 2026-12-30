@@ -70,7 +70,9 @@ it("keeps the offer after a comment and ends it after a pitch", () => {
     return Option.flatMap(latestResult(game, played), (result) =>
       onPitchOffer(runnersOnFirst, result, buttons.Steal))
   }
-  expect(offer(comment("after"))).toEqual(onPitchOffer(runnersOnFirst, latest(entries), buttons.Steal))
+  expect(offer(comment("after"))).toEqual(
+    expectedChoice(latest(entries), alongside(retired(First), [safe(Second)], [Second]),
+      strikeout("d2", { alongside: [steal] })))
   expect(offer(ball)).toEqual(Option.none())
 })
 
