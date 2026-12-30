@@ -46,14 +46,16 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
   coordinator's script did that in 112 of 208 cases under 4.2.1 and in none
   under 4.2.2. The one `Effect.forEach` here runs an item at a time.
   Reviewed: the changelog of 4.2.2, against the Effect functions that
-  `src/`, `test/` and `tools/` call. No code changed, and no other package
+  `src/`, `test/` and `tools/` call. The first reading was filtered by
+  keyword; every entry was read after the commit, and nothing was added. No code changed, and no other package
   moved. What touches this project:
   - `Iterable` functions close their source when they stop early. The
     sources here are arrays, or a caller's entries, which are read once.
   - `Match.exhaustive` refuses, at compile time, an object pattern that
     misses an absent optional key. The types pass, so none does here.
-  - `Schema.Record` refuses names such as `1` beside `"1"`. No record here
-    has both.
+  - `Schema.Record` refuses names such as `1` beside `"1"`. The four uses
+    here have a team, a fielding position or any text as the key, and none
+    has a number.
   - `Equal.equals` tells a hole in an array from `undefined`, and compares
     iterators by reference. All tests pass with both changes.
 

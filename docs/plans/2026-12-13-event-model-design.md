@@ -2773,7 +2773,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 
 | Module | Layer | Exports | Imports |
 | --- | --- | --- | --- |
-| `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKind`, `RetractionCause`, the total order on `EntryId` | domain |
+| `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `computerOf`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKind`, `RetractionCause`, the total order on `EntryId` | domain |
 | `src/domain/players.ts` | Domain | `PlayerId` (a branded string), `Player` (a `PlayerId` and a name), section 7.8 | domain |
 | `src/domain/game.ts` | Domain | `GameId`, `GameSetup`, `Lineup`, `Team`, `Half`, `RulesProfile`, `CallReason` | domain |
 | `src/domain/game-status.ts` | Domain | `GameStatus`, `GameStatusTag`, `GameEndReason` | domain |
