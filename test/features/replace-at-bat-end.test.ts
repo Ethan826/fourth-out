@@ -22,7 +22,6 @@ const k2 = strikeout("d2")
 const k3 = strikeout("d3")
 const k4 = strikeout("d4")
 const homeStrikeout = strikeout("bumba001")
-const dropped = play(kinds.FoulFlyError, "d4")
 const safe = play(kinds.IntentionalWalkSignaled, "d3")
 const caught = between([caughtStealing(Base.enums.Second)])
 const single = play(kinds.Single, "d1")
@@ -31,14 +30,21 @@ it.each([
   ["no completing play", replacement(ball)],
   ["two completing plays", replacement(k1, k2)],
   ["pitch after the result", replacement(k1, ball)],
-  ["comment after the result", replacement(k1, comment("late"))],
-  ["only a dropped foul fly", replacement(dropped)],
 ] as const)("refuses %s before requesting the iterator", (_, { events }) => {
   const unread = countedEntries([root])
   const named = ref("90@B")
   expect(replaceAtBatEnd(unread, A, named, events))
     .toEqual(Result.fail(new AtBatLeftUnfinished({ named })))
   expect(unread.reads()).toBe(0)
+})
+
+it("reads the ledger before refusing a lone dropped foul fly", () => {
+  const ledger = countedEntries(historyOf(k1))
+  const named = ref("2@A")
+  const events = replacement(play(kinds.FoulFlyError, "d1")).events
+  expect(replaceAtBatEnd(ledger, A, named, events))
+    .toEqual(Result.fail(new AtBatLeftUnfinished({ named })))
+  expect(ledger.reads()).toBe(1)
 })
 
 it.each([
@@ -64,6 +70,8 @@ it.each([
   ["second out on the bases", historyOf(single, k2, k3), "4@A", "4@A", "5@A",
     replacement(caught, k3)],
   ["result alone", historyOf(k1), "2@A", "2@A", "3@A", replacement(single)],
+  ["comment after the result", historyOf(k1), "2@A", "2@A", "3@A",
+    replacement(k1, comment("late"))],
 ] as const)("accepts %s with the exact correction", (_, entries, at, head, next, content) => {
   expect(success(replaceAtBatEnd(entries, A, ref(at), content.events)).entry).toEqual({
     id: ref(next), parents: [ref(head)],
@@ -102,13 +110,14 @@ it("can end the half on the last event even if a later play is refused", () => {
   expect(movedBy(entries, result)).toEqual(Result.succeed([move("5@A#0", "d4", "bumba001")]))
 })
 
-it.each(Object.values(BatterResult.enums))("classifies %s before the ledger is read", (result) => {
-  const named = ref("90@B")
-  const entries = countedEntries([root])
+it.each(Object.values(BatterResult.enums))("reads the ledger for a %s candidate", (result) => {
+  const isDropped = result === kinds.FoulFlyError
+  const named = ref(isDropped ? "2@A" : "90@B")
+  const entries = countedEntries(isDropped ? historyOf(k1) : [root])
   const attempt = replaceAtBatEnd(entries, A, named, replacement(play(result, "d1")).events)
   if (result === kinds.FoulFlyError) {
     expect(attempt).toEqual(Result.fail(new AtBatLeftUnfinished({ named })))
-    expect(entries.reads()).toBe(0)
+    expect(entries.reads()).toBe(1)
   } else {
     expect(entries.reads()).toBe(1)
   }

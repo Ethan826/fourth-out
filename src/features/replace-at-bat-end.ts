@@ -1,23 +1,24 @@
 import { Array as Arr, Equal, Option, Predicate, Result } from "effect"
 import { AtBatLeftUnfinished } from "../domain/decisions.ts"
 import { GameEventKind, type GameEvent } from "../domain/events.ts"
+import { GameEndReason, GameStatusTag } from "../domain/game-status.ts"
 import type { GameEntry } from "../domain/game-ledger.ts"
 import { EntryKind, type DeviceId, type EntryId } from "../domain/ledger.ts"
-import { completesAtBat } from "../domain/plays.ts"
 import { ReplayOutcome, ReplayResult } from "../domain/replay.ts"
-import type { GameState } from "../domain/state.ts"
+import { sameHalf } from "../domain/situation.ts"
+import type { Applied } from "../domain/state.ts"
 import { decideCorrect, type ActRefusal, type Decided } from "./decide.ts"
+import { completesAppearance } from "./recorded-result.ts"
 
 export { AtBatLeftUnfinished } from "../domain/decisions.ts"
 
 /**
  * Replace the act that ended an older at-bat. Before reading the ledger,
- * require exactly one play that completes an at-bat, as the last event.
- * A dropped foul fly does not qualify. Next call `decideCorrect` and
- * return any refusal unchanged. Then check that the first and last
- * replacement events start in the same inning and half in the proposed
- * replay. A failure of the first or last check returns
- * `AtBatLeftUnfinished` with the identifier supplied by the caller.
+ * require a completing play, runner play or dropped foul fly at the end,
+ * allowing comments after it. No earlier play may complete an at-bat.
+ * Return any correction refusal unchanged. The first event and the last
+ * non-comment event must start in the same half. A non-completing play
+ * must make the third out without a walk-off.
  *
  * See the click-entry design, “Backing out,” and event model section 8.10.
  */
@@ -27,40 +28,55 @@ export const replaceAtBatEnd = (
   named: EntryId,
   events: Arr.NonEmptyReadonlyArray<GameEvent>,
 ): Result.Result<Decided, ActRefusal | AtBatLeftUnfinished> => {
-  if (!finishesAtEnd(events)) return unfinished(named)
+  const scoring = Arr.filter(events, isNotComment)
+  return Option.match(Arr.last(scoring), {
+    onNone: () => unfinished(named),
+    onSome: (last) => replace(entries, device, named, events, scoring, last),
+  })
+}
+
+const replace = (
+  entries: Iterable<GameEntry>, device: DeviceId, named: EntryId,
+  events: Arr.NonEmptyReadonlyArray<GameEvent>,
+  scoring: ReadonlyArray<GameEvent>, last: GameEvent,
+) => {
+  if (!canEndAtBat(last) || Arr.some(Arr.dropRight(scoring, 1),
+    completesAppearance)) return unfinished(named)
   return Result.flatMap(
     decideCorrect(entries, device, named, {
       _tag: EntryKind.enums.Record, events,
     }),
-    checkHalf(named),
+    (decided) => endsAtBat(decided, events, last) ? Result.succeed(decided)
+      : unfinished(named),
   )
 }
 
 const unfinished = (named: EntryId) =>
   Result.fail(new AtBatLeftUnfinished({ named }))
 
-const completes = (event: GameEvent): boolean =>
-  Predicate.isTagged(event, GameEventKind.enums.BatterPlay) &&
-  completesAtBat(event.result)
+const canEndAtBat = (event: GameEvent): boolean =>
+  Predicate.isTagged(event, GameEventKind.enums.BatterPlay) ||
+  Predicate.isTagged(event, GameEventKind.enums.RunnerPlay)
 
-const finishesAtEnd = (events: Arr.NonEmptyReadonlyArray<GameEvent>) =>
-  completes(Arr.lastNonEmpty(events)) &&
-  !Arr.some(Arr.initNonEmpty(events), completes)
+const isNotComment = (event: GameEvent): boolean =>
+  !Predicate.isTagged(event, GameEventKind.enums.Comment)
 
-const checkHalf = (named: EntryId) => (decided: Decided) =>
-  startsInSameHalf(decided) ? Result.succeed(decided) : unfinished(named)
-
-/** A successful correction applied all events of its own version. */
-const startsInSameHalf = ({ entry, replay }: Decided): boolean => {
+const endsAtBat = (
+  { entry, replay }: Decided, events: ReadonlyArray<GameEvent>, last: GameEvent,
+): boolean => {
   if (!Predicate.isTagged(replay, ReplayResult.enums.Replayed)) return false
-  const starts = Arr.filterMap(replay.rows, (row) =>
-    Predicate.isTagged(row, ReplayOutcome.enums.Applied) &&
-    Equal.equals(row.event.version, entry.id)
-      ? Result.succeed(row.before)
-      : Result.failVoid)
-  return Option.exists(Arr.head(starts), firstStartsWithLast(starts))
+  const applied = Arr.filter(replay.rows, (row) =>
+    Predicate.isTagged(row, ReplayOutcome.enums.Applied))
+  const rows = Arr.filter(applied, ({ event }) =>
+    Equal.equals(event.version, entry.id))
+  const lastIndex = Arr.findLastIndex(events, isNotComment)
+  return Option.exists(Option.flatMap(lastIndex, (index) =>
+    Arr.get(rows, index)), (end) =>
+    Option.exists(Arr.head(rows), (first) => sameHalf(first.before, end.before))
+      && (completesAppearance(last) || cutShort(end)))
 }
 
-const firstStartsWithLast = (starts: ReadonlyArray<GameState>) =>
-  (first: GameState): boolean => Option.exists(Arr.last(starts), (last) =>
-    first.inning === last.inning && first.half === last.half)
+const cutShort = ({ after: { status }, resolution }: Applied): boolean =>
+  Option.exists(resolution, ({ thirdOut }) => Option.isSome(thirdOut)) &&
+  !(Predicate.isTagged(status, GameStatusTag.enums.GameEnded) &&
+    status.reason === GameEndReason.enums.WalkOff)
