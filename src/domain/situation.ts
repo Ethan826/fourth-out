@@ -1,7 +1,10 @@
 import { Equal, Option, Record as Rec } from "effect"
 import type { GameState } from "./state.ts"
 
-/** Whether two states belong to the same inning and batting half. */
+/**
+ * Whether both states have the same inning and batting side. “Backing
+ * out” uses this to locate the last pitch and bound older replacements.
+ */
 export const sameHalf = (left: GameState, right: GameState): boolean =>
   left.inning === right.inning && left.half === right.half
 

@@ -26,6 +26,9 @@ const actions = [
   choices.MistypedLastPitch, choices.AtBatWentOn, choices.KeptAtPlate,
   choices.ChangeResult, choices.JoinOnPitch,
 ] as const
+const walkOrStrikeoutActions = [
+  choices.MistypedLastPitch, choices.AtBatWentOn, choices.ChangeResult, choices.JoinOnPitch,
+] as const
 const menuResults = [resultKind.Strikeout, resultKind.Walk, resultKind.IntentionalWalk, resultKind.HitByPitch] as const
 const pick = <A>(draw: number, choices: readonly [A, ...ReadonlyArray<A>]): A =>
   choices[draw % choices.length] ?? choices[0]
@@ -34,10 +37,11 @@ const counts = PendingResult.enums
 const actToRecord = (model: GameModel, category: number, draw: number) => {
   const { batter, pending } = model.state.plateAppearance
   const result = pick(draw, menuResults)
-  if (category === 0) return replacement(pick(draw, [ball, strike, unknown]))
+  if (category === 0) return replacement(pick(draw, [ball, strike, unknown, hit]))
   if (category === 1) return replacement(comment(`draw ${String(draw)}`))
   if (category === 2) return replacement(between([wildPitch]))
   if (category === 3) {
+    if (pending === counts.PitchHitBatter) return replacement(play(resultKind.HitByPitch, batter))
     if (pending === counts.FourthBall) return replacement(play(resultKind.Walk, batter))
     if (pending === counts.ThirdStrike) return replacement(play(resultKind.Strikeout, batter))
     if (draw % 3 === 0) return replacement(play(result, batter))
@@ -96,6 +100,9 @@ const command = (model: GameModel, draw: number): Trial | undefined => {
   const device = (draw & 16) === 0 ? A : B
   const category = draw & 15
   const content = draw >>> 5
+  if (model.state.plateAppearance.pending === counts.PitchHitBatter && category >= 8) {
+    return drawRecord(model, device, actToRecord(model, 3, content))
+  }
   if (category === 5) return editOlder(model, device, content)
   if (category === 6 || category === 7) return removeEntry(model, device, content, category === 7)
   if (category >= 8) {
@@ -104,7 +111,10 @@ const command = (model: GameModel, draw: number): Trial | undefined => {
     const named = content % 4 === 0 ? other : effective?.play.ref.entry ?? other
     return drawnChoice(model, device, named, pick(content >>> 2, actions))
   }
-  const planned = actToRecord(model, category, content)
+  return drawRecord(model, device, actToRecord(model, category, content))
+}
+
+const drawRecord = (model: GameModel, device: DeviceId, planned: ReturnType<typeof replacement>): Trial => {
   const [first, ...rest] = planned.events
   return {
     attempt: decideRecord(model.game.entries, device, { ...planned, place: end }),
@@ -129,37 +139,67 @@ const checkLatest = (entries: Ledger, model: GameModel) => {
   return game
 }
 
+const counted = new Map<string, number>()
+const count = (key: string, amount = 1) => counted.set(key, (counted.get(key) ?? 0) + amount)
+const drawCount = 96
+const commandsPerDraw = 32
+
 const compare = (seed: number) => {
   const draw = chooser(seed)
   let entries: Ledger = [root]
   const remember = rememberedMoves()
-  const covered = new Set<string>()
-  for (let turn = 0; turn < 24; turn += 1) {
+  for (let turn = 0; turn < commandsPerDraw; turn += 1) {
     const model = success(modelGame(entries))
     checkLatest(entries, model)
     const trial = command(model, draw(0xffffff))
     if (!trial) continue
     const { attempt, expected } = trial
+    expect(attempt).toEqual(expected)
     if (Result.isFailure(expected)) {
-      expect(attempt).toEqual(expected)
-      covered.add(trial.covered)
+      count(trial.covered)
       continue
     }
-    expect(attempt).toEqual(expected)
     const decided: Decided = success(attempt)
     const next: Ledger = [...entries, decided.entry]
     const proposed = success(modelGame(next))
     expectEvents(checkLatest(next, proposed), decided)
-    expect(movedBy(entries, decided)).toEqual(Result.succeed(remember(model, proposed).moves))
-    covered.add(trial.covered)
-    covered.add(decided.entry.id.device)
+    const { moves, older } = remember(model, proposed)
+    expect(movedBy(entries, decided)).toEqual(Result.succeed(moves))
+    count(`${trial.covered}/${expected.success.entry.id.device}`)
+    if (older > 0) count(`older move/${trial.covered}`, older)
     entries = next
   }
-  return covered
 }
 
-it.each([3, 8, 13, 29, 36, 41, 77, 104, 119, 235, 615, 1069])(
+it.each(Array.from({ length: drawCount }, (_, index) => 3 + index * 11))(
   "models decisions, states, and historical batter moves on fixed random draw %i", (seed) => {
-    expect(compare(seed).size).toBeGreaterThanOrEqual(3)
+    compare(seed)
   },
 )
+
+it("reaches every eligible menu action on each device and covers refusals and older moves", () => {
+  const choiceMinimum = 2
+  for (const result of menuResults) {
+    const offered = result === resultKind.HitByPitch
+      ? [choices.MistypedLastPitch, choices.KeptAtPlate] : walkOrStrikeoutActions
+    for (const choice of offered) {
+      for (const device of [A, B]) {
+        const key = `${result}/${choice}/${device}`
+        expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(choiceMinimum)
+      }
+    }
+  }
+  const minimums = {
+    "multi-event record/A": 100,
+    "multi-event record/B": 100,
+    "older or missing": 1000,
+    "choice unavailable": 100,
+    "pitch refused": 4,
+    "older move/undo act": 2,
+    "older move/retraction": 2,
+    "older move/older replacement": 2,
+  }
+  for (const [key, minimum] of Object.entries(minimums)) {
+    expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(minimum)
+  }
+})

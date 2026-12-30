@@ -17,9 +17,11 @@ const timing = RunnerPlayTiming.enums
 const destination = DestinationKind.enums
 
 /**
- * Keep the alongside parts without the batter. Try the runner play at the
- * recorded result's reference, omit it if it changes no scoring facts,
- * and return any step refusal unchanged.
+ * “Backing out”, December 29 addition. Keep all alongside parts without
+ * the batter. Use between-pitches timing if any part needs it. Renumber
+ * orders from one and clear forceRemovedAtOut. Try the play at the
+ * recorded result's reference. Return none for no parts or no change
+ * to the situation, and pass back any step refusal unchanged.
  */
 export const runnerPlayAfterContinuation = (
   { before, play }: RecordedResult,

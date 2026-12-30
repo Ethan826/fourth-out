@@ -106,3 +106,15 @@ it("ends the question on a force mark or an alongside steal and reopens it after
   expect(asksOnPitch(latest(joined))).toBe(false)
   expect(asksOnPitch(latest([...joined, success(decideUndo(joined, A)).entry]))).toBe(true)
 })
+
+it.each([
+  ["an alongside steal", strikeout("d2", { alongside: [steal] })],
+  ["an out mark", walk("d2", { marks: [marks.ForceOut], runners: { [First]: out(Second) } })],
+] as const)("closes the offer despite a ready button when the result has %s", (_, ending) => {
+  const result = latest(historyOf(single, ending))
+  const { before, after, play } = result
+  const button = buttons.WildPitch
+  expect(runnerButtonsAfter([], before, play.event, after, play))
+    .toContainEqual(expect.objectContaining({ button, onPitch: true }))
+  expect(onPitchOffer([], result, button)).toEqual(Option.none())
+})

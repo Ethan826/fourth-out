@@ -75,9 +75,9 @@ declare const process: { cwd: () => string }
  * S04a adds ten exports for pitch acts and the continued count.
  * S04b adds 23 exports for joined plays, choices and runner-button readiness.
  * S04c adds seven exports for moved events and at-bat replacements.
- * S04d adds 26 exports for result lookup, menu actions and their checks.
+ * S04d adds 27 exports for result lookup, menu actions and their checks.
  */
-const exportsAddedByT02 = 816
+const exportsAddedByT02 = 817
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

@@ -18,7 +18,11 @@ const outMarks: ReadonlyArray<PlayMark> = [
   mark.LinedIntoDoublePlay, mark.TriplePlay,
 ]
 
-/** Give the latest result's menu in display order, with two choices for HBP. */
+/**
+ * “Backing out”, December 29 addition. List menu actions in display
+ * order. A hit batter offers mistyped pitch and kept at the plate.
+ * A strikeout or walk offers mistyped pitch, went on and something else.
+ */
 export const choicesOn = (
   result: RecordedResult,
 ): ReadonlyArray<ResultChoice> =>
@@ -26,16 +30,19 @@ export const choicesOn = (
     : [choice.MistypedLastPitch, choice.AtBatWentOn, choice.ChangeResult]
 
 /**
- * Whether the latest result asks when a runner play happened. Hit batters,
- * existing alongside parts and any out mark close the question.
+ * “The play”, runner timing after a result. Use only the latest result.
+ * Ask after a strikeout, walk or pitched intentional walk without an
+ * alongside part or any of the five out marks.
  */
 export const asksOnPitch = (result: RecordedResult): boolean =>
   !hitBatter(result) && !hasAlongside(result.play.event) &&
   !hasOutMark(result.play.event)
 
 /**
- * Open the checked list for an offered on-pitch button, or a hand-set
- * starting entry if there are no choices. Use the latest result only.
+ * “The play”, runner timing after a result. Return none when the
+ * question is closed or the button is unavailable on that pitch.
+ * Otherwise give its checked list, or its hand-set start when the
+ * list is empty. Both carry over a batter already safe.
  */
 export const onPitchOffer = (
   table: LikelyResults, result: RecordedResult, button: RunnerButton,
@@ -53,9 +60,11 @@ export const onPitchOffer = (
 }
 
 /**
- * Remove alongside parts, stated destinations, fielders and out marks
- * when the result was edited or has alongside parts or out marks.
- * Keep the other marks, including the missed-count divergence.
+ * “Backing out”, December 29 addition. For a correction in force or a
+ * play with alongside parts or out marks, clear its alongside parts,
+ * stated outcomes, fielders and out marks. Keep other marks and the
+ * missed-count divergence. Otherwise return the recorded play, so an
+ * unedited K23 retains its fielders.
  */
 export const plainResult = ({ record, play }: RecordedResult) => {
   const { event } = play

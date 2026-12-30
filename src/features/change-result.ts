@@ -22,7 +22,12 @@ type Answer = Result.Result<
   ChangedResult<Decided>, ResultMenuRefusal | Exclude<Checked, Ready>
 >
 
-/** Replace the latest result from its plain form, preserving its act prefix. */
+/**
+ * “Backing out”, December 29 addition. Replace the latest result from
+ * its plain form, keeping earlier events and trailing comments. Allow
+ * a runner button or none. Return questions, misfits and refusals as
+ * given by playOnPitch. A proposal includes every uncounted crossing.
+ */
 export const changeResult = (
   entries: Iterable<GameEntry>, device: DeviceId, named: EntryId,
   button: Option.Option<RunnerButton>, entry: ClickEntry, answers: ClickAnswers,
@@ -32,8 +37,11 @@ export const changeResult = (
       result.play))
 
 /**
- * Join a runner play to the recorded latest result if it asks when the
- * play happened. The step decides legality even without a button offer.
+ * “The play”, runner timing after a result. While the latest result
+ * asks, join a runner play to the recorded play, with its batter facts.
+ * The step decides legality even without a button offer. Pass back
+ * questions, misfits or refusals, or propose one correction with the
+ * uncounted crossings, the act's earlier events and trailing comments.
  */
 export const joinOnPitch = (
   entries: Iterable<GameEntry>, device: DeviceId, named: EntryId,

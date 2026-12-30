@@ -119,4 +119,3 @@ export const expectEvents = (next: Game, expected: Decided) => {
   expect(next.events).toEqual(model.game.events)
   expect(expected.replay).toEqual(model.played)
 }
-

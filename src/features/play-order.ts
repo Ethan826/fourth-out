@@ -162,7 +162,10 @@ const momentFrom = (
   )
 }
 
-/** The order a stated outcome gives, none on a `reached` outcome. */
+/**
+ * The stated run or out order (event model §7.6), if supplied. Reaching
+ * a base has no order.
+ */
 export const statedOrder = (outcome: RunnerOutcome): Option.Option<number> =>
   Match.value(outcome).pipe(
     Match.tag(DestinationKind.enums.Home, ({ order }) => order),

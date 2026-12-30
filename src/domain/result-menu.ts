@@ -8,7 +8,10 @@ import type { OnPitchChoice } from "./on-pitch.ts"
 import { PitchOutcome } from "./pitch.ts"
 import type { GameState } from "./state.ts"
 
-/** Choices for editing the latest result, including the runner prompt. */
+/**
+ * Actions in “Backing out” and the on-pitch action from “The play”.
+ * The on-pitch action is offered through the runner prompt.
+ */
 export const ResultChoice = Schema.Enum({
   MistypedLastPitch: "mistypedLastPitch",
   AtBatWentOn: "atBatWentOn",
@@ -17,15 +20,15 @@ export const ResultChoice = Schema.Enum({
   JoinOnPitch: "joinOnPitch",
 })
 
-/** A choice to check against the latest applied result. */
+/** One action from “Backing out” or the runner prompt in “The play”. */
 export type ResultChoice = typeof ResultChoice.Type
 
-/** The hit pitch can be replaced by a ball or a called strike. */
+/** The ball or called strike offered for a hit batter in “Backing out”. */
 export type KeptPitchOutcome =
   | typeof PitchOutcome.enums.Ball
   | typeof PitchOutcome.enums.CalledStrike
 
-/** An event in the act leading up to an applied result. */
+/** An event kept with its replay state for “Backing out”. */
 export interface BeforeResult {
   /** The event, with its recorded reference and version history. */
   readonly event: EffectiveEvent<GameEvent>
@@ -33,7 +36,10 @@ export interface BeforeResult {
   readonly before: GameState
 }
 
-/** The sole completing play of an act, followed only by comments. */
+/**
+ * A result for “Backing out”. It is the sole completing play in the act
+ * and can be followed there by comments only.
+ */
 export interface RecordedResult {
   /** The act's original record, even when a correction is in force. */
   readonly record: EntryId
@@ -49,7 +55,7 @@ export interface RecordedResult {
   readonly comments: ReadonlyArray<typeof Comment.Type>
 }
 
-/** A runner button opens a checked list or starts a hand-set entry. */
+/** The checked list or hand-set start from the prompt in “The play”. */
 export type OnPitchOffer<Refusal> =
   | {
     /** Nonempty checked choices, in table order. */
@@ -60,7 +66,7 @@ export type OnPitchOffer<Refusal> =
     readonly entry: ClickEntry
   }
 
-/** A single joined-play write and the runs to show before writing it. */
+/** A joined-play proposal from “The play” with any uncounted crossings. */
 export interface ChangedResult<Decided> {
   /** The correction to the act, with the proposed replay. */
   readonly decided: Decided
@@ -68,13 +74,13 @@ export interface ChangedResult<Decided> {
   readonly uncounted: ReadonlyArray<RunnerOrigin>
 }
 
-/** The act named by the scorer does not contain the latest result. */
+/** “Backing out” is closed for the act named by the scorer. */
 export class ResultNotLatest extends Data.TaggedError("ResultNotLatest")<{
   /** The identifier the scorer supplied, including an unknown identifier. */
   readonly named: EntryId
 }> {}
 
-/** The latest result does not offer the requested menu or runner choice. */
+/** The action is unavailable under “Backing out” or “The play”. */
 export class ChoiceNotOffered extends Data.TaggedError("ChoiceNotOffered")<{
   /** The identifier the scorer supplied for the act. */
   readonly named: EntryId

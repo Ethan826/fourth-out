@@ -158,6 +158,19 @@ it("joins a steal after a hand-set dropped third strike, keeping its safe batter
     correctedTo("5@B", "4@A", "4@A", { ...dropped, alongside: [stolenBase(Third)] }))
 })
 
+it("joins from corrected K23 fielders and changes the same result from a plain strikeout", () => {
+  const original = historyOf(single, k2)
+  const withFielders = strikeout("d2", { fielders })
+  const entries = [...original, correctedTo("4@A", "3@A", "3@A", withFielders)]
+  const named = ref("3@A")
+  const changed = changeResult(entries, B, named, Option.some(buttons.Steal), stealEntry, noAnswers)
+  const joined = joinOnPitch(entries, B, named, buttons.Steal, stealEntry, noAnswers)
+  expectWrite(entries, Result.map(changed, ({ decided }) => decided),
+    correctedTo("5@B", "4@A", "4@A", strikeout("d2", { alongside: [steal] })))
+  expectWrite(entries, Result.map(joined, ({ decided }) => decided),
+    correctedTo("5@B", "4@A", "4@A", { ...withFielders, alongside: [steal] }))
+})
+
 it("joins when a button has no offer and returns a step refusal when illegal", () => {
   const entries = historyOf(single, k2, strikeout("d3"), strikeout("d4"))
   const result = latest(entries)

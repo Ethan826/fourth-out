@@ -9,6 +9,11 @@ import { ReplayOutcome, ReplayResult } from "../domain/replay.ts"
 import type { RecordedResult } from "../domain/result-menu.ts"
 import type { Replay } from "./replay.ts"
 
+type Replayed = Extract<Replay, {
+  readonly _tag: typeof ReplayResult.enums.Replayed
+}>
+type Joined = readonly [Game["events"][number], Replayed["rows"][number]]
+
 const eventKind = GameEventKind.enums
 const resultKind = BatterResult.enums
 const menuResults: ReadonlyArray<BatterResult> = [
@@ -16,15 +21,21 @@ const menuResults: ReadonlyArray<BatterResult> = [
   resultKind.HitByPitch,
 ]
 
-/** Whether the event completes the batter's at-bat, even on a walk-off. */
+/**
+ * Whether the event completes the at-bat for “Backing out”. A walk-off
+ * batter play can complete it. A dropped foul fly or a runner out cannot.
+ */
 export const completesAppearance = (event: GameEvent): boolean =>
   Predicate.isTagged(event, eventKind.BatterPlay) &&
   completesAtBat(event.result)
 
 /**
- * Find the applied menu result in the named record or any of its versions.
- * It must be the sole completing play, with only comments after it in the
- * act. Use the replay of this same game.
+ * Find the applied result for “Backing out” using this game's own replay.
+ * Accept the record or any version ID (event model §6.6). Return none for
+ * a refused setup or result, an unchecked result, a signaled walk, or an
+ * act with multiple completing plays or more than comments after its
+ * completing play. The answer includes the act's events and their states
+ * up to the result and any comments that follow it in the act.
  */
 export const resultIn = (
   game: Game, played: Replay, named: EntryId,
@@ -40,9 +51,10 @@ export const resultIn = (
 }
 
 /**
- * Find the menu result only while it is the last non-comment effective
- * event, including when the latest events are refused. Use this game's
- * own replay.
+ * Find the menu result still open for “Backing out”, using this game's
+ * own replay. The last event is determined by game order (event model
+ * §6.7). Any later event except a comment ends the result, including a
+ * refused event from either device.
  */
 export const latestResult = (
   game: Game, played: Replay,
@@ -51,11 +63,6 @@ export const latestResult = (
     Arr.findLast(game.events, ({ event }) => !isComment(event)),
     ({ ref }) => resultIn(game, played, ref.entry),
   )
-
-type Replayed = Extract<Replay, {
-  readonly _tag: typeof ReplayResult.enums.Replayed
-}>
-type Joined = readonly [Game["events"][number], Replayed["rows"][number]]
 
 const isComment = (event: GameEvent): event is typeof Comment.Type =>
   Predicate.isTagged(event, eventKind.Comment)

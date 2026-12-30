@@ -37,6 +37,18 @@ export {
   LedgerDoesNotFold, type ActRefusal, type Decided,
 } from "./decision-checks.ts"
 
+/**
+ * Allocate the next counter for this device (event model, section 6.3).
+ * The checked head holds the highest counter. Refuse at the safe limit.
+ */
+export const nextId = (
+  { counter: highest }: EntryId,
+  device: DeviceId,
+): Result.Result<EntryId, CounterExhausted> =>
+  highest === Number.MAX_SAFE_INTEGER
+    ? Result.fail(new CounterExhausted({ highest }))
+    : Result.succeed({ device, counter: Counter.make(highest + 1) })
+
 /** Write the named game's root if its lineup cards are legal (section 8.10). */
 export const decideStart = (
   device: DeviceId,
@@ -122,15 +134,6 @@ const decide = (
     const id = yield* nextId(game.head, device)
     return yield* act({ checked, game, id })
   })
-
-/** The head has the highest counter in the checked chain (section 6.3). */
-const nextId = (
-  { counter: highest }: EntryId,
-  device: DeviceId,
-): Result.Result<EntryId, CounterExhausted> =>
-  highest === Number.MAX_SAFE_INTEGER
-    ? Result.fail(new CounterExhausted({ highest }))
-    : Result.succeed({ device, counter: Counter.make(highest + 1) })
 
 const envelope = ({ game, id }: DecisionContext) =>
   ({ id, parents: [game.head] })
