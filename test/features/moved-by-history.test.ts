@@ -8,7 +8,7 @@ import { movedBy } from "../../src/features/moved-by.ts"
 import { A, B, before, end, replacement, success } from "../support/decisions.ts"
 import { continued } from "../support/divergence.ts"
 import { recordEntry, setupEntry } from "../support/encoded.ts"
-import { ball, between, caughtStealing, play, strike, strikeout } from "../support/plays.ts"
+import { ball, between, caughtStealing, comment, play, strike, strikeout } from "../support/plays.ts"
 import { eventRef } from "../support/step.ts"
 import { boxFourSetup } from "../support/worked/setup.ts"
 import {
@@ -33,9 +33,11 @@ it("retracts an older pitch and strikeout through a shuffled iterator once", () 
 })
 
 it("reports the other device's pitch only when the strikeout is undone", () => {
-  const entries = historyOf(k1, ball)
+  const entries = historyOf(comment("first note"), comment("second note"))
   const other = success(decideRecord(entries, B, { place: end, ...replacement(strike) }))
-  const shared = [...entries, other.entry]
+  const posted = [...entries, other.entry]
+  const ended = [...posted, correct(posted, "2@A", k1).entry]
+  const shared = [...ended, record(ended, ball).entry]
   const undoPitch = success(decideUndo(shared, root.id.device))
   expect(movedBy(shared, undoPitch)).toEqual(Result.succeed([]))
   const after = [...shared, undoPitch.entry]

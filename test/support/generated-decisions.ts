@@ -1,4 +1,4 @@
-import { Arbitrary, Array as Arr, Option, Predicate, Result, Schema } from
+import { Arbitrary, Predicate, Result, Schema } from
   "effect"
 import {
   EntryNotInLedger, NothingToUndo, RecordPlace, type RecordIntent,
@@ -87,7 +87,7 @@ export const expectedAct = (
     case "write": return recordAct(model, command.intent, entry)
     case "replace": return correctionAct(model, command, entry)
     case "remove": return retractionAct(model, command.named, entry)
-    case "takeBack": return undoAct(model, command.device)
+    case "takeBack": return undoAct(model)
   }
 }
 
@@ -212,16 +212,15 @@ const retractionAct = (
   })
 }
 
-const undoAct = ({ game, active }: GameModel, device: DeviceId) => {
-  const [computer] = device.split("/", 1)
-  const candidate = Arr.findLast(game.entries, ({ id, act }) =>
-    id.device.split("/", 1)[0] === computer && active(id) && !isSetup(act) &&
+const undoAct = ({ game, active }: GameModel) => {
+  const candidate = [...game.entries].reverse().find(({ id, act }) =>
+    active(id) && !isSetup(act) &&
     !(isRetraction(act) && act.cause === RetractionCause.enums.Undo))
-  if (Option.isNone(candidate)) {
-    return Result.fail(new NothingToUndo({ device }))
+  if (!candidate) {
+    return Result.fail(new NothingToUndo())
   }
   const act: GameEntry["act"] = {
-    _tag: EntryKind.enums.Retract, target: candidate.value.id,
+    _tag: EntryKind.enums.Retract, target: candidate.id,
     cause: RetractionCause.enums.Undo,
   }
   return Result.succeed(act)

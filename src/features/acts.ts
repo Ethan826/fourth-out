@@ -48,7 +48,7 @@ export interface ActFindings<S, E> extends Versions<S, E> {
 /**
  * Phase 3. `CorrectionOfRetracted` and `RetractionOfRetracted` for an act
  * whose target was not in force as of its writing; `UndoNotLatest` for an
- * undo whose target was not its computer's newest undoable act in force
+ * undo whose target was not the ledger's newest undoable act in force
  * then; `ReplacementKindMismatch` for events offered as a setup or the
  * reverse. Every act is checked and every refusal reported. Each act is
  * checked in the prefix of write order before it, its ancestors; the
@@ -101,7 +101,7 @@ const correctionRefusals = <S, E>(
 
 /**
  * `RetractionOfRetracted` when the target was out of force, and, for an
- * undo, `UndoNotLatest` when the target was not the computer's newest
+ * undo, `UndoNotLatest` when the target was not the ledger's newest
  * undoable act in force (design section 6.5). Both can fire at once. The
  * undo check reuses what the first check settled.
  */
@@ -126,7 +126,7 @@ const undoRefusals = <S, E>(
   entry: EntryId,
   target: EntryId,
 ): ReadonlyArray<LedgerRefusal> => {
-  const expected = candidateAt(seen, before.known, entry.device).answer
+  const expected = candidateAt(seen, before.known).answer
   return Option.exists(expected, Equal.equals(target))
     ? Arr.empty()
     : [new UndoNotLatest({ entry, target, expected })]

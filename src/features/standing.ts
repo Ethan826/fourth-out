@@ -5,7 +5,7 @@
  * entry's status is settled at most once per prefix.
  */
 import { Array as Arr, HashMap, Option } from "effect"
-import type { DeviceId, EntryId } from "../domain/ledger.ts"
+import type { EntryId } from "../domain/ledger.ts"
 import {
   isWrittenBefore,
   keyOf,
@@ -100,17 +100,15 @@ export const inForceAt = <S, E>(
     : { answer: false, known }
 
 /**
- * The act undo on `device` would retract in the prefix: the newest undoable
- * act still in force across that computer's openings, or none (section 6.5).
- * Acts of another computer are never candidates (section 13.7).
+ * The newest undoable act by entry identifier still in force in the
+ * prefix, whoever wrote it, or none (design sections 6.4, 6.5).
  */
 export const candidateAt = <S, E>(
   prefix: Prefix<S, E>,
   known: Known,
-  device: DeviceId,
 ): Answer<Option.Option<EntryId>> => {
   const scan = Arr.reduce(
-    undoableOf(prefix.index, device),
+    undoableOf(prefix.index),
     { found: Option.none(), known },
     scanStep(prefix),
   )

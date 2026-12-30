@@ -7,7 +7,6 @@
 // every change on everything reachable.
 import { describe, expect, it } from "@effect/vitest"
 import {
-  DeviceId,
   EntryKind,
   RetractionCause,
   type Act,
@@ -70,7 +69,6 @@ const ledger = (): ReadonlyArray<TestEntry> => [
 
 const ids = ["1@A", "2@A", "3@B", "4@A", "5@A", "6@B", "7@A", "8@A"].map(ref)
 const keys = ids.map(keyOf)
-const devices = [DeviceId.make("A"), DeviceId.make("B")]
 
 /** A checked ledger and the entries it was checked from. */
 const subject = () => {
@@ -87,7 +85,7 @@ const readValues = ({ entries, checked }: Subject) => {
     order: gameOrder(checked),
     before: ids.map((id) => entryBefore(checked, id)),
     inForce: ids.map((id) => inForce(checked, id)),
-    undo: devices.map((device) => undoCandidate(checked, device)),
+    undo: undoCandidate(checked),
     version: ids.map((id) => versionInForce(checked, id)),
     versions: ids.map((id) => versionsOf(checked, id)),
     setupVersions: setupVersionsOf(checked),
@@ -98,7 +96,7 @@ const readValues = ({ entries, checked }: Subject) => {
     entry: keys.map((key) => entryOf(index, key)),
     retractors: keys.map((key) => retractorKeysOf(index, key)),
     children: keys.map((key) => childrenOf(index, key)),
-    undoable: devices.map((device) => undoableOf(index, device)),
+    undoable: undoableOf(index),
     subjects: keys.map((key) => subjectOf(index, key)),
     game: effectiveGame(checked),
     fold: foldLedger(entries),
@@ -158,7 +156,7 @@ describe("a checked ledger and what its reads return", () => {
     const changed: ReadonlyArray<WritableArray> = [
       gameOrder(under.checked),
       childrenOf(index, keyOf(ref("1@A"))),
-      undoableOf(index, DeviceId.make("A")),
+      undoableOf(index),
       setupVersionsOf(under.checked),
       entriesIn(index),
       effectiveGame(under.checked).events,

@@ -1,7 +1,7 @@
 import { Data, Schema, type Array as Arr } from "effect"
 import type { EventRef } from "./effective.ts"
 import type { GameEvent } from "./events.ts"
-import type { Counter, DeviceId, EntryId } from "./ledger.ts"
+import type { Counter, EntryId } from "./ledger.ts"
 
 /** The three entry-boundary placements (design sections 5.4, 8.10). */
 export const RecordPlace = Schema.Enum({
@@ -53,11 +53,8 @@ export class AtBatLeftUnfinished extends Data.TaggedError(
   readonly named: EntryId
 }> {}
 
-/** The writer's computer has no undoable act in force (section 6.5). */
-export class NothingToUndo extends Data.TaggedError("NothingToUndo")<{
-  /** The full identifier of the writer that requested undo. */
-  readonly device: DeviceId
-}> {}
+/** The ledger has no undoable act in force (design section 6.5). */
+export class NothingToUndo extends Data.TaggedError("NothingToUndo") {}
 
 /** A record would follow an earlier refused event (design section 8.8). */
 export class RecordAfterError extends Data.TaggedError("RecordAfterError")<{

@@ -72,10 +72,13 @@ const rememberPrefixes = (entries: Ledger) => {
 }
 
 it.each([true, false])("pins an older-prefix move when restoring a hidden pitch, undo %s", (undo) => {
-  const initial = historyOf(strikeout("d1"))
+  const initial = historyOf(comment("before the pitch"))
   const entries: Ledger = [...initial, raw(recordEntry("3@B", "2@A", "2@A", ball)),
     raw(retractEntry("4@B", "3@B", "3@B")),
-    raw(retractEntry("5@A", "4@B", "2@A"))]
+    raw(recordEntry("5@A", "4@B", "2@A", strikeout("d1"))),
+    raw(retractEntry("6@B", "5@A", "4@B")),
+    raw(retractEntry("7@A", "6@B", "6@B", true)),
+    raw(retractEntry("8@A", "7@A", "5@A", true))]
   const before = success(modelGame(entries))
   const target = ref("4@B")
   const removal = remove(before, B, target, undo ? RetractionCause.enums.Undo : RetractionCause.enums.Scorer)

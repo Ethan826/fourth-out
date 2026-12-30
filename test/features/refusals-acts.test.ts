@@ -1,7 +1,7 @@
 // Phase 3 (design section 6.4): each correction and retraction checked as
 // of its writing, each refusal on its own case (claim L7), with the whole
 // diagnostic asserted under every permutation of the ledger.
-import { describe, it } from "@effect/vitest"
+import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import {
   CorrectionOfRetracted,
@@ -12,6 +12,7 @@ import {
 } from "../../src/features/fold.ts"
 import {
   correct,
+  eventsOf,
   eventsContent,
   record,
   ref,
@@ -107,14 +108,17 @@ describe("retractions and undos", () => {
     )
   })
 
-  it("an undo that targets another device's act", () => {
+  it("accepts the newest act by another device and refuses the writer's older act", () => {
+    const shared = [s1, r2, record("3@B", "2@A", "2@A", "x")]
+    expect(eventsOf([...shared, undo("4@A", "3@B", "3@B")]))
+      .toEqual(["a ball"])
     expectRefused(
-      [s1, r2, record("3@B", "2@A", "2@A", "x"), undo("4@A", "3@B", "3@B")],
+      [...shared, undo("4@A", "3@B", "2@A")],
       [
         new UndoNotLatest({
           entry: ref("4@A"),
-          target: ref("3@B"),
-          expected: Option.some(ref("2@A")),
+          target: ref("2@A"),
+          expected: Option.some(ref("3@B")),
         }),
       ],
     )
@@ -122,12 +126,25 @@ describe("retractions and undos", () => {
 
   it("an undo with no candidate at all", () => {
     expectRefused(
-      [s1, record("2@B", "1@A", "1@A", "x"), undo("3@A", "2@B", "2@B")],
+      [s1, r2, undo("3@B", "2@A", "2@A"), undo("4@A", "3@B", "3@B")],
       [
         new UndoNotLatest({
-          entry: ref("3@A"),
-          target: ref("2@B"),
+          entry: ref("4@A"),
+          target: ref("3@B"),
           expected: Option.none(),
+        }),
+      ],
+    )
+  })
+
+  it("reports both refusals when an undo targets a retracted older act", () => {
+    expectRefused(
+      [setup("1@a"), record("2@a", "1@a", "1@a", "a ball"),
+        retract("3@b", "2@a", "2@a"), undo("4@a", "3@b", "2@a")],
+      [
+        new RetractionOfRetracted({ entry: ref("4@a"), target: ref("2@a") }),
+        new UndoNotLatest({
+          entry: ref("4@a"), target: ref("2@a"), expected: Option.some(ref("3@b")),
         }),
       ],
     )

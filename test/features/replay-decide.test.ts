@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
+import { NothingToUndo } from "../../src/domain/decisions.ts"
 import { GameNotYetOfficial } from "../../src/domain/ending-refusals.ts"
 import { Half } from "../../src/domain/game.ts"
 import { encodeGameEntry } from "../../src/domain/game-ledger.ts"
@@ -156,7 +157,7 @@ it("uses the game-order anchor and global counter after corrections", () => {
     .toMatchObject({ anchor: root.id })
 })
 
-it("undo takes only the device's own newest act and can itself be retracted",
+it("undo takes the other device's newest act and can itself be retracted",
   () => {
     const root = opened().entry
     const first = success(append([root], ball)).entry
@@ -167,17 +168,19 @@ it("undo takes only the device's own newest act and can itself be retracted",
     const ledger = [root, first, second, third]
     const undo = success(decideUndo(ledger, A))
     expect(undo.entry.act).toMatchObject({
-      _tag: EntryKind.enums.Retract, target: second.id,
+      _tag: EntryKind.enums.Retract, target: third.id,
     })
     const next = [...ledger, undo.entry]
     const twice = success(decideUndo(next, A))
-    expect(twice.entry.act).toMatchObject({ target: first.id })
+    expect(twice.entry.act).toMatchObject({ target: second.id })
     const restored = success(decideRetract(next, B, undo.entry.id))
     expect(restored.entry.act).toMatchObject({ target: undo.entry.id })
     expect(restored.replay).toEqual(replayOf(ledger))
-    expect(decideUndo([...next, twice.entry], A)).toMatchObject({
-      _tag: "Failure", failure: { _tag: "NothingToUndo", device: A },
-    })
+    const remaining = [...next, twice.entry]
+    const last = success(decideUndo(remaining, A))
+    expect(last.entry.act).toMatchObject({ target: first.id })
+    expect(decideUndo([...remaining, last.entry], A))
+      .toEqual(Result.fail(new NothingToUndo()))
   })
 
 it("places two inserts on opposite sides of the same anchor in write order",

@@ -31,17 +31,22 @@ it("preserves full writer identifiers through handoff and allows undo after reop
     ...replacement(strike), place: end,
   })).entry
 
-  const decoded = handoff([root, first, second])
-  expect(decoded).toEqual([root, first, second])
+  const reopening = ref("4@mac/2").device
+  const { entry } = success(decideUndo([root, first, second], reopening))
+  const expectedUndo = undo("4@mac/2", "3@phone/1", "3@phone/1")
+  expect(entry).toEqual(expectedUndo)
+  const decoded = handoff([root, first, second, entry])
+  expect(decoded).toEqual([root, first, second, expectedUndo])
   expect(decoded.map(({ id }) => id))
-    .toEqual([ref("1@mac/1"), ref("2@mac/1"), ref("3@phone/1")])
+    .toEqual([ref("1@mac/1"), ref("2@mac/1"), ref("3@phone/1"), ref("4@mac/2")])
   expect(decoded.flatMap(({ parents }) => parents))
-    .toEqual([ref("1@mac/1"), ref("2@mac/1")])
+    .toEqual([ref("1@mac/1"), ref("2@mac/1"), ref("3@phone/1")])
   expect(decoded.flatMap(({ act }) => Predicate.isTagged(act, EntryKind.enums.Record)
     ? [act.anchor] : Arr.empty())).toEqual([ref("1@mac/1"), ref("2@mac/1")])
-  const reopening = ref("4@mac/2").device
-  expect(success(decideUndo(decoded, reopening)).entry)
-    .toEqual(undo("4@mac/2", "3@phone/1", "2@mac/1"))
+  expect(decoded.flatMap(({ act }) => Predicate.isTagged(act, EntryKind.enums.Retract)
+    ? [act.target] : Arr.empty())).toEqual([ref("3@phone/1")])
+  expect(success(foldLedger(decoded)).events.map(({ ref }) => ref.entry))
+    .toEqual([ref("2@mac/1")])
 })
 
 const validEntry = Arbitrary.schema(GameEntry)

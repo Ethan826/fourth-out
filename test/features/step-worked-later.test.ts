@@ -51,7 +51,6 @@ describe("section 13.7: undo of a correction and across a handoff", () => {
       ["2@A#0", "T1", 0, "- - -", "0-0", "d1", "1-0"],
       ["3@A#0", "T1", 0, "- - -", "0-0", "d1", "1-1"],
       ["4@A#0", "T1", 0, "- - -", "0-0", "d1", "1-2"],
-      ["7@B#0", "T1", 0, "- - -", "0-0", "d1", "2-2"],
     ])
   })
 
@@ -62,8 +61,9 @@ describe("section 13.7: undo of a correction and across a handoff", () => {
     [5, "2-1"],
     [6, "2-0"],
     [7, "3-0"],
-    [8, "3-1"],
-    [9, "2-2"],
+    [8, "2-0"],
+    [9, "2-1"],
+    [10, "1-2"],
   ])("the count after entry %i@A or @B is %s", (entries, count) => {
     const rows = rowsOf(s7.undoAcrossHandoff.slice(0, entries))
     expect(viewAfter(rows[rows.length - 1]).count).toBe(count)

@@ -91,8 +91,8 @@ it("checks named entries, legal anchor kinds, and correction versions", () => {
   ))
   expect(success(decideRetract(outOfForce, B, last.id)).entry.act)
     .toMatchObject({ target: last.id })
-  expect(decideUndo(outOfForce, B)).toEqual(Result.fail(
-    new NothingToUndo({ device: B }),
+  expect(decideUndo([root], B)).toEqual(Result.fail(
+    new NothingToUndo(),
   ))
   expect(decideCorrect(ledger, B, pitch.id, illegalReplacement))
     .toEqual(Result.fail(new ReplacementKindMismatch({
