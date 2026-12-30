@@ -45,6 +45,8 @@ button, is done (session `my7p62p6-w9r2w9`, 2026-12-28, `9c2521f`). S04 is split
 walk, is done (session `my854ko0-eoecbg`, 2026-12-28, `95befa1`). The rest is in two parts. S04c, `movedBy` and
 the rule that a replaced older at-bat still ends in a result, is done (session `my945reg-kwzkwx`, 2026-12-29, `43038ac`). S04d, the question "On that pitch" with its correction in
 the ledger, and the menu that takes a result back, is done (session `my9fiss0-nhrtm9`, 2026-12-29, `3f2285c`). That ends step 4 of the first release.
+Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-keeping-games-design.md`) in five tasks. The Effect upgrade (R00) and undo across
+restarts (U01) come first. Neither is drafted, and no run is approved.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:

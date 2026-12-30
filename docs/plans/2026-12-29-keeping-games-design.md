@@ -1,0 +1,130 @@
+# Design: keeping games on disk
+
+Status: approved by the owner on 2026-12-29, with the four choices at the end and the two changes to the event model (sections 5.1 and 10). A reviewer read two earlier drafts, and the last fixes had no review of
+their own. It is step 5 of the first release (`docs/backlog.md`, "First release"). The owner chose files on the Mac behind a small local server. They
+added that it is "not the final goal", which is "probably a distributed CDRT or similar".
+
+## Intent
+
+The core works out every act a scorer makes, and nothing keeps one. After this step a game survives a closed tab, a stopped server or a crash. It can be opened again, received from another
+device, sent as a file and exported for Retrosheet's tools.
+
+Goals:
+
+- An act that the app reports as saved is in the file. When the app or the server crashes, at most the act being saved is lost.
+- The file of a game is always a complete handoff file, which can be read or sent as it is.
+- No saved game has to change when several devices can score at once, and no two different acts ever have the same identifier.
+
+Not in this step: screens, the HTTP calls, several scorers at once, a way to delete a game, import from Retrosheet.
+
+What would make it a failure: a lost act that was reported as saved, a pitch recorded twice, a game that will not open, or two copies of a game that can never be merged.
+
+## Approaches
+
+| | How | For | Against |
+| --- | --- | --- | --- |
+| Whole file, swapped in (chosen) | Each act writes the whole game to a temporary file, flushes it and renames it over the old one | The file is always complete, in the format that exists. A crash leaves the old file or the new one | Writes about 130 KB for each act |
+| Append a line | Each act adds one line, as the event model's section 10 says | Writes least | Needs a second format, since a handoff file ends with a count, and a rule for a half-written last line |
+| SQLite, which comes with Bun | One transaction for each act | Locking and recovery are solved | The stored game is not text. A text file would have to be written beside it or on request |
+
+On real games of 2023 the longest had 505 acts and 133 KB, with one act for each event and no corrections. At the median the encoding took 4.3 ms and the flush with the rename 0.6 ms, of about 55 ms for
+the act. An append would save the 4.3 ms. A writer was killed eight times while it replaced a file, and each time the file was whole. The choice changes section 10 of the event model, which asks for an
+append.
+
+## Identifiers
+
+An act is named by its device and a counter (event model, section 5.1). If a saved game goes backward, by a power cut or an old copy put back, the server would use the same counter again for another act.
+A copy sent earlier would hold the first one, and the two copies could never be joined.
+
+So a device's identifier has two parts, such as `k7f3/9c2e41`. The first is the computer's, made once and kept in the folder. The second is random and new each time a game is opened, so no identifier is used
+twice. Yjs makes a new client identifier for each session for the same reason. This changes section 5.1, where a device makes one identifier and keeps it. The format does not change, since an identifier is any text.
+
+Undo compares the first part only (owner, 2026-12-29). After a restart it goes on where it stopped, newest act first, because the acts and their writers are in the file. It still never takes back an act of another
+computer or phone. The rule is in one place, `src/features/ledger-index.ts`. In a trial outside the repository, two changed lines and one small function did it: undo went back through three runs, skipped a phone's act, and
+all 2,477 existing core tests passed. An identifier with no slash counts as a whole, so older files mean what they meant.
+
+If the computer's part is lost, a new one is made, the app says so, and undo starts afresh. Nothing else depends on it.
+
+Two copies that went different ways are always a `Fork`. Today `receive` refuses a fork by name, and section 6.10 says how a merge would accept it.
+
+## The parts
+
+**Runtime** knows text and folders and nothing about baseball. Domain declares its services and their errors.
+
+- `GameFiles` lists files, reads one, creates one and replaces one. Replacing takes the text last read or written, and refuses with `GameFileChanged` when the file holds something else. Creating writes a
+  temporary file and links it to the new name, which fails when the name exists. Both flush the file and then the folder. Each temporary file has a fresh name and is never listed. Those left by a crash are removed at the start, after the lock is held.
+- `FolderLock` holds a lock of the operating system for as long as the server runs, through an exclusive transaction on an empty SQLite file. A second server refuses to start. The system frees the lock
+  when the process ends, however it ends. In five trials with twelve starts at once, one got the lock and eleven were refused, and in three trials a killed holder left it free.
+  Nothing else opens, lists or removes that file, since closing a second handle to it can free the lock.
+- `RandomIds` makes the identifiers of games and of openings. `ComputerIdentity` keeps the computer's part.
+
+**Program** joins these to the core. It decides nothing about baseball.
+
+- `listGames`, `startGame`, `openGame`, `proposeAct`, `commitAct`, `receiveGame`, `handoffFile`, `retrosheetFile`.
+- An intent is what the scorer did. Pitches, clicks with their answers and choices of the menu go in as they are, and the core works out the events from the saved game. Substitutions, comments, counts, an early end,
+  corrections and inserts go in as events, which the core checks.
+- `proposeAct` and `commitAct` name the view: the opening and the newest entry that it had seen. If either differs, the answer is `ViewOutOfDate` with the current game.
+- `proposeAct` answers with a question, a refusal or a proposal: the entry, the replay and the events that `movedBy` lists. Nothing is written.
+- `commitAct` takes the intent, the view, the proposed entry and a random token that the view made for this act. A token that this opening has saved already is answered with "saved", so a call repeated after a lost
+  answer records nothing twice. Two quick taps have two tokens: the second gets `ViewOutOfDate` and is proposed again, so neither pitch is lost. For a new token it checks the view, works the act out again, requires the same
+  entry, writes the file and then answers. After a restart the tokens are gone, and the view is out of date and shows what was saved.
+- `startGame` takes a token in the same way.
+- Program compares the file with the text that this opening last held. If they differ, it writes nothing, says `GameFileChanged` and closes the game. Opening it again reads the file and takes a new second part, so
+  an old copy put back under a running server cannot bring an identifier back either.
+- Acts on one game run one after another, by the game's identifier, and so do starting and receiving it.
+- `retrosheetFile` takes the date and the game number from its caller each time. A game does not hold them.
+
+**The process** in this step is a small command that opens a folder, runs Program and stops. It is what the crash tests start and kill. The HTTP calls come with the screens. It runs on Bun.
+
+**The folder** is `~/fourth-out/games/` unless another is given. It is outside iCloud's usual folders, since a sync could replace a file under the server. A file's name is for people: the teams and eight random
+characters, such as `det-bal-3f9a0c2e.jsonl`. The app reads the game's identifier from the file. If two files hold the same game, the list shows both and neither opens until one is moved. A file that does not
+decode, does not fold or has a newer version is listed with the reason and never changed.
+
+## Several devices, later
+
+| This step | When devices merge |
+| --- | --- |
+| The Mac is one device, whatever is open on it. A phone and a laptop are views of it | Each phone is a device with its own store |
+| `GameFiles` has a disk and a memory implementation | A store in the browser is a third |
+| `commitAct` refuses a view that is out of date | The act is written with the parents that its device had seen |
+| The decide functions write one parent, and `movedBy` finds an act by its counter alone | Both must change, as must the fold's rules in section 6.10 |
+| A file holds every entry with its parents | Unchanged |
+
+Section 6.10 leaves two rules open, a retraction beside a correction and undo across branches. This step does not touch them.
+
+## What is not promised
+
+- A power cut can lose the last acts. On this Mac a flush through Bun takes 0.04 ms at the median and the same call through Node 2.9 ms, which suggests that Bun leaves the data in the drive's own cache. Acts lost
+  this way are gone, and the copies can still be joined or merged later. Node may close the gap; no real power cut was tried.
+- A program that edits the file in the millisecond between the check and the rename can lose its edit.
+- The file has no checksum, as section 11.3 says.
+
+## Provenance
+
+| Part | Source | Fidelity |
+| --- | --- | --- |
+| Temporary file, flush, rename, flush the folder | The usual way to replace a file on POSIX systems | faithful |
+| Create by a link | The same; `link` fails when the name exists | faithful |
+| Refuse a write from an old view | Optimistic concurrency control (Kung and Robinson, 1981) | adapted: the version is the opening and the newest entry |
+| A token for each act | The usual idempotency key of web interfaces | faithful, kept in memory for one opening |
+| A new identifier for each opening | Yjs, from memory; its documentation is read before R01 | adapted: a fixed first part, so that undo goes on |
+| The lock | SQLite's file locks | faithful |
+| The file's format, and the merge | Event model, sections 11.3 and 6.10 | unchanged |
+
+## The work
+
+1. **R00.** Effect 4.2.2 with its intake record. It fixes a fault in `Effect.forEach`. Version 4.2.3 is a day old and waits.
+2. **U01.** Undo by the first part of the identifier, in the core, with section 5.1 and 6.5 of the event model.
+3. **R01.** The services on disk and in memory, with their errors in Domain. It adds `@effect/platform-bun`, reviewed first, extends the recursion audit to the outer layers, and amends section 10 of the event model.
+4. **R02.** Program from the list of games to a saved act, with the table of likely results.
+5. **R03.** Receive, the handoff file, the Retrosheet file and the command. Tests on a real disk kill the process at random moments while it creates and replaces files, start servers together, change a file under the
+   server, repeat a commit, and put an old copy back. Real games then run act by act and are compared with the core alone.
+
+Tests of Runtime and Program run locally and not in CI, by the owner's rule of 2026-12-03.
+
+## What the owner confirmed, 2026-12-29
+
+1. When two screens have one game open, the second to save is told that the game has moved on, sees the new state, and enters the act again if it still applies.
+2. Undo goes on after a restart, through everything that this Mac recorded in the game.
+3. The folder is `~/fourth-out/games/`.
+4. A power cut may lose the last acts in this release.
