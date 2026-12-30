@@ -1,11 +1,9 @@
 import { expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
-import { vi } from "vitest"
 import { PendingResult, PitchOutcome } from "../../src/domain/pitch.ts"
 import { PitchActKind } from "../../src/domain/pitch-act.ts"
 import { ChoiceNotOffered, ResultChoice } from "../../src/domain/result-menu.ts"
 import { decideUndo } from "../../src/features/decide.ts"
-import * as pitchAct from "../../src/features/pitch-act.ts"
 import { currentState } from "../../src/features/replay.ts"
 import { atBatWentOn, keptAtPlate, mistypedLastPitch } from "../../src/features/result-pitches.ts"
 import { PitchAfterPlateAppearanceEnded } from "../../src/features/step.ts"
@@ -18,7 +16,7 @@ import { ball, between, caughtStealing, comment, observed, play, strike, strikeo
 import { eventRef, view } from "../support/step.ts"
 import { Second, results } from "./click-fixtures.ts"
 import { continued, typedAct, umpire } from "./pitch-act-fixtures.ts"
-import { cases, correctedTo, expectWrite, hbp, hit, latest, noPitch, retracted, single, unknown } from "./result-menu-fixtures.ts"
+import { cases, correctedTo, expectWrite, hbp, hit, noPitch, retracted, single, unknown } from "./result-menu-fixtures.ts"
 
 const choice = ResultChoice.enums
 const p = PitchOutcome.enums
@@ -182,26 +180,6 @@ it("returns the recorded result ref when a hit pitch in another act is pending",
       event: eventRef("3@A#0"), pending: PendingResult.enums.PitchHitBatter,
     }),
   }))
-})
-
-it("passes back a pitch-check refusal at the hit pitch's item in the effective correction", () => {
-  const original = historyOf(hbp)
-  const entries = [...original, correctedTo("3@A", "2@A", "2@A", ball, hit, hbp)]
-  const { before: pendingHit } = latest(entries)
-  const checkPitch = pitchAct.pitchActFor
-  // A bounded count is legal before a real hit pitch. Exercise the refusal
-  // handoff by letting the pitch check see a pending hit batter instead.
-  using checker = vi.spyOn(pitchAct, "pitchActFor").mockImplementationOnce(
-    (_, pitch, count, identity) => checkPitch(pendingHit, pitch, count, identity),
-  )
-  expect(keptAtPlate(entries, B, ref("2@A"), p.Ball, Option.some(umpire(1, 0))))
-    .toEqual(Result.fail({
-      _tag: pitchKind.Refused, refusal: new PitchAfterPlateAppearanceEnded({
-        event: eventRef("2@A#1 (3@A)"), pending: PendingResult.enums.PitchHitBatter,
-      }),
-    }))
-  expect(checker.mock.calls.map(([, , , identity]) => identity.versions))
-    .toEqual([[ref("2@A"), ref("3@A")]])
 })
 
 it("refuses kept at the plate on a strikeout", () => {

@@ -26,9 +26,6 @@ const actions = [
   choices.MistypedLastPitch, choices.AtBatWentOn, choices.KeptAtPlate,
   choices.ChangeResult, choices.JoinOnPitch,
 ] as const
-const walkOrStrikeoutActions = [
-  choices.MistypedLastPitch, choices.AtBatWentOn, choices.ChangeResult, choices.JoinOnPitch,
-] as const
 const menuResults = [resultKind.Strikeout, resultKind.Walk, resultKind.IntentionalWalk, resultKind.HitByPitch] as const
 const pick = <A>(draw: number, choices: readonly [A, ...ReadonlyArray<A>]): A =>
   choices[draw % choices.length] ?? choices[0]
@@ -139,18 +136,60 @@ const checkLatest = (entries: Ledger, model: GameModel) => {
   return game
 }
 
-const counted = new Map<string, number>()
-const count = (key: string, amount = 1) => counted.set(key, (counted.get(key) ?? 0) + amount)
-const drawCount = 96
+const drawsPerGroup = 6
 const commandsPerDraw = 32
+const coverageCategories = [
+  "multi-event record/A", "multi-event record/B", "older or missing",
+  "choice unavailable", "pitch refused", "older move/undo act",
+  "older move/retraction", "older move/older replacement",
+] as const
 
-const compare = (seed: number) => {
+// Each row covers one group of six consecutive draws, in coverageCategories order.
+const groupMinimums = [
+  [4, 6, 63, 4, 0, 0, 0, 0],
+  [8, 5, 59, 5, 1, 1, 0, 0],
+  [4, 8, 61, 5, 0, 1, 0, 0],
+  [8, 6, 62, 8, 0, 0, 0, 2],
+  [8, 7, 57, 7, 0, 0, 0, 0],
+  [8, 7, 60, 2, 0, 0, 0, 0],
+  [8, 6, 56, 8, 2, 0, 1, 0],
+  [6, 3, 64, 6, 0, 0, 0, 0],
+  [5, 4, 57, 10, 0, 0, 0, 0],
+  [9, 8, 58, 5, 0, 0, 0, 0],
+  [7, 7, 59, 12, 0, 0, 1, 0],
+  [4, 7, 70, 11, 0, 0, 0, 0],
+  [1, 7, 83, 1, 0, 0, 0, 0],
+  [6, 6, 58, 8, 1, 0, 0, 0],
+  [6, 5, 68, 2, 0, 0, 0, 0],
+  [8, 8, 65, 6, 0, 0, 0, 0],
+] as const
+
+// For each action, the last two columns name the groups that require one
+// success on device A and device B, respectively.
+const actionGroups = [
+  [resultKind.Strikeout, choices.MistypedLastPitch, [3, 5], [2, 5]],
+  [resultKind.Strikeout, choices.AtBatWentOn, [4, 15], [6, 9]],
+  [resultKind.Strikeout, choices.ChangeResult, [5, 7], [8, 11]],
+  [resultKind.Strikeout, choices.JoinOnPitch, [3, 13], [3, 10]],
+  [resultKind.Walk, choices.MistypedLastPitch, [1, 11], [4, 5]],
+  [resultKind.Walk, choices.AtBatWentOn, [1, 2], [1, 5]],
+  [resultKind.Walk, choices.ChangeResult, [1, 2], [1, 10]],
+  [resultKind.Walk, choices.JoinOnPitch, [2, 8], [1, 11]],
+  [resultKind.IntentionalWalk, choices.MistypedLastPitch, [5, 11], [6, 8]],
+  [resultKind.IntentionalWalk, choices.AtBatWentOn, [1, 6], [2, 10]],
+  [resultKind.IntentionalWalk, choices.ChangeResult, [9, 14], [2, 8]],
+  [resultKind.IntentionalWalk, choices.JoinOnPitch, [2, 5], [6, 14]],
+  [resultKind.HitByPitch, choices.MistypedLastPitch, [10, 15], [1, 7]],
+  [resultKind.HitByPitch, choices.KeptAtPlate, [12, 15], [5, 11]],
+] as const
+
+const compare = (seed: number, count: (key: string, amount?: number) => void) => {
   const draw = chooser(seed)
   let entries: Ledger = [root]
+  let model = success(modelGame(entries))
   const remember = rememberedMoves()
+  checkLatest(entries, model)
   for (let turn = 0; turn < commandsPerDraw; turn += 1) {
-    const model = success(modelGame(entries))
-    checkLatest(entries, model)
     const trial = command(model, draw(0xffffff))
     if (!trial) continue
     const { attempt, expected } = trial
@@ -168,38 +207,33 @@ const compare = (seed: number) => {
     count(`${trial.covered}/${expected.success.entry.id.device}`)
     if (older > 0) count(`older move/${trial.covered}`, older)
     entries = next
+    model = proposed
   }
 }
 
-it.each(Array.from({ length: drawCount }, (_, index) => 3 + index * 11))(
-  "models decisions, states, and historical batter moves on fixed random draw %i", (seed) => {
-    compare(seed)
-  },
-)
-
-it("reaches every eligible menu action on each device and covers refusals and older moves", () => {
-  const choiceMinimum = 2
-  for (const result of menuResults) {
-    const offered = result === resultKind.HitByPitch
-      ? [choices.MistypedLastPitch, choices.KeptAtPlate] : walkOrStrikeoutActions
-    for (const choice of offered) {
-      for (const device of [A, B]) {
-        const key = `${result}/${choice}/${device}`
-        expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(choiceMinimum)
-      }
+const checkActionCoverage = (group: number, counted: ReadonlyMap<string, number>) => {
+  for (const [result, choice, groupsOnA, groupsOnB] of actionGroups) {
+    const groupsByDevice: ReadonlyArray<readonly [DeviceId, ReadonlyArray<number>]> =
+      [[A, groupsOnA], [B, groupsOnB]]
+    for (const [device, groups] of groupsByDevice) {
+      if (!groups.includes(group)) continue
+      const key = `${result}/${choice}/${device}`
+      expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(1)
     }
   }
-  const minimums = {
-    "multi-event record/A": 100,
-    "multi-event record/B": 100,
-    "older or missing": 1000,
-    "choice unavailable": 100,
-    "pitch refused": 4,
-    "older move/undo act": 2,
-    "older move/retraction": 2,
-    "older move/older replacement": 2,
-  }
-  for (const [key, minimum] of Object.entries(minimums)) {
-    expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(minimum)
-  }
-})
+}
+
+it.each(groupMinimums.map((minimums, index) => ({ minimums, group: index + 1 })))(
+  "models generated menu group $group", ({ group, minimums }) => {
+    const counted = new Map<string, number>()
+    const count = (key: string, amount = 1) => counted.set(key, (counted.get(key) ?? 0) + amount)
+    for (let draw = 0; draw < drawsPerGroup; draw += 1) {
+      compare(3 + ((group - 1) * drawsPerGroup + draw) * 11, count)
+    }
+    checkActionCoverage(group, counted)
+    coverageCategories.forEach((key, index) => {
+      const minimum = minimums[index] ?? expect.unreachable(`Missing minimum for ${key}`)
+      expect(counted.get(key) ?? 0, key).toBeGreaterThanOrEqual(minimum)
+    })
+  },
+)
