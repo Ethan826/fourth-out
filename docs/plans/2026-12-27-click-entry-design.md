@@ -298,6 +298,15 @@ The owner approved two changes on 2026-12-29:
   act repairs that. In a trial on 60 real games, 612 of 1,243 such pairs moved later events, and comparing the two replays listed none.
 - A count that the scorer entered without its pitches is listed too, since it can move to another batter in the same way.
 
+The owner approved six more on 2026-12-29, for the menu:
+
+- An older at-bat may also be replaced by one that a runner's out cut short, when that out ends the half or the game. The seasons 2018, 2019 and 2023 have 1,182 such at-bats.
+- "I mistyped the last pitch" takes out the last pitch and what follows it. Earlier events in the same act stay.
+- After "The at-bat went on", a runner play that was alongside the result stays as a play of its own. It goes when it moved nobody but the batter.
+- After "The umpire kept him at the plate", an at-bat with no recorded pitches loses the result alone. One added pitch would start a false count.
+- "Something else happened on the pitch" starts over from the plain strikeout or walk when the result was changed before.
+- A hit batter has two choices, without "Something else", since the ball is dead when it hits him.
+
 ### The table
 
 A script in `tools/` builds it from the real games, through the checker that already turns
