@@ -71,7 +71,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S04b | 1, a steal with a wild pitch on one pitch; 2, Retrosheet's `NDP`; 3, three proposals |
 | Left by S04c | 2, core tests near the time limit; 4, proposals |
 | Left by S04d | 1, four cases missing from the random histories; 2, expected references taken from the code; 3, a script for the findings files; 4, proposals |
-| Left by U01 | 1, a copied games folder shares its undo; 2, similar fixed histories; 3, proposals; 4, a gate for line width |
+| Left by U01 | 2, similar fixed histories; 3, proposals; 4, a gate for line width |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -1082,7 +1082,7 @@ review with only minor findings gets no further round. S03c changed the same fil
 
 ## Left by U01
 
-1. **A copied games folder shares its undo.** The design keeps the computer's part of the identifier in the games folder. If the folder is copied to a second Mac, both have the same part, and undo
+1. Closed on 2026-12-30: undo is the file's, and no computer's part is stored. **A copied games folder shares its undo.** The design keeps the computer's part of the identifier in the games folder. If the folder is copied to a second Mac, both have the same part, and undo
    on one takes back acts of the other. R01 must decide whether that is wanted.
 2. **The fixed mixed histories are much alike.** Five of the six in `decide-properties.test.ts` follow one script with other pitches. They meet the minimums of the task, and random histories run beside
    them, three each time.

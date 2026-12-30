@@ -136,7 +136,7 @@ worked:
 | A pitch-level history. | Ruling 6 |
 | The first core derives game state only; facts for later credit stay derivable. | Ruling 7; ruling R13 |
 | Replay stops at the first refused event; later events show with no state. | Ruling 10 |
-| Undo retracts the device's most recent act still in force. | Ruling 11 |
+| Undo retracts the most recent act still in force, whoever wrote it. | Ruling 11, changed on 2026-12-30 |
 | MLB regular-season rules, with the extra-inning runner and early official games. | Ruling 12 |
 | Game setup is a ledger entry; a regulation ending is derived; an early ending is an entry. | Ruling R14 |
 | A raw line's pitches are matched as a prefix against pitches already recorded. | Ruling R12 |
@@ -196,14 +196,9 @@ Each entry has an identifier `(device, counter)` (ruling 4).
   for equal counters. This is Lamport's total order with the device
   identifier as the order on processes. Sections 6.6 and 6.7 use it.
 
-Added on 2026-12-29 (owner; `2026-12-29-keeping-games-design.md`): a device
-identifier may have two parts, such as `k7f3/9c2e41`. The text before the
-first slash names the computer and stays the same. The rest is new each time
-a game is opened, so no identifier is used for two acts, even when an old copy
-of a file is put back. An identifier with no slash names a computer as a
-whole, so `mac` and `mac/1` are one computer. In the rule for undo (section
-6.5), and in the check of it (section 6.4), "device" and "writer" mean the
-computer. Everywhere else they mean the whole identifier.
+Changed on 2026-12-30 (owner; `2026-12-29-keeping-games-design.md`): a device
+makes a new random identifier each time it opens a game, so no identifier is
+used for two acts, even when an old copy of a file is put back.
 
 Under the baton every entry is written after every entry already in the
 ledger, so counters across the whole game run 1, 2, 3 and so on, whatever
@@ -280,7 +275,7 @@ for that. Section 13.1 shows a pitch added inside box 4's `9@A`.
 | Correct entry X | `correct`, target = X, or the correction of X in force | Replaces the whole content of X. Moving an event is a retraction plus an insert; for an event inside a multi-event entry, the retraction is a correction of that entry without the event. |
 | Add, remove or change an event inside multi-event entry X | `correct`, target = X, or the correction of X in force, replacement = X's full new event list | Ruling R31: no act refers to a place inside an entry (section 5.3). |
 | Retract entry X | `retract`, target = X, cause `scorer` | X stops being in force. Retracting a retraction brings its target back. |
-| Undo | `retract`, cause `undo`, target = this device's most recent undoable act still in force | Ruling 11. Section 6.5 defines "undoable". |
+| Undo | `retract`, cause `undo`, target = the most recent undoable act still in force | Ruling 11, changed on 2026-12-30. Section 6.5 defines "undoable". |
 | Call the game early | `record` holding a `gameCalled` event with its reason | Ruling R14; accepted only when the game is official (section 8.5). |
 | Hand off | no entry | The ledger file is sent; section 11.3. |
 
@@ -491,8 +486,8 @@ the in-force rule of section 6.5 applied to that smaller ledger:
   `ReplacementKindMismatch { entry, target }`.
 - A `retract` whose target was not in force is
   `RetractionOfRetracted { entry, target }`.
-- A `retract` with cause `undo` whose target was not the writer's most
-  recent undoable act in force is `UndoNotLatest { entry, target,
+- A `retract` with cause `undo` whose target was not the most recent
+  undoable act in force is `UndoNotLatest { entry, target,
   expected }`.
 
 Checking an act against its own ancestors, and never against the final
@@ -510,18 +505,15 @@ check 6).
 Retracting a retraction brings its target back. Retracting that second
 retraction takes the target out again.
 
-Undo (ruling 11). The undoable acts of a device are its `record`,
-`correct` and `retract` entries with cause `scorer`. Undo entries are
-not undoable acts, so undoing twice goes further back and never undoes
-the first undo. The setup is never undoable. Undo on device D retracts
-D's undoable act with the highest identifier that is still in force.
-Acts of other devices are never candidates, so an act another device
-wrote in between is untouched (section 13.7). Undoing an undo (redo) is
+Undo (ruling 11, changed by the owner on 2026-12-30). The undoable acts are
+the `record`, `correct` and `retract` entries with cause `scorer`, whoever
+wrote them. Undo entries are not undoable acts, so undoing twice goes further
+back and never undoes the first undo. The setup is never undoable. Undo
+retracts the undoable act with the highest identifier that is still in force
+in the ledger (section 13.7). Before the change, a device undid only its own
+acts. Nothing is lost by an undo: the act stays in the ledger, and a scorer can
+retract the undo by name. An undo of an undo as an act of its own (redo) is
 later work (section 15).
-
-Added on 2026-12-29 (owner): undo considers the acts of every identifier with
-the same computer's part (section 5.1), so it goes on after a restart. Acts of
-other computers are never candidates.
 
 ### 6.6 Phase 4b: versions
 
@@ -694,7 +686,9 @@ entries mean the same thing after the change:
   correction of the same entry, and for undo across branches. That is
   the design work deferred to the merge (section 15). Both rules can be
   stated over the facts version 1 already stores: identifiers, targets,
-  causes, and each entry's ancestors through `parents`.
+  causes, and each entry's ancestors through `parents`. The design must
+  also ask again whether two people who score at once undo each other's
+  acts (owner, 2026-12-30).
 
 The Lamport counter rule (section 5.1) already covers a writer that has
 seen two branches: its next entry takes one more than the highest
@@ -2773,7 +2767,7 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 
 | Module | Layer | Exports | Imports |
 | --- | --- | --- | --- |
-| `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `computerOf`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKind`, `RetractionCause`, the total order on `EntryId` | domain |
+| `src/domain/ledger.ts` | Domain | `EntryId`, `DeviceId`, `Counter`, `Entry`, `Act`, `Ledger`, `EntryKind`, `RetractionCause`, the total order on `EntryId` | domain |
 | `src/domain/players.ts` | Domain | `PlayerId` (a branded string), `Player` (a `PlayerId` and a name), section 7.8 | domain |
 | `src/domain/game.ts` | Domain | `GameId`, `GameSetup`, `Lineup`, `Team`, `Half`, `RulesProfile`, `CallReason` | domain |
 | `src/domain/game-status.ts` | Domain | `GameStatus`, `GameStatusTag`, `GameEndReason` | domain |
@@ -3131,7 +3125,7 @@ two.
 | Write order and what a writer saw (`parents` as a set) | Lamport 1978, as above, the "happened before" relation; not verified by the coordinator | Adapted: each entry lists the heads it saw, so its ancestors are its causal past. Under the baton there is one parent. |
 | Game order: anchors, the order of siblings and the tombstones | Ruling R20 states the sibling rule and stores an insert-before as an insert after the entry before X. Roh, H.-G., Jeon, M., Kim, J.-S., Lee, J., "Replicated abstract data types: Building blocks for collaborative applications," Journal of Parallel and Distributed Computing 71(3), 2011, pp. 354-368, its RGA insert and delete operations; the tree form from Attiya, H., Burckhardt, S., Gotsman, A., Morrison, A., Yang, H., Zawirski, M., "Specification and Complexity of Collaborative Text Editing," PODC 2016, pp. 259-268. Neither verified by the coordinator, and no section is given (ruling R17) | Adapted: Lamport identifiers replace RGA's s4vector timestamps; each element is a ledger entry holding a list of events; there is no concurrency under the baton, so only the sibling rule and tombstones are used. |
 | Version in force | Shapiro, M., Preguiça, N., Baquero, C., Zawirski, M., "A comprehensive study of Convergent and Commutative Replicated Data Types," INRIA Research Report RR-7506, 2011, its LWW-Register specification; the same authors' "Conflict-free Replicated Data Types," SSS 2011, LNCS 6976, pp. 386-400. Neither verified by the coordinator | Adapted: the register's candidates are only the in-force corrections, so retracting the newest brings back the one before it. |
-| In force under retraction and undo | None published; the rule is ruling 11's text: retract the device's newest undoable act, and retracting a retraction restores its target. | Invented, because the owner stated the rule and no published undo scheme states it for a ledger of acts. The standard alternative is Logoot-Undo's visibility degree (Weiss, S., Urso, P., Molli, P., "Logoot-Undo: Distributed Collaborative Editing System on P2P Networks," IEEE Transactions on Parallel and Distributed Systems 21(8), 2010, pp. 1162-1174; not verified by the coordinator). It costs a counter per element with its own merge rules, which pay off only under concurrency. |
+| In force under retraction and undo | None published; the rule is ruling 11's text as changed on 2026-12-30: retract the newest undoable act, and retracting a retraction restores its target. | Invented, because the owner stated the rule and no published undo scheme states it for a ledger of acts. The standard alternative is Logoot-Undo's visibility degree (Weiss, S., Urso, P., Molli, P., "Logoot-Undo: Distributed Collaborative Editing System on P2P Networks," IEEE Transactions on Parallel and Distributed Systems 21(8), 2010, pp. 1162-1174; not verified by the coordinator). It costs a counter per element with its own merge rules, which pay off only under concurrency. |
 | Phase 3 (each act as of its writing) | None published | Invented, because a ledger written by the decide functions must fold to what they allowed, and no source covers decide functions of this kind. The standard alternative is to check acts against the final ledger only, which accepts an act its writer could never have written. |
 | Fork and conflict detection | None published | Invented: two children of one parent are a fork, and one identifier with two contents is a conflict. Under the baton the parent chain already gives write order, so no extra structure is needed. The standard alternative is version vectors (Parker, D. S., et al., "Detection of Mutual Inconsistency in Distributed Systems," IEEE Transactions on Software Engineering SE-9(3), 1983, pp. 240-247; not verified by the coordinator). They cost a vector per entry and detect the same forks under the baton. Content-addressed identifiers would detect conflicts too, but ruling 4 fixes the identifier as (device, counter). |
 | Full diagnostic with conflicts (known fields, section 6.2) | None published | Invented, because no source covers diagnostics over a ledger whose identifiers clash. The standard alternative is to stop at the first conflict, which loses independent defects and breaks ruling R15. |
@@ -3682,8 +3676,9 @@ Prefix: `1@A`. D1 at the plate.
 | (handoff to B) | | | | |
 | `7@B` | B | record, anchor `4@A`: ball | B B B | 3-0 |
 | (handoff back to A) | | | | |
-| `8@A` | A | retract `6@A`, cause undo | B C B B | 3-1 |
-| `9@A` | A | retract `5@A`, cause undo | B C F B | 2-2 |
+| `8@A` | A | retract `7@B`, cause undo | B B | 2-0 |
+| `9@A` | A | retract `6@A`, cause undo | B C B | 2-1 |
+| `10@A` | A | retract `5@A`, cause undo | B C F | 1-2 |
 
 The state after every event of the final effective sequence (top of the
 first, no outs, bases empty, D1 at the plate):
@@ -3693,21 +3688,19 @@ first, no outs, bases empty, D1 at the plate):
 | `2@A#0` ball | 1-0 |
 | `3@A#0` called strike | 1-1 |
 | `4@A#0` foul (original version again) | 1-2 |
-| `7@B#0` ball | 2-2 |
 
-- The first undo, `8@A`: `3@A` is out of force, retracted by `6@A`,
-  so A's undoable acts in force are `2@A`, `4@A`, `5@A` and `6@A`. The
-  newest is `6@A`. Retracting it brings `3@A` back.
+- The first undo, `8@A`: the undoable acts in force are `2@A`, `4@A`,
+  `5@A`, `6@A` and `7@B`. The newest is `7@B`, which device B wrote, and
+  undo takes it back.
 - The second undo, `9@A`: `8@A` is an undo and never a candidate. The
-  candidates are `2@A`, `3@A`, `4@A`, `5@A`; the newest is `5@A`, the
-  correction. Retracting it brings back the version before it, the
-  original foul of `4@A` (ruling 11).
-- `7@B`, written by B between A's acts, is never a candidate for A's
-  undo and stays in force.
+  newest candidate is `6@A`. Retracting it brings `3@A` back.
+- The third undo, `10@A`: the candidates are `2@A`, `3@A`, `4@A` and
+  `5@A`; the newest is `5@A`, the correction. Retracting it brings back
+  the version before it, the original foul of `4@A` (ruling 11).
 - A `correct` aimed at `3@A` while `6@A` was in force (after `6@A`
-  and before `8@A`) is refused by `decideCorrect` with
+  and before `9@A`) is refused by `decideCorrect` with
   `CorrectionOfRetracted { target: 3@A }`, and nothing is written. After
-  `8@A` the same correction is accepted, because the undo brought `3@A`
+  `9@A` the same correction is accepted, because the undo brought `3@A`
   back.
 
 ### 13.8 Calling the game
@@ -4048,7 +4041,7 @@ and a second generator that breaks them on purpose.
 | L5 | One identifier with two contents is `IdentifierConflict` with that identifier. | Unit test per field: change one field of a copy (the parent, the anchor, one event) and expect the conflict with its `id`. | A check that compared only the act would miss a copy with a different parent. |
 | L6 | Every fork is detected with both children. | Property P4: for any valid ledger and two acts written after the same head by different devices, the fold returns `Fork { parent, children }` with both. | Branches of different lengths (one entry on A, three on B) with different counters: a check that compared the heads' counters would miss it. |
 | L7 | Each fold refusal of section 6.9 fires on its own case and reports its identifiers. | One unit test per row of section 6.9. Each asserts the tag with every reported field, and that no other refusal fires. | A missing target that came back as `ReferenceCycle`, or a fork reported as `IdentifierConflict`, fails. |
-| L8 | Undo and corrections compose as rulings 10 and 11 say. | Section 13.7 as a test, with the effective events asserted after each entry. Property P5: for any valid ledger and device, an act followed by an undo gives the same effective events as before the act. The two may come from two openings on one computer (2026-12-29). | An undo of a correction that left the correction in force; an undo that redid the previous undo; a correction of a retracted entry that was accepted. |
+| L8 | Undo and corrections compose as rulings 10 and 11 say. | Section 13.7 as a test, with the effective events asserted after each entry. Property P5: for any valid ledger and device, an act followed by an undo gives the same effective events as before the act. The act and the undo may come from any two devices (2026-12-30). | An undo of a correction that left the correction in force; an undo that redid the previous undo; a correction of a retracted entry that was accepted. |
 | L9 | Corrections pick the newest version in force. | Unit test: two corrections C1, C2 of X. Retracting C2 gives C1's content; retracting C1 instead gives C2's. | A rule that took the last correction written and ignored retraction would keep C2 after C2's undo. |
 | L10 | Game order is RGA's order, and an insert before X, stored as an insert after the entry before X (ruling R20), lands immediately before X. | Section 13.10's two tables as tests, with the sequence asserted after every entry. Property P6: for any ledger written by the decide functions through any sequence of the scorer's acts (appends, inserts before or after, retractions, undos), take each entry N written as an insert before X, and the walk of section 6.7 with retracted entries included. (a) In the walk just after N is written, N immediately precedes X. (b) In the walk after every later entry, N still precedes X, and every entry between them is a descendant of N in the game-order tree, so it was written after N. A retraction or an undo leaves every anchor as it was, so it never puts an entry between them. When neither N nor X is retracted and no descendant of N with events lies between them, N's events are immediately before X's in the effective sequence. | An order by counter alone puts every insert at the end and fails (a). Ruling R11's rule (anchor on X's anchor) passes a test with only appends and fails (a) in 13.10's second table, where it gives 2 5 4 3. An anchor on the entry before X that skips retracted entries passes the effective-sequence check while the retraction stands, but P6 walks with retracted entries included, and there the walk just after `11@A` is 9 11 [3] 10, so the rule already fails (a) at `11@A`. It fails (b) as well in 13.10's first table at `12@A`: `3@A` comes back between `11@A` and `10@A`, and `3@A` was written before `11@A`, so it is not its descendant. The generator also undoes random retractions so that (b) is exercised on walks where retracted entries come back into force. The weaker form, "N precedes X" alone, accepts R11's 2 5 4 3 and so does not separate. The stronger form, "N stays immediately before X", fails a correct implementation: an insert after `5@A` in 13.10's second table becomes `5@A`'s child and gives 2 4 5 6 3, and an append whose anchor is N, written when X is a retracted entry at the end of the walk, does the same. Both new entries are descendants of N, so (b) holds. |
 | L11 | `parents` is merge-ready with no format change. | Unit tests: the handoff codec round-trips an entry with two parents (`5@A+6@B`); the first core's fold refuses it as `MultipleParents { entry, parents: [5@A, 6@B] }`, together with the `Fork` that two resolved parents always imply (found by T02: both descend from one setup, so some entry between has two children). | A design with a single `parent` field could not decode the two-parent entry at all, so a merge would need a version 2. |

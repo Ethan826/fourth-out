@@ -36,14 +36,11 @@ append.
 An act is named by its device and a counter (event model, section 5.1). If a saved game goes backward, by a power cut or an old copy put back, the server would use the same counter again for another act.
 A copy sent earlier would hold the first one, and the two copies could never be joined.
 
-So a device's identifier has two parts, such as `k7f3/9c2e41`. The first is the computer's, made once and kept in the folder. The second is random and new each time a game is opened, so no identifier is used
-twice. Yjs makes a new client identifier for each session for the same reason. This changes section 5.1, where a device makes one identifier and keeps it. The format does not change, since an identifier is any text.
+So each opening of a game makes a new random identifier, and no identifier is used twice. Yjs makes a new client identifier for each session for the same reason. This changes section 5.1, where a
+device makes one identifier and keeps it. The format does not change, since an identifier is any text.
 
-Undo compares the first part only (owner, 2026-12-29). After a restart it goes on where it stopped, newest act first, because the acts and their writers are in the file. It still never takes back an act of another
-computer or phone. The rule is in one place, `src/features/ledger-index.ts`. In a trial outside the repository, two changed lines and one small function did it: undo went back through three runs, skipped a phone's act, and
-all 2,477 existing core tests passed. An identifier with no slash counts as a whole, so older files mean what they meant.
-
-If the computer's part is lost, a new one is made, the app says so, and undo starts afresh. Nothing else depends on it.
+Undo takes back the newest act in force in the file, whoever recorded it (owner, 2026-12-30). It goes on after a restart, and from one device to another. For one day the design had an undo for each computer,
+with the computer's name as a first part of the identifier. U01 built it, and U02 replaces it. The owner passes one game between a Mac and a phone, and an undo that skipped the other's acts got in the way.
 
 Two copies that went different ways are always a `Fork`. Today `receive` refuses a fork by name, and section 6.10 says how a merge would accept it.
 
@@ -56,7 +53,7 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
 - `FolderLock` holds a lock of the operating system for as long as the server runs, through an exclusive transaction on an empty SQLite file. A second server refuses to start. The system frees the lock
   when the process ends, however it ends. In five trials with twelve starts at once, one got the lock and eleven were refused, and in three trials a killed holder left it free.
   Nothing else opens, lists or removes that file, since closing a second handle to it can free the lock.
-- `RandomIds` makes the identifiers of games and of openings. `ComputerIdentity` keeps the computer's part.
+- `RandomIds` makes the identifiers of games and of openings.
 
 **Program** joins these to the core. It decides nothing about baseball.
 
@@ -69,7 +66,7 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
   answer records nothing twice. Two quick taps have two tokens: the second gets `ViewOutOfDate` and is proposed again, so neither pitch is lost. For a new token it checks the view, works the act out again, requires the same
   entry, writes the file and then answers. After a restart the tokens are gone, and the view is out of date and shows what was saved.
 - `startGame` takes a token in the same way.
-- Program compares the file with the text that this opening last held. If they differ, it writes nothing, says `GameFileChanged` and closes the game. Opening it again reads the file and takes a new second part, so
+- Program compares the file with the text that this opening last held. If they differ, it writes nothing, says `GameFileChanged` and closes the game. Opening it again reads the file and takes a new identifier, so
   an old copy put back under a running server cannot bring an identifier back either.
 - Acts on one game run one after another, by the game's identifier, and so do starting and receiving it.
 - `retrosheetFile` takes the date and the game number from its caller each time. A game does not hold them.
@@ -107,7 +104,7 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 | Create by a link | The same; `link` fails when the name exists | faithful |
 | Refuse a write from an old view | Optimistic concurrency control (Kung and Robinson, 1981) | adapted: the version is the opening and the newest entry |
 | A token for each act | The usual idempotency key of web interfaces | faithful, kept in memory for one opening |
-| A new identifier for each opening | Yjs, from memory; its documentation is read before R01 | adapted: a fixed first part, so that undo goes on |
+| A new identifier for each opening | Yjs, from memory; its documentation is read before R01 | faithful |
 | The lock | SQLite's file locks | faithful |
 | The file's format, and the merge | Event model, sections 11.3 and 6.10 | unchanged |
 
@@ -115,6 +112,7 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 
 1. **R00** (done, 2026-12-29). Effect 4.2.2 with its intake record. It fixes a fault in `Effect.forEach`. Version 4.2.3 came out less than an hour before the upgrade and waits.
 2. **U01** (done, 2026-12-29). Undo by the first part of the identifier, in the core, with section 5.1 and 6.5 of the event model.
+   **U02** replaces it with one undo for the file (owner, 2026-12-30).
 3. **R01.** The services on disk and in memory, with their errors in Domain. It adds `@effect/platform-bun`, reviewed first, extends the recursion audit to the outer layers, and amends section 10 of the event model.
 4. **R02.** Program from the list of games to a saved act, with the table of likely results.
 5. **R03.** Receive, the handoff file, the Retrosheet file and the command. Tests on a real disk kill the process at random moments while it creates and replaces files, start servers together, change a file under the
@@ -125,6 +123,6 @@ Tests of Runtime and Program run locally and not in CI, by the owner's rule of 2
 ## What the owner confirmed, 2026-12-29
 
 1. When two screens have one game open, the second to save is told that the game has moved on, sees the new state, and enters the act again if it still applies.
-2. Undo goes on after a restart, through everything that this Mac recorded in the game.
+2. Undo goes on after a restart, through everything recorded in the game, on any device (changed on 2026-12-30).
 3. The folder is `~/fourth-out/games/`.
 4. A power cut may lose the last acts in this release.
