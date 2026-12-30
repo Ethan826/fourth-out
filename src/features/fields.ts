@@ -1,7 +1,7 @@
 /**
  * Reading the fields of an act without looking at its content: its kind,
- * its anchor, its target and whether its writer may undo it. The fold
- * never looks inside a setup or an event.
+ * its anchor, its target and whether its writer's computer may undo it.
+ * The fold never looks inside a setup or an event.
  */
 import { Match, Option } from "effect"
 import {
@@ -71,8 +71,8 @@ export const isUndo = <S, E>(act: Act<S, E>): boolean =>
   Option.exists(retractionOf(act), isUndoCause)
 
 /**
- * Whether an act is one its writer may undo: a `record`, a `correct`, or
- * a `retract` with cause `scorer`. Undo entries and the setup are not
+ * Whether the writer's computer may undo the act: a `record`, a `correct`,
+ * or a `retract` with cause `scorer`. Setup and undo entries are ineligible
  * (design section 6.5).
  */
 export const isUndoable = <S, E>(act: Act<S, E>): boolean =>

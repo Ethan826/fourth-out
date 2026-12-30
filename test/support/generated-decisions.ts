@@ -51,10 +51,11 @@ export type CommandModel = Pick<GameModel, "played" | "state" | "firstError"> & 
   }
 }
 
-/** Pick an act, device, place, name and content independently from the draw. */
-export const commandFrom = (draw: number, model: CommandModel): Command => {
+/** Draw an act, place, name and content. Draw a writer when none is supplied. */
+export const commandFrom = (
+  draw: number, model: CommandModel, device = (draw & 8) === 0 ? A : B,
+): Command => {
   const kind = draw & 7
-  const device = (draw & 8) === 0 ? A : B
   const named = pickName(draw, model)
   const place = pickPlace(draw, named)
   if (kind === 7) return { kind: "takeBack", device }
@@ -212,8 +213,9 @@ const retractionAct = (
 }
 
 const undoAct = ({ game, active }: GameModel, device: DeviceId) => {
+  const [computer] = device.split("/", 1)
   const candidate = Arr.findLast(game.entries, ({ id, act }) =>
-    id.device === device && active(id) && !isSetup(act) &&
+    id.device.split("/", 1)[0] === computer && active(id) && !isSetup(act) &&
     !(isRetraction(act) && act.cause === RetractionCause.enums.Undo))
   if (Option.isNone(candidate)) {
     return Result.fail(new NothingToUndo({ device }))

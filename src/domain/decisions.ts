@@ -53,9 +53,9 @@ export class AtBatLeftUnfinished extends Data.TaggedError(
   readonly named: EntryId
 }> {}
 
-/** The device has no undoable act in force (design section 6.5). */
+/** The writer's computer has no undoable act in force (section 6.5). */
 export class NothingToUndo extends Data.TaggedError("NothingToUndo")<{
-  /** The writing device for which there is no in-force undo candidate. */
+  /** The full identifier of the writer that requested undo. */
   readonly device: DeviceId
 }> {}
 

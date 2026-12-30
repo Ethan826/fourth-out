@@ -100,9 +100,8 @@ export const inForceAt = <S, E>(
     : { answer: false, known }
 
 /**
- * The act undo on `device` would retract in the prefix: that device's
- * undoable act with the highest identifier still in force, or none
- * (design section 6.5). Another device's acts are never candidates.
+ * The act undo on `device` would retract in the prefix: the newest undoable
+ * act still in force across that computer's openings, or none (section 6.5).
  */
 export const candidateAt = <S, E>(
   prefix: Prefix<S, E>,
