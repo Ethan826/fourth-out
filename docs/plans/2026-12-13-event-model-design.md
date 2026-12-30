@@ -196,6 +196,15 @@ Each entry has an identifier `(device, counter)` (ruling 4).
   for equal counters. This is Lamport's total order with the device
   identifier as the order on processes. Sections 6.6 and 6.7 use it.
 
+Added on 2026-12-29 (owner; `2026-12-29-keeping-games-design.md`): a device
+identifier may have two parts, such as `k7f3/9c2e41`. The text before the
+first slash names the computer and stays the same. The rest is new each time
+a game is opened, so no identifier is used for two acts, even when an old copy
+of a file is put back. An identifier with no slash names a computer as a
+whole, so `mac` and `mac/1` are one computer. In the rule for undo (section
+6.5), and in the check of it (section 6.4), "device" and "writer" mean the
+computer. Everywhere else they mean the whole identifier.
+
 Under the baton every entry is written after every entry already in the
 ledger, so counters across the whole game run 1, 2, 3 and so on, whatever
 device writes them. The first entry's counter is 1. The per-game counter
@@ -509,6 +518,10 @@ D's undoable act with the highest identifier that is still in force.
 Acts of other devices are never candidates, so an act another device
 wrote in between is untouched (section 13.7). Undoing an undo (redo) is
 later work (section 15).
+
+Added on 2026-12-29 (owner): undo considers the acts of every identifier with
+the same computer's part (section 5.1), so it goes on after a restart. Acts of
+other computers are never candidates.
 
 ### 6.6 Phase 4b: versions
 
@@ -4035,7 +4048,7 @@ and a second generator that breaks them on purpose.
 | L5 | One identifier with two contents is `IdentifierConflict` with that identifier. | Unit test per field: change one field of a copy (the parent, the anchor, one event) and expect the conflict with its `id`. | A check that compared only the act would miss a copy with a different parent. |
 | L6 | Every fork is detected with both children. | Property P4: for any valid ledger and two acts written after the same head by different devices, the fold returns `Fork { parent, children }` with both. | Branches of different lengths (one entry on A, three on B) with different counters: a check that compared the heads' counters would miss it. |
 | L7 | Each fold refusal of section 6.9 fires on its own case and reports its identifiers. | One unit test per row of section 6.9. Each asserts the tag with every reported field, and that no other refusal fires. | A missing target that came back as `ReferenceCycle`, or a fork reported as `IdentifierConflict`, fails. |
-| L8 | Undo and corrections compose as rulings 10 and 11 say. | Section 13.7 as a test, with the effective events asserted after each entry. Property P5: for any valid ledger and device, an act followed by an undo gives the same effective events as before the act. | An undo of a correction that left the correction in force; an undo that redid the previous undo; a correction of a retracted entry that was accepted. |
+| L8 | Undo and corrections compose as rulings 10 and 11 say. | Section 13.7 as a test, with the effective events asserted after each entry. Property P5: for any valid ledger and device, an act followed by an undo gives the same effective events as before the act. The two may come from two openings on one computer (2026-12-29). | An undo of a correction that left the correction in force; an undo that redid the previous undo; a correction of a retracted entry that was accepted. |
 | L9 | Corrections pick the newest version in force. | Unit test: two corrections C1, C2 of X. Retracting C2 gives C1's content; retracting C1 instead gives C2's. | A rule that took the last correction written and ignored retraction would keep C2 after C2's undo. |
 | L10 | Game order is RGA's order, and an insert before X, stored as an insert after the entry before X (ruling R20), lands immediately before X. | Section 13.10's two tables as tests, with the sequence asserted after every entry. Property P6: for any ledger written by the decide functions through any sequence of the scorer's acts (appends, inserts before or after, retractions, undos), take each entry N written as an insert before X, and the walk of section 6.7 with retracted entries included. (a) In the walk just after N is written, N immediately precedes X. (b) In the walk after every later entry, N still precedes X, and every entry between them is a descendant of N in the game-order tree, so it was written after N. A retraction or an undo leaves every anchor as it was, so it never puts an entry between them. When neither N nor X is retracted and no descendant of N with events lies between them, N's events are immediately before X's in the effective sequence. | An order by counter alone puts every insert at the end and fails (a). Ruling R11's rule (anchor on X's anchor) passes a test with only appends and fails (a) in 13.10's second table, where it gives 2 5 4 3. An anchor on the entry before X that skips retracted entries passes the effective-sequence check while the retraction stands, but P6 walks with retracted entries included, and there the walk just after `11@A` is 9 11 [3] 10, so the rule already fails (a) at `11@A`. It fails (b) as well in 13.10's first table at `12@A`: `3@A` comes back between `11@A` and `10@A`, and `3@A` was written before `11@A`, so it is not its descendant. The generator also undoes random retractions so that (b) is exercised on walks where retracted entries come back into force. The weaker form, "N precedes X" alone, accepts R11's 2 5 4 3 and so does not separate. The stronger form, "N stays immediately before X", fails a correct implementation: an insert after `5@A` in 13.10's second table becomes `5@A`'s child and gives 2 4 5 6 3, and an append whose anchor is N, written when X is a retracted entry at the end of the walk, does the same. Both new entries are descendants of N, so (b) holds. |
 | L11 | `parents` is merge-ready with no format change. | Unit tests: the handoff codec round-trips an entry with two parents (`5@A+6@B`); the first core's fold refuses it as `MultipleParents { entry, parents: [5@A, 6@B] }`, together with the `Fork` that two resolved parents always imply (found by T02: both descend from one setup, so some entry between has two children). | A design with a single `parent` field could not decode the two-parent entry at all, so a merge would need a version 2. |
