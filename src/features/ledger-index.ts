@@ -8,6 +8,8 @@ import { Array as Arr, HashMap, Option, Record as Rec, pipe } from "effect"
 import type { GameId } from "../domain/game.ts"
 import {
   EntryKind,
+  computerOf,
+  type DeviceId,
   type Entry,
   type EntryId,
   type RetractAct,
@@ -40,7 +42,8 @@ export interface RootSetup<S> extends Version<S> {
 export type Groups = Rec.ReadonlyRecord<string, ReadonlyArray<EntryId>>
 
 /**
- * Lookups over sealed entries, each keyed by {@link keyOf}. Every lookup
+ * Lookups over sealed entries, keyed by {@link keyOf} for entries and
+ * {@link computerOf} for undo groups. Every lookup
  * sits in an ECMAScript private field, so no literal or copy type-checks
  * as an index. The class has no public member at all, so no assignment,
  * alias or property definition on an index reaches what it holds; it is
@@ -60,7 +63,7 @@ class Index<S, E> {
   readonly #retractors: Groups
   /** The `record` entries anchored on each entry, newest first. */
   readonly #children: Groups
-  /** Each device's undoable acts, newest first (design section 6.5). */
+  /** Each computer's undoable acts across openings, newest first (6.5). */
   readonly #undoable: Groups
   /** The subject of each `correct` entry (design section 6.6). */
   readonly #subjects: HashMap.HashMap<string, EntryId>
@@ -72,7 +75,7 @@ class Index<S, E> {
     this.#writeIndex = Arr.reduce(entries, HashMap.empty(), withDepth)
     this.#retractors = groupedBy(entries, targetOfRetraction)
     this.#children = Rec.map(groupedBy(entries, anchorOfEntry), Arr.reverse)
-    this.#undoable = Rec.map(groupedBy(entries, undoableDevice), Arr.reverse)
+    this.#undoable = Rec.map(groupedBy(entries, undoableComputer), Arr.reverse)
     this.#subjects = Arr.reduce(entries, HashMap.empty(), withSubject)
   }
 
@@ -131,9 +134,9 @@ class Index<S, E> {
   /** See {@link undoableOf}. */
   static undoable<S, E>(
     index: Index<S, E>,
-    device: string,
+    device: DeviceId,
   ): ReadonlyArray<EntryId> {
-    return Arr.map(groupOf(index.#undoable, device), copyId)
+    return Arr.map(groupOf(index.#undoable, computerOf(device)), copyId)
   }
 
   /** See {@link subjectOf}. */
@@ -146,7 +149,8 @@ class Index<S, E> {
 }
 
 /**
- * Lookups over a structurally sound ledger, each keyed by {@link keyOf}.
+ * Lookups over a structurally sound ledger, keyed by {@link keyOf} for
+ * entries and {@link computerOf} for undo groups.
  * Only {@link indexEntries} makes one.
  */
 export type LedgerIndex<S, E> = Index<S, E>
@@ -204,10 +208,13 @@ export const childrenOf = <S, E>(
   key: string,
 ): ReadonlyArray<EntryId> => Index.children(index, key)
 
-/** Copies of the undoable acts of `device`, newest first (section 6.5). */
+/**
+ * Copies of the undoable acts of this writer's computer, newest first
+ * (section 6.5). Empty when the computer has no undoable acts.
+ */
 export const undoableOf = <S, E>(
   index: LedgerIndex<S, E>,
-  device: string,
+  device: DeviceId,
 ): ReadonlyArray<EntryId> => Index.undoable(index, device)
 
 /** A copy of the subject of the `correct` entry under `key` (6.6). */
@@ -312,9 +319,9 @@ const retractionTargetKey = (act: RetractAct): string => keyOf(act.target)
 const anchorOfEntry = <S, E>(entry: Entry<S, E>) =>
   Option.map(anchorOf(entry.act), keyOf)
 
-/** The device of an undoable entry, as a key. */
-const undoableDevice = <S, E>(entry: Entry<S, E>) =>
-  isUndoable(entry.act) ? Option.some(entry.id.device) : Option.none()
+/** The computer of an undoable entry, as a key. */
+const undoableComputer = <S, E>(entry: Entry<S, E>) =>
+  isUndoable(entry.act) ? Option.some(computerOf(entry.id.device)) : Option.none()
 
 /**
  * The subjects of earlier corrections, with this one's added: the target

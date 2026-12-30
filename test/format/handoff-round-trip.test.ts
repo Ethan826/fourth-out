@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Arbitrary, Effect, Option, Predicate, Schema } from "effect"
+import { Arbitrary, Array as Arr, Effect, Option, Predicate, Schema } from "effect"
 import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
 import { Team, TeamName, type GameSetup } from "../../src/domain/game.ts"
 import { GameEntry } from "../../src/domain/game-ledger.ts"
@@ -8,16 +8,41 @@ import {
 } from "../../src/domain/ledger.ts"
 import { FieldingPosition } from "../../src/domain/positions.ts"
 import {
-  decideCorrect, decideRecord, decideRetract, decideStart,
+  decideCorrect, decideRecord, decideRetract, decideStart, decideUndo,
 } from "../../src/features/decide.ts"
 import { foldLedger } from "../../src/features/fold.ts"
 import { currentState, replay } from "../../src/features/replay.ts"
 import { legalCard, setupWith, type LineupKind } from "../support/cards.ts"
 import { A, B, end, replacement, success } from "../support/decisions.ts"
 import { handoff } from "../support/handoff.ts"
-import { fixtureGame } from "../support/ledger.ts"
+import { fixtureGame, ref, undo } from "../support/ledger.ts"
 import { ball, comment, strike } from "../support/plays.ts"
 import { view } from "../support/step.ts"
+
+it("preserves full writer identifiers through handoff and allows undo after reopening", () => {
+  const mac = ref("1@mac/1").device
+  const phone = ref("3@phone/1").device
+  const setup = setupWith(legalCard("none", "v"), legalCard("none", "h"))
+  const root = success(decideStart(mac, fixtureGame, setup)).entry
+  const first = success(decideRecord([root], mac, {
+    ...replacement(ball), place: end,
+  })).entry
+  const second = success(decideRecord([root, first], phone, {
+    ...replacement(strike), place: end,
+  })).entry
+
+  const decoded = handoff([root, first, second])
+  expect(decoded).toEqual([root, first, second])
+  expect(decoded.map(({ id }) => id))
+    .toEqual([ref("1@mac/1"), ref("2@mac/1"), ref("3@phone/1")])
+  expect(decoded.flatMap(({ parents }) => parents))
+    .toEqual([ref("1@mac/1"), ref("2@mac/1")])
+  expect(decoded.flatMap(({ act }) => Predicate.isTagged(act, EntryKind.enums.Record)
+    ? [act.anchor] : Arr.empty())).toEqual([ref("1@mac/1"), ref("2@mac/1")])
+  const reopening = ref("4@mac/2").device
+  expect(success(decideUndo(decoded, reopening)).entry)
+    .toEqual(undo("4@mac/2", "3@phone/1", "2@mac/1"))
+})
 
 const validEntry = Arbitrary.schema(GameEntry)
 const smallLedger = Arbitrary.array(validEntry, { minLength: 1, maxLength: 5 })

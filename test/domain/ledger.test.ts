@@ -5,15 +5,28 @@
 // 5.1 says. Claim V1, for these three vocabularies and every later one,
 // is in test/domain/vocabularies.test.ts.
 import { describe, expect, it } from "@effect/vitest"
-import { Array as Arr, Order, Result, Schema, SchemaAST } from "effect"
+import { Array as Arr, Order, Result, Schema, SchemaAST, String as Text } from "effect"
 import {
   Entry,
   EntryId,
   EntryIdOrder,
   EntryKind,
+  DeviceId,
+  computerOf,
   type Entry as EntryType,
 } from "../../src/domain/ledger.ts"
 import { ref } from "../support/ledger.ts"
+
+it.each([
+  ["mac/1", "mac"], ["mac", "mac"], ["mac/", "mac"], ["mac/1/2", "mac"],
+  ["/1", Text.empty], [Text.empty, Text.empty],
+])("finds the computer part of %j", (device, expected) => {
+  expect(computerOf(DeviceId.make(device))).toBe(expected)
+})
+
+it("orders openings by the full device identifier at equal counters", () => {
+  expect(EntryIdOrder(ref("2@mac/1"), ref("2@mac/2"))).toBe(-1)
+})
 
 /** Entries whose setup and events are strings. */
 const StringEntry = Entry(Schema.String, Schema.String)

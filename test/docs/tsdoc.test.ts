@@ -76,8 +76,9 @@ declare const process: { cwd: () => string }
  * S04b adds 23 exports for joined plays, choices and runner-button readiness.
  * S04c adds seven exports for moved events and at-bat replacements.
  * S04d adds 27 exports for result lookup, menu actions and their checks.
+ * U01 adds computerOf for undo across openings.
  */
-const exportsAddedByT02 = 817
+const exportsAddedByT02 = 818
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

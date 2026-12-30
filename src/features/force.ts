@@ -47,9 +47,8 @@ export const inForceTable = <S, E>(
 }
 
 /**
- * The act undo on `device` would retract: that device's undoable act with
- * the highest identifier still in force, or none (design section 6.5).
- * Another device's acts are never candidates (section 13.7).
+ * The act undo on `device` would retract: the newest undoable act still
+ * in force across that computer's openings, or none (design section 6.5).
  */
 export const undoCandidate = <S, E>(
   ledger: StructuredLedger<S, E>,

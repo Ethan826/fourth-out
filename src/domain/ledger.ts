@@ -3,7 +3,7 @@
  * that decode them (design section 5). The setup and the event are type
  * parameters here; T03 supplies `GameSetup` and `GameEvent`.
  */
-import { Order, Schema } from "effect"
+import { Option, Order, Schema, String } from "effect"
 import type { Array as Arr } from "effect"
 import { GameId } from "./game.ts"
 
@@ -39,13 +39,26 @@ export type RetractionCause = typeof RetractionCause.Type
 export type ReferenceRole = typeof ReferenceRole.Type
 
 /**
- * A device's identifier: a string the device makes once and keeps, never
- * shared with another device (design section 5.1).
+ * The full identifier of a writer, any text including empty text. A writer
+ * can use a new identifier on each opening (design section 5.1).
  */
 export const DeviceId = Schema.String.pipe(Schema.brand("DeviceId"))
 
-/** A device's identifier. */
+/** The full identifier of a writer, including its opening when present. */
 export type DeviceId = typeof DeviceId.Type
+
+const openingSeparator = "/"
+
+/**
+ * The computer that owns this writer's undo history (section 5.1): the text
+ * before the first slash, or the whole identifier when there is no slash.
+ * The computer's part may be empty.
+ */
+export const computerOf = (device: DeviceId): string =>
+  Option.match(String.indexOf(device, openingSeparator), {
+    onNone: () => device,
+    onSome: (separator) => String.slice(device, 0, separator),
+  })
 
 /**
  * A Lamport counter, a whole number from 1 (design section 5.1; Lamport
@@ -61,7 +74,7 @@ export type Counter = typeof Counter.Type
 
 /** An entry's combined identifier (design section 5.1). */
 export const EntryId = Schema.Struct({
-  /** The identifier the writing device makes once and keeps for itself. */
+  /** The writer's full identifier, including its opening when present. */
   device: DeviceId,
   /**
    * The writer's positive Lamport counter, one more than the highest it holds

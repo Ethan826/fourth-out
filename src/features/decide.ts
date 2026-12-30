@@ -110,7 +110,10 @@ export const decideRetract = (
     return yield* retract(seen, target.id, RetractionCause.enums.Scorer)
   }))
 
-/** Take this device's newest undoable act back (design sections 6.5, 8.10). */
+/**
+ * Take back the computer's newest undoable act in force across openings,
+ * or refuse with NothingToUndo (design sections 6.5, 8.10).
+ */
 export const decideUndo = (
   entries: Iterable<GameEntry>,
   device: DeviceId,

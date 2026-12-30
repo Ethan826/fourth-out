@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import { Option, Predicate, Result } from "effect"
-import { RetractionCause, type DeviceId } from "../../src/domain/ledger.ts"
+import { EntryKind, RetractionCause, type DeviceId } from "../../src/domain/ledger.ts"
 import { PendingResult } from "../../src/domain/pitch.ts"
 import { ResultChoice } from "../../src/domain/result-menu.ts"
 import { NothingToUndo, decideRecord, decideRetract, decideUndo, type Decided } from "../../src/features/decide.ts"
@@ -77,8 +77,9 @@ const editOlder = (model: GameModel, device: DeviceId, draw: number) => {
 
 const removeEntry = (model: GameModel, device: DeviceId, draw: number, undo: boolean) => {
   const entries = model.game.entries
+  const computer = device.split("/", 1)[0]
   const candidates = entries.slice(1).filter(({ id, act }) =>
-    model.active(id) && (!undo || (id.device === device &&
+    model.active(id) && (!undo || (id.device.split("/", 1)[0] === computer &&
       (!Predicate.isTagged(act, kind.Retract) || act.cause === RetractionCause.enums.Scorer))))
   const target = undo ? candidates.at(-1) : candidates[draw % candidates.length]
   if (!target) return undo ? {
@@ -93,8 +94,7 @@ const removeEntry = (model: GameModel, device: DeviceId, draw: number, undo: boo
   }
 }
 
-const command = (model: GameModel, draw: number): Trial | undefined => {
-  const device = (draw & 16) === 0 ? A : B
+const command = (model: GameModel, draw: number, device: DeviceId): Trial | undefined => {
   const category = draw & 15
   const content = draw >>> 5
   if (model.state.plateAppearance.pending === counts.PitchHitBatter && category >= 8) {
@@ -184,14 +184,27 @@ const actionGroups = [
   [resultKind.HitByPitch, choices.KeptAtPlate, [24, 29], [9, 21]],
 ] as const
 
-const compare = (seed: number, count: (key: string, amount?: number) => void) => {
+const menuDraws = (seed: number) => {
   const draw = chooser(seed)
+  return Array.from({ length: commandsPerDraw }, () => {
+    const number = draw(0xffffff)
+    return { number, writer: (number & 16) === 0 ? A : B }
+  })
+}
+
+const crossOpeningUndo = "undo of another opening"
+const isRetraction = Predicate.isTagged(EntryKind.enums.Retract)
+
+const compare = (
+  draws: ReadonlyArray<{ readonly number: number; readonly writer: DeviceId }>,
+  count: (key: string, amount?: number) => void,
+) => {
   let entries: Ledger = [root]
   let model = success(modelGame(entries))
   const remember = rememberedMoves()
   checkLatest(entries, model)
-  for (let turn = 0; turn < commandsPerDraw; turn += 1) {
-    const trial = command(model, draw(0xffffff))
+  for (const { number, writer } of draws) {
+    const trial = command(model, number, writer)
     if (!trial) continue
     const { attempt, expected } = trial
     expect(attempt).toEqual(expected)
@@ -205,7 +218,10 @@ const compare = (seed: number, count: (key: string, amount?: number) => void) =>
     expectEvents(checkLatest(next, proposed), decided)
     const { moves, older } = remember(model, proposed)
     expect(movedBy(entries, decided)).toEqual(Result.succeed(moves))
-    count(`${trial.covered}/${expected.success.entry.id.device}`)
+    const { id, act } = expected.success.entry
+    count(`${trial.covered}/${id.device}`)
+    if (isRetraction(act) && act.cause === RetractionCause.enums.Undo &&
+        act.target.device !== id.device) count(crossOpeningUndo)
     if (older > 0) count(`older move/${trial.covered}`, older)
     entries = next
     model = proposed
@@ -229,7 +245,7 @@ it.each(groupMinimums.map((minimums, index) => ({ minimums, group: index + 1 }))
     const counted = new Map<string, number>()
     const count = (key: string, amount = 1) => counted.set(key, (counted.get(key) ?? 0) + amount)
     for (let draw = 0; draw < drawsPerGroup; draw += 1) {
-      compare(3 + ((group - 1) * drawsPerGroup + draw) * 11, count)
+      compare(menuDraws(3 + ((group - 1) * drawsPerGroup + draw) * 11), count)
     }
     checkActionCoverage(group, counted)
     coverageCategories.forEach((key, index) => {
@@ -238,3 +254,21 @@ it.each(groupMinimums.map((minimums, index) => ({ minimums, group: index + 1 }))
     })
   },
 )
+
+it("models a fixed menu group with undo across openings", () => {
+  const first = ref("1@mac/1").device
+  const second = ref("1@mac/2").device
+  const phone = ref("1@phone/1").device
+  const counted = new Map<string, number>()
+  compare([
+    { number: 4, writer: first },
+    { number: 1, writer: phone },
+    { number: 7, writer: second },
+    { number: 36, writer: second },
+    { number: 7, writer: first },
+    { number: 68, writer: first },
+    { number: 40, writer: first },
+    { number: 7, writer: second },
+  ], (key, amount = 1) => counted.set(key, (counted.get(key) ?? 0) + amount))
+  expect(counted.get(crossOpeningUndo)).toBeGreaterThanOrEqual(3)
+})
