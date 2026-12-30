@@ -163,7 +163,7 @@ const momentFrom = (
 }
 
 /** The order a stated outcome gives, none on a `reached` outcome. */
-const statedOrder = (outcome: RunnerOutcome): Option.Option<number> =>
+export const statedOrder = (outcome: RunnerOutcome): Option.Option<number> =>
   Match.value(outcome).pipe(
     Match.tag(DestinationKind.enums.Home, ({ order }) => order),
     Match.tag(DestinationKind.enums.Out, ({ order }) => order),

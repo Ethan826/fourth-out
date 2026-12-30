@@ -53,7 +53,7 @@ it.each([
 
 const kinds = GameEventKind.enums
 it.each([
-  ball, throwTo(Base.enums.First), between([balk]), observed(0, 0),
+  ball, throwTo(Base.enums.First), observed(0, 0),
   comment("note"), override(Base.enums.First, "bp"), calledForWeather,
   substitute(Team.enums.VisitingTeam, "pinch", { _tag: SubstitutionRoleTag.enums.PinchHitter }, 1),
   { _tag: kinds.PlacedRunner, player }, { _tag: kinds.BattingOrderAdjustment },
@@ -63,4 +63,12 @@ it.each([
   expect(replaceAtBatEnd(unread, A, named, replacement(event).events))
     .toEqual(Result.fail(new AtBatLeftUnfinished({ named })))
   expect(unread.reads()).toBe(0)
+})
+
+it("reads the ledger before refusing a lone runner play without a third out", () => {
+  const unread = countedEntries(entries)
+  const named = ref("2@A")
+  expect(replaceAtBatEnd(unread, A, named, replacement(between([balk])).events))
+    .toEqual(Result.fail(new AtBatLeftUnfinished({ named })))
+  expect(unread.reads()).toBe(1)
 })

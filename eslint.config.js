@@ -23,6 +23,7 @@ export default buildConfig({
     { constant: "ClickMisfit", module: "src/domain/click-play.ts", names: ["clickBatterPlace", "clickRunnerPlaces", "clickPartBases", "clickDuplicateMainError", "clickRepeatedOut", "clickUnknownOut", "clickMissingOut"] },
     { constant: "ClickResultKind", module: "src/domain/click-play.ts", names: ["clickMisfit", "clickRefused", "clickShortCount", "clickMissingFacts", "clickForceQuestion", "clickUmpireCountQuestion", "clickReady"] },
     { constant: "PitchActKind", module: "src/domain/pitch-act.ts", names: ["pitchActRefused", "pitchActUmpireCountQuestion", "pitchActReady"] },
+    { constant: "ResultChoice", module: "src/domain/result-menu.ts", names: ["mistypedLastPitch", "atBatWentOn", "keptAtPlate", "changeResult", "joinOnPitch"] },
     { constant: "ShortCountFix", module: "src/domain/click-play.ts", names: ["clickMissedPitch", "clickUmpireLostCount"] },
     { constant: "ClickButton", module: "src/domain/click-button.ts", names: ["walkButton", "strikeoutButton", "hitByPitchButton", "intentionalWalkSignaledButton", "homeRunButton", "insideTheParkHomeRunButton", "groundRuleDoubleButton", "catchersInterferenceButton", "droppedFoulFlyButton"] },
     { constant: "ClickFactKind", module: "src/domain/click-play.ts", names: ["clickMainError", "clickRunnerError", "clickRunnerOut"] },
