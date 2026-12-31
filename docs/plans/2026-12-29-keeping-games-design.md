@@ -49,10 +49,11 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
 **Runtime** knows text and folders and nothing about baseball. Domain declares its services and their errors.
 
 - `GameFiles` lists files, reads one, creates one and replaces one. Replacing takes the text last read or written, and refuses with `GameFileChanged` when the file holds something else. Creating writes a
-  temporary file and links it to the new name, which fails when the name exists. Both flush the file and then the folder. Each temporary file has a fresh name and is never listed. Those left by a crash are removed at the start, after the lock is held.
+  temporary file and links it to the new name, which fails when the name exists. Both flush the file and then the folder. A failure after the rename or the link began is `GameFileUncertain`: the new text may be in the file, and the app reads it again before it says anything
+  (owner, 2026-12-30). A file that is not strict UTF-8 is `GameFileNotText`. Each temporary file has a fresh name and is never listed. Those left by a crash are removed at the start, after the lock is held.
 - `FolderLock` holds a lock of the operating system for as long as the server runs, through an exclusive transaction on an empty SQLite file. A second server refuses to start. The system frees the lock
   when the process ends, however it ends. In five trials with twelve starts at once, one got the lock and eleven were refused, and in three trials a killed holder left it free.
-  Nothing else opens, lists or removes that file, since closing a second handle to it can free the lock.
+  Nothing else opens, lists or removes that file, since closing a second handle to it can free the lock. When something else has that name, the start fails and the file is left as it is (owner, 2026-12-30).
 - `RandomIds` makes the identifiers of games and of openings.
 
 **Program** joins these to the core. It decides nothing about baseball.
@@ -96,6 +97,20 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 - A program that edits the file in the millisecond between the check and the rename can lose its edit.
 - The file has no checksum, as section 11.3 says.
 
+## What backs the claims about saving
+
+R01's claim: when a save is reported, its text was put in the file whole. When it is reported as not saved, it was not. The file is never part of a text, whenever the process is killed or a file call
+fails. A power cut can break this, and so can another program's edit between the check and the rename.
+
+| Evidence | In R01 |
+| --- | --- |
+| Tests on the real disk | A writer is killed at random moments. The same test must fail on a writer that writes in place |
+| Every case within bounds | Up to 4 saves in a row with one trouble in each, or 2 saves with two, over the real steps and a pretend disk |
+| A proof about a model | None. The owner approved this exception on 2026-12-30 |
+
+So the claim, once the first two pass, is accepted without a proof. Whether a longer run of saves, or a save with more than two troubles, could break it is not known. R02 brings its own table, for the
+tokens and the identifiers.
+
 ## Provenance
 
 | Part | Source | Fidelity |
@@ -104,7 +119,7 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 | Create by a link | The same; `link` fails when the name exists | faithful |
 | Refuse a write from an old view | Optimistic concurrency control (Kung and Robinson, 1981) | adapted: the version is the opening and the newest entry |
 | A token for each act | The usual idempotency key of web interfaces | faithful, kept in memory for one opening |
-| A new identifier for each opening | Yjs, from memory; its documentation is read before R01 | believed faithful; still to be checked |
+| A new identifier for each opening | Yjs, whose documentation says that a client identifier "should not be reused across sessions" (docs.yjs.dev/api/y.doc, read on 2026-12-30) | faithful |
 | The lock | SQLite's file locks | faithful |
 | The file's format, and the merge | Event model, sections 11.3 and 6.10 | unchanged |
 
@@ -113,7 +128,8 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 1. **R00** (done, 2026-12-29). Effect 4.2.2 with its intake record. It fixes a fault in `Effect.forEach`. Version 4.2.3 came out less than an hour before the upgrade and waits.
 2. **U01** (done, 2026-12-29). Undo by the first part of the identifier, in the core, with section 5.1 and 6.5 of the event model.
    **U02** (done, 2026-12-30) replaced it with one undo for the file.
-3. **R01.** The services on disk and in memory, with their errors in Domain. It adds `@effect/platform-bun`, reviewed first, extends the recursion audit to the outer layers, and amends section 10 of the event model.
+3. **R01.** The services on disk and in memory, with their errors in Domain. It adds no package (owner, 2026-12-30): `@effect/platform-bun` brings `@types/node`, which this project
+   does not allow, and about a dozen file calls are enough. It extends the recursion audit to the outer layers, and amends section 10 of the event model.
 4. **R02.** Program from the list of games to a saved act, with the table of likely results.
 5. **R03.** Receive, the handoff file, the Retrosheet file and the command. Tests on a real disk kill the process at random moments while it creates and replaces files, start servers together, change a file under the
    server, repeat a commit, and put an old copy back. Real games then run act by act and are compared with the core alone.
