@@ -2827,6 +2827,8 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/click-play.ts` | Features | `playFor`; its parts are in the other `click-*.ts` files (section 8.14) | domain, features |
 | `src/format/likely-results/index.ts` | Format | `decodeLikelyResults`, `encodeLikelyResults`; the refusals are in `lines.ts` (section 8.13) | domain |
 | `src/format/handoff/index.ts` | Format | `encodeLedger`, `decodeLedger`, and the refusals of section 11.3 in `errors.ts` (T07b) | domain |
+| `src/domain/scorer-intent.ts` | Domain | `ScorerIntent`, `ScorerIntentKind`, `ScorerAnswerKind` (R02a) | domain |
+| `src/features/propose-act.ts` | Features | `proposeAct`, `ScorerAnswer`; a pitch and a click are tried in `scorer-record.ts` (R02a) | domain, features |
 | `src/domain/game-files.ts` | Domain | `GameFileName`, `GameFileStore`, `GameFiles`; the errors are in `game-file-errors.ts` (R01) | domain |
 | `src/domain/folder-lock.ts` | Domain | `FolderLock`, `LockedFolder` and the three refusals of a start (R01) | domain |
 | `src/domain/random-ids.ts` | Domain | `RandomIds`, `RandomIdsUnavailable` (R01) | domain |

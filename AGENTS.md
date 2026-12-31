@@ -34,7 +34,8 @@ that it would move to another batter are listed (S04c). The latest strikeout, wa
 that takes it back or changes it, and an older at-bat may end with a runner's third out (S04d).
 Undo takes back the newest act in the game, whoever recorded it (U02). Runtime
 keeps text files so that a crash never leaves half a file, holds one lock on their folder, and makes random
-identifiers; nothing calls it yet (R01). The order of the rest is in
+identifiers; nothing calls it yet (R01). One function turns what the scorer did into a question, a refusal
+or a proposed act; nothing calls it yet (R02a). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
