@@ -192,9 +192,16 @@ const menuDraws = (seed: number) => {
   })
 }
 
-const supplementalSeeds = new Map<number, ReadonlyArray<number>>([
-  [1, [212]], [4, [641]], [8, [575]], [9, [80, 641]], [15, [3]],
-  [27, [3]], [29, [25]], [31, [3]], [32, [3]],
+// Extra histories for the groups whose own draws miss a required case. Each
+// is a seed and how many of its commands to run. Two commands reach an
+// intentional walk with a runner play joined on A (seed 8), or a strikeout
+// whose last pitch is taken back on B (seed 409). Full histories put group 9
+// over GitHub's time limit.
+const supplementalDraws = new Map<number, ReadonlyArray<readonly [seed: number, commands: number]>>([
+  [1, [[212, commandsPerDraw]]], [4, [[8, 2]]], [8, [[575, commandsPerDraw]]],
+  [9, [[409, 2], [8, 2]]], [15, [[3, commandsPerDraw]]],
+  [27, [[3, commandsPerDraw]]], [29, [[25, commandsPerDraw]]],
+  [31, [[3, commandsPerDraw]]], [32, [[3, commandsPerDraw]]],
 ])
 
 // Record a strikeout and a pitch, hide the pitch, then remove the strikeout
@@ -259,8 +266,8 @@ it.each(groupMinimums.map((minimums, index) => ({ minimums, group: index + 1 }))
     for (let draw = 0; draw < drawsPerGroup; draw += 1) {
       compare(menuDraws(3 + ((group - 1) * drawsPerGroup + draw) * 11), count)
     }
-    for (const seed of supplementalSeeds.get(group) ?? Arr.empty()) {
-      compare(menuDraws(seed), count)
+    for (const [seed, commands] of supplementalDraws.get(group) ?? Arr.empty()) {
+      compare(menuDraws(seed).slice(0, commands), count)
     }
     if (group === 4 || group === 6) compare(undoHiddenPitchDraw, count)
     checkActionCoverage(group, counted)
