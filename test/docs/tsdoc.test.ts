@@ -78,8 +78,9 @@ declare const process: { cwd: () => string }
  * S04d adds 27 exports for result lookup, menu actions and their checks.
  * U02 removes computerOf when undo becomes ledger-wide.
  * R01 adds the game-file services, their errors, and the Runtime storage layers.
+ * The lock relies on SQLite and no longer exports a folder identity.
  */
-const exportsAddedByT02 = 865
+const exportsAddedByT02 = 864
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

@@ -4,6 +4,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, symlinkS
 import { GameFileChanged, GameFileOperation, GameTextNotUnicode } from "../../src/domain/game-file-errors.ts"
 import { GameFiles } from "../../src/domain/game-files.ts"
 import { diskGameFiles } from "../../src/runtime/disk-game-files.ts"
+import type { FileCalls } from "../../src/runtime/file-calls.ts"
 import { folderLockLayer } from "../../src/runtime/folder-lock.ts"
 import { nodeFileCalls } from "../../src/runtime/node-files.ts"
 import { fixedBytes, gameName, inStore, temporaryName, withFolder } from "./fixtures.ts"
@@ -32,7 +33,7 @@ it.effect("startup removes only plain files whose temporary name matches exactly
 
 it.effect("a temporary collision fails once and keeps the preexisting bytes", () =>
   withFolder((folder) => Effect.gen(function* () {
-    const files = yield* diskGameFiles(nodeFileCalls(folder), fixedBytes)
+    const files = yield* diskGameFiles(nodeFileCalls, fixedBytes)
     writeFileSync(`${folder}/${temporaryName}`, "preexisting")
     expect(yield* Effect.result(files.create(gameName, "new"))).toMatchObject({
       failure: { _tag: "GameFileFailed", operation: GameFileOperation.enums.Prepare },
@@ -44,12 +45,11 @@ it.effect("a temporary collision fails once and keeps the preexisting bytes", ()
 
 it.effect("invalid text or before performs no file call and asks for no random bytes", () =>
   withFolder((folder) => Effect.gen(function* () {
-    const real = nodeFileCalls(folder)
-    const files = yield* diskGameFiles({
-      ...real,
+    const files = yield* diskGameFiles((locked) => ({
+      ...nodeFileCalls(locked),
       reserve: () => Effect.die("invalid input tried to reserve a name"),
       read: () => Effect.die("invalid input tried to read the game"),
-    }, () => Effect.die("invalid input requested random bytes"))
+    }), () => Effect.die("invalid input requested random bytes"))
     const failure = Result.fail(new GameTextNotUnicode({ name: gameName }))
     expect(yield* Effect.result(files.create(gameName, "\ud800"))).toEqual(failure)
     expect(yield* Effect.result(files.replace(gameName, "\udfff", "valid"))).toEqual(failure)
@@ -68,47 +68,67 @@ it.effect("an interrupted active save finishes and an interrupted waiter never m
 
 const twoSaves = (folder: string, interrupt: boolean) => Effect.gen(function* () {
   writeFileSync(`${folder}/${gameName}`, "original")
-  const real = nodeFileCalls(folder)
   const entered = yield* Deferred.make<undefined>()
   const release = yield* Deferred.make<undefined>()
-  let reservations = 0
-  const files = yield* diskGameFiles({
-    ...real,
-    reserve: (name) => Effect.suspend(() => {
-      reservations++
-      return real.reserve(name)
-    }),
-    write: (handle, bytes) => Effect.gen(function* () {
-      yield* Deferred.succeed(entered, undefined)
-      yield* Deferred.await(release)
-      yield* real.write(handle, bytes)
-    }),
+  const trace: Array<keyof FileCalls<unknown>> = []
+  const files = yield* diskGameFiles((locked) => {
+    const real = nodeFileCalls(locked)
+    return traceCalls({
+      ...real,
+      write: (handle, bytes) => Effect.gen(function* () {
+        yield* Deferred.succeed(entered, undefined)
+        yield* Deferred.await(release)
+        yield* real.write(handle, bytes)
+      }),
+    }, trace)
   }, fixedBytes)
+  expect(trace.splice(0)).toEqual(["plainNames"])
 
   yield* Effect.gen(function* () {
     const first = yield* Effect.forkChild(files.replace(gameName, "original", "winner"), { startImmediately: true })
     yield* Deferred.await(entered)
+    const firstWrite = trace.slice()
     const second = yield* Effect.forkChild(files.replace(gameName, "original", "loser"), { startImmediately: true })
-    expect(reservations).toBe(1)
+    expect(trace, "the waiter makes no file call before the active write is released").toEqual(firstWrite)
     if (interrupt) {
       yield* Effect.forkChild(Fiber.interrupt(first), { startImmediately: true })
       yield* Effect.forkChild(Fiber.interrupt(second), { startImmediately: true })
-      expect(reservations).toBe(1)
+      expect(trace).toEqual(["reserve", "write"])
     }
     yield* Deferred.succeed(release, undefined)
     const firstExit = yield* Fiber.await(first)
     const secondExit = yield* Fiber.await(second)
+    const firstCalls = ["reserve", "write", "flushFile", "close", "read", "rename", "flushFolder", "remove"]
     if (interrupt) {
       expect(Exit.hasInterrupts(firstExit)).toBe(true)
       expect(Exit.hasInterrupts(secondExit)).toBe(true)
-      expect(reservations).toBe(1)
+      expect(trace, "the interrupted waiter never calls the filesystem").toEqual(firstCalls)
     } else {
       expect(firstExit).toEqual(Exit.succeed(undefined))
       expect(Exit.isFailure(secondExit) && Cause.findErrorOption(secondExit.cause)).toMatchObject({
         value: new GameFileChanged({ name: gameName }),
       })
-      expect(reservations).toBe(2)
+      expect(trace).toEqual([...firstCalls, "reserve", "write", "flushFile", "close", "read", "remove"])
     }
     expect(readFileSync(`${folder}/${gameName}`, "utf8")).toBe("winner")
   }).pipe(Effect.ensuring(Deferred.succeed(release, undefined)))
 }).pipe(Effect.provide(folderLockLayer(folder)))
+
+const traceCalls = <Handle>(calls: FileCalls<Handle>, trace: Array<keyof FileCalls<unknown>>): FileCalls<Handle> => {
+  const note = <A, E>(name: keyof FileCalls<unknown>, call: Effect.Effect<A, E>) => Effect.suspend(() => {
+    trace.push(name)
+    return call
+  })
+  return {
+    plainNames: note("plainNames", calls.plainNames),
+    reserve: (name) => note("reserve", calls.reserve(name)),
+    write: (handle, bytes) => note("write", calls.write(handle, bytes)),
+    flushFile: (handle) => note("flushFile", calls.flushFile(handle)),
+    close: (handle) => note("close", calls.close(handle)),
+    read: (name) => note("read", calls.read(name)),
+    link: (temporary, name) => note("link", calls.link(temporary, name)),
+    rename: (temporary, name) => note("rename", calls.rename(temporary, name)),
+    flushFolder: note("flushFolder", calls.flushFolder),
+    remove: (name) => note("remove", calls.remove(name)),
+  }
+}

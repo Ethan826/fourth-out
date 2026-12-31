@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Array as Arr, Effect, Result } from "effect"
+import { Array as Arr, Effect, Predicate, Result } from "effect"
 import { linkSync, lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs"
 import { DatabaseSync } from "node:sqlite"
 import { FolderInUse, FolderLock } from "../../src/domain/folder-lock.ts"
@@ -33,6 +33,8 @@ it.live("a refused second scope cannot unlock the first scope for a third proces
       const third = yield* child(["lock", folder])
       expect(yield* third.line(0)).toBe("busy")
     }).pipe(Effect.provide(folderLockLayer(folder)))
+    const reopened = yield* Effect.result(FolderLock.pipe(Effect.provide(folderLockLayer(folder))))
+    expect(Result.isSuccess(reopened), "the same process can reacquire the released lock").toBe(true)
     const next = yield* child(["lock", folder])
     expect(yield* next.line(0)).toBe("held")
   }))),
@@ -95,7 +97,7 @@ it.effect("leaves a foreign SQLite sidecar intact instead of letting SQLite reco
   })),
 )
 
-it.effect("refuses a database containing someone else's tables and leaves its bytes intact", () =>
+it.effect("refuses a WAL database containing someone else's tables and leaves its bytes intact", () =>
   withFolder((folder) => Effect.gen(function* () {
     const path = `${folder}/${lockEntry}`
     yield* Effect.acquireUseRelease(
@@ -108,6 +110,56 @@ it.effect("refuses a database containing someone else's tables and leaves its by
       failure: { _tag: "FolderLockUnusable", folder },
     })
     expect(readFileSync(path)).toEqual(prior)
+  })),
+)
+
+it.effect("refuses a rollback-journal database containing a table and leaves its bytes intact", () =>
+  withFolder((folder) => Effect.gen(function* () {
+    const path = `${folder}/${lockEntry}`
+    yield* Effect.acquireUseRelease(
+      Effect.sync(() => new DatabaseSync(path)),
+      (database) => Effect.sync(() => { database.exec("CREATE TABLE existing(value TEXT)") }),
+      (database) => Effect.sync(() => { database.close() }),
+    )
+    const prior = readFileSync(path)
+    const result = yield* Effect.result(inStore(folder, GameFiles))
+    expect(result, "a rollback-journal database with a table is unusable").toMatchObject({
+      failure: { _tag: "FolderLockUnusable", folder },
+    })
+    expect(readFileSync(path)).toEqual(prior)
+  })),
+)
+
+it.effect("refuses an empty schema with an unreferenced SQLite page and leaves its bytes intact", () =>
+  withFolder((folder) => Effect.gen(function* () {
+    const path = `${folder}/${lockEntry}`
+    yield* Effect.acquireUseRelease(
+      Effect.sync(() => new DatabaseSync(path)),
+      (database) => Effect.sync(() => { database.exec("VACUUM") }),
+      (database) => Effect.sync(() => { database.close() }),
+    )
+    const empty = readFileSync(path)
+    const prior = new Uint8Array(empty.length * 2)
+    prior.set(empty)
+    // The single-page database now claims a second page that nothing owns.
+    new DataView(prior.buffer).setUint32(28, 2)
+    writeFileSync(path, prior)
+    yield* Effect.acquireUseRelease(
+      Effect.sync(() => new DatabaseSync(path)),
+      (database) => Effect.sync(() => {
+        expect(database.prepare("SELECT name FROM sqlite_schema").all()).toEqual([])
+        const reports = database.prepare("PRAGMA quick_check").all()
+        expect(reports).toHaveLength(1)
+        const [report] = reports
+        expect(Predicate.hasProperty(report, "quick_check") && report.quick_check)
+          .toMatch(/Page 2.*never used/)
+      }),
+      (database) => Effect.sync(() => { database.close() }),
+    )
+    expect(yield* Effect.result(inStore(folder, GameFiles))).toMatchObject({
+      failure: { _tag: "FolderLockUnusable", folder },
+    })
+    expect(Uint8Array.from(readFileSync(path))).toEqual(prior)
   })),
 )
 

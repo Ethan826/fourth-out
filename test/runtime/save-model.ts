@@ -4,7 +4,10 @@ import { FileCallFailed } from "../../src/runtime/runtime-failure.ts"
 import { gameName } from "./fixtures.ts"
 
 export type Call = "list" | "reserve" | "write" | "file flush" | "close" | "read" | "link" | "rename" | "folder flush" | "remove"
-export type Trouble = "kill" | "kill in write" | "fail before" | "fail after" | "edit whole" | "edit partial"
+type ExternalChange = "edit whole" | "edit partial" | "delete game"
+export type Trouble = "kill" | "kill in write" | "fail before" | "fail after" | ExternalChange
+export const isExternal = (kind: Trouble): kind is ExternalChange =>
+  kind === "edit whole" || kind === "edit partial" || kind === "delete game"
 export interface Incident { readonly index: number; readonly kind: Trouble }
 export interface Image {
   readonly bytes: Uint8Array
@@ -12,10 +15,17 @@ export interface Image {
   readonly complete: boolean
 }
 export interface Publication {
+  readonly index: number
   readonly call: "link" | "rename"
   readonly previous: Image | undefined
   readonly read: Image | undefined
   readonly previousCall: Call | undefined
+}
+
+interface Observation {
+  readonly call: Call
+  readonly game: Image | undefined
+  readonly trouble: Exclude<Trouble, ExternalChange> | undefined
 }
 
 export const sentinelName = ".fourth-out-0000000000000000000000000000000.tmp"
@@ -33,7 +43,8 @@ export const initialFolder = (present: boolean) => {
 
 export const model = (state: Map<string, Image>, incidents: ReadonlyArray<Incident>) => {
   const trace: Array<Call> = []
-  const edits = new Set<Image>()
+  const observations: Array<Observation> = []
+  const edits: Array<{ readonly index: number; readonly image: Image | undefined }> = []
   const publications: Array<Publication> = []
   let killed = false
   let read: Image | undefined
@@ -43,32 +54,42 @@ export const model = (state: Map<string, Image>, incidents: ReadonlyArray<Incide
       if (killed) return Effect.die("process killed")
       const index = trace.length
       trace.push(call)
-      const kind = incidents.find((incident) => incident.index === index)?.kind
+      const here = incidents.filter((incident) => incident.index === index)
+      const change = here.map(({ kind }) => kind).find(isExternal)
+      if (change !== undefined) editGame(change, index)
+      const kind = here.map(({ kind }) => kind).find((kind) => !isExternal(kind))
+      observations.push({ call, game: state.get(gameName), trouble: kind })
       if (kind === "kill" || kind === "kill in write") {
         if (kind === "kill in write") half?.()
         killed = true
         return Effect.die("process killed")
       }
       if (kind === "fail before") return ioFailure
-      if (kind === "edit whole" || kind === "edit partial") {
-        const edit: Image = {
-          bytes: Uint8Array.of(kind === "edit whole" ? 0x61 : 0xff, index, 0x62),
-          owner: "edit",
-          complete: kind === "edit whole",
-        }
-        edits.add(edit)
-        state.set(gameName, edit)
-      }
       const result = run()
       return kind === "fail after" ? result.pipe(Effect.andThen(ioFailure)) : result
     })
+
+  const editGame = (kind: ExternalChange, index: number) => {
+    if (kind === "delete game") {
+      state.delete(gameName)
+      edits.push({ index, image: undefined })
+      return
+    }
+    const image: Image = {
+      bytes: Uint8Array.of(kind === "edit whole" ? 0x61 : 0xff, index, 0x62),
+      owner: "edit",
+      complete: kind === "edit whole",
+    }
+    edits.push({ index, image })
+    state.set(gameName, image)
+  }
 
   const publish = (call: "link" | "rename", temporary: string, name: string) => atCall(call, () => {
     const prepared = state.get(temporary)
     const previous = state.get(name)
     if (call === "link" && previous !== undefined) return fileError("EEXIST")
     if (prepared === undefined) return fileError("ENOENT")
-    publications.push({ call, previous, read, previousCall: trace.at(-2) })
+    publications.push({ index: trace.length - 1, call, previous, read, previousCall: trace.at(-2) })
     state.set(name, prepared)
     if (call === "rename") state.delete(temporary)
     return Effect.void
@@ -102,7 +123,7 @@ export const model = (state: Map<string, Image>, incidents: ReadonlyArray<Incide
     }),
   }
 
-  return { calls, trace, edits, publications, killed: () => killed }
+  return { calls, trace, observations, edits, publications, killed: () => killed }
 }
 
 export const fileError = (code: string) =>

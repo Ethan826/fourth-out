@@ -7,6 +7,8 @@ declare module "node:fs" {
   export function existsSync(path: string): boolean
   /** Writes fixture bytes or UTF-8 text to the test directory. */
   export function writeFileSync(path: string, contents: string | Uint8Array): void
+  /** Writes a fixture protocol line synchronously to its stdout descriptor. */
+  export function writeFileSync(fd: 1, contents: string): void
   /** Creates a symbolic link containing the exact fixture target. */
   export function symlinkSync(target: string, path: string): void
 }

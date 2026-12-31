@@ -1,5 +1,5 @@
 declare module "node:fs" {
-  /** POSIX flags used for exclusive creation and non-following reads on local disk. */
+  /** POSIX flags for exclusive creation and non-following reads. */
   export const constants: {
     readonly O_CREAT: number
     readonly O_DIRECTORY: number
@@ -13,12 +13,12 @@ declare module "node:fs" {
   export interface PlainFileStats {
     isFile(): boolean
   }
-  /** Lists direct entries with names in their original bytes on both Bun and Node. */
+  /** Lists direct entries, preserving the original bytes of their names. */
   export function readdirSync(
     path: string,
     options: { readonly encoding: "buffer" },
   ): ReadonlyArray<Uint8Array>
-  /** Adds the regular-file predicate to the existing lstat declaration. */
+  /** Metadata used to check an entry's kind and hard-link count. */
   export interface EntryStats {
     /** The number of names pointing at the entry's inode. */
     readonly nlink: number
@@ -26,7 +26,7 @@ declare module "node:fs" {
   }
   /** Describes the entry itself, without following a symbolic link. */
   export function lstatSync(path: string): EntryStats
-  /** Describes the opened entry, guarding against a name changed between lstat and open. */
+  /** Checks the opened entry even if the name changed after lookup. */
   export function fstatSync(handle: number): PlainFileStats
   /** Opens a path under the supplied flags and returns its descriptor. */
   export function openSync(path: string, flags: number, mode?: number): number

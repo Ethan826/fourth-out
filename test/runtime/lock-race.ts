@@ -1,9 +1,4 @@
-import * as Arr from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as ManagedRuntime from "effect/ManagedRuntime"
-import * as Predicate from "effect/Predicate"
-import * as Queue from "effect/Queue"
+import { Array as Arr, Effect, Layer, ManagedRuntime, Predicate, Queue } from "effect"
 import { argv, execPath, once, removeListener, stdout } from "node:process"
 
 const say = (text: string) => Effect.sync(() => { stdout.write(`${text}\n`) })

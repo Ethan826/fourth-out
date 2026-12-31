@@ -7,27 +7,32 @@ import { RandomIds, RandomIdsUnavailable } from "../domain/random-ids.ts"
 import { fileCall } from "./runtime-failure.ts"
 
 /** An injectable secure byte source, asked for an exact count on each call. */
-export type SecureBytes = (count: number) => Effect.Effect<Uint8Array, RandomIdsUnavailable>
+export type SecureBytes =
+  (count: number) => Effect.Effect<Uint8Array, RandomIdsUnavailable>
 
-/** Secure random bytes from the operating system, with source failures typed. */
-export const systemBytes: SecureBytes = (count) => fileCall(() => randomBytes(count)).pipe(
-  Effect.mapError(({ detail }) => new RandomIdsUnavailable({ detail })),
-)
+/** Gets the requested secure bytes or reports a system source failure. */
+export const systemBytes: SecureBytes = (count) =>
+  fileCall(() => randomBytes(count)).pipe(
+    Effect.mapError(({ detail }) => new RandomIdsUnavailable({ detail })),
+  )
 
-/** Gets sixteen bytes and returns their 32 lowercase hex digits, for identifiers and temporary names. */
+/** Encodes exactly 16 secure bytes as 32 lowercase hex digits. */
 export const randomHex = Effect.fn("randomHex")(function* (bytes: SecureBytes) {
   const random = yield* bytes(identifierBytes)
   if (random.byteLength !== identifierBytes) {
-    return yield* new RandomIdsUnavailable({ detail: "The source returned a byte count other than sixteen" })
+    return yield* new RandomIdsUnavailable({
+      detail: "The source returned a byte count other than sixteen",
+    })
   }
   return Hex.encode(random)
 })
 
-/** Builds independent game and opening generators. The default is the system's secure byte source. */
-export const randomIdsLayer = (bytes: SecureBytes = systemBytes) => Layer.succeed(RandomIds, RandomIds.of({
-  game: identifier(bytes, decodeGameId),
-  opening: identifier(bytes, decodeDeviceId),
-}))
+/** Generates fresh 16-byte IDs, using the system source by default. */
+export const randomIdsLayer = (bytes: SecureBytes = systemBytes) =>
+  Layer.succeed(RandomIds, RandomIds.of({
+    game: identifier(bytes, decodeGameId),
+    opening: identifier(bytes, decodeDeviceId),
+  }))
 
 const identifier = Effect.fnUntraced(function* <A>(
   bytes: SecureBytes,
@@ -35,7 +40,9 @@ const identifier = Effect.fnUntraced(function* <A>(
 ) {
   const text = yield* randomHex(bytes)
   return yield* decode(text).pipe(
-    Effect.mapError(() => new RandomIdsUnavailable({ detail: "The generated identifier did not decode" })),
+    Effect.mapError(() => new RandomIdsUnavailable({
+      detail: "The generated identifier did not decode",
+    })),
   )
 })
 

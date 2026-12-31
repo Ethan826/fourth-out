@@ -1,6 +1,4 @@
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as ManagedRuntime from "effect/ManagedRuntime"
+import { Effect, Layer, ManagedRuntime } from "effect"
 import { argv, exit, send, stdin, stdout } from "node:process"
 import { FolderLock } from "../../src/domain/folder-lock.ts"
 import { folderLockLayer } from "../../src/runtime/folder-lock.ts"

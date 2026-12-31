@@ -2,13 +2,15 @@ import { Context, Data, type Effect } from "effect"
 import type { GameId } from "./game.ts"
 import type { DeviceId } from "./ledger.ts"
 
-/** The secure byte source failed or returned a byte count other than the one requested. */
-export class RandomIdsUnavailable extends Data.TaggedError("RandomIdsUnavailable")<{
+/** The secure byte source failed or returned the wrong byte count. */
+export class RandomIdsUnavailable extends Data.TaggedError(
+  "RandomIdsUnavailable",
+)<{
   /** The source failure or incorrect byte count. */
   readonly detail: string
 }> {}
 
-/** Independent 16-byte identifiers encoded as 32 lowercase hexadecimal characters. */
+/** Independent 16-byte identifiers in 32 lowercase hex digits. */
 export interface RandomIdSource {
   /** Generates the identifier for a new game each time it runs. */
   readonly game: Effect.Effect<GameId, RandomIdsUnavailable>
@@ -17,4 +19,6 @@ export interface RandomIdSource {
 }
 
 /** Capability for new game and opening identifiers from secure random bytes. */
-export class RandomIds extends Context.Service<RandomIds, RandomIdSource>()("fourth-out/domain/RandomIds") {}
+export class RandomIds extends Context.Service<RandomIds, RandomIdSource>()(
+  "fourth-out/domain/RandomIds",
+) {}

@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, String } from "effect"
 import {
-  GameFileChanged, GameFileExists, GameFileFailed, GameFileNotPlain, GameFileOperation, GameFileUncertain,
+  GameFileChanged, GameFileExists, GameFileFailed, GameFileNotPlain,
+  GameFileOperation, GameFileUncertain,
 } from "../domain/game-file-errors.ts"
 import type { GameFileName } from "../domain/game-files.ts"
 import type { FileCalls } from "./file-calls.ts"
@@ -8,22 +9,49 @@ import { sameBytes } from "./game-text.ts"
 import { randomHex, type SecureBytes } from "./identifiers.ts"
 import { hasFileCode, type FileCallFailed } from "./runtime-failure.ts"
 
-/** Publishes new bytes by link, leaving any existing destination untouched. */
+/**
+ * Writes and flushes a temporary file, links it to an unused name, then
+ * flushes the folder before reporting success. A preparation failure or
+ * an occupied name leaves the destination intact. Any other link failure
+ * or a folder flush failure leaves publication uncertain. Cleanup never
+ * changes the save answer.
+ */
 export const createOnDisk = Effect.fnUntraced(function* <Handle>(
-  calls: FileCalls<Handle>, bytes: SecureBytes, name: GameFileName, text: Uint8Array,
+  calls: FileCalls<Handle>,
+  bytes: SecureBytes,
+  name: GameFileName,
+  text: Uint8Array,
 ) {
-  yield* save(calls, bytes, name, text, (temporary) => linkPrepared(calls, temporary, name))
+  yield* save(calls, bytes, name, text, (temporary) =>
+    linkPrepared(calls, temporary, name),
+  )
 })
 
-/** Publishes by rename after the last possible comparison to the caller's prior bytes. */
+/**
+ * Writes and flushes a temporary file, checks the exact prior bytes, then
+ * renames and flushes the folder before reporting success. Failures before
+ * the rename leave the destination intact. A failed rename or folder flush
+ * leaves publication uncertain. Cleanup never changes the save answer.
+ */
 export const replaceOnDisk = Effect.fnUntraced(function* <Handle>(
-  calls: FileCalls<Handle>, bytes: SecureBytes, name: GameFileName, before: Uint8Array, after: Uint8Array,
+  calls: FileCalls<Handle>,
+  bytes: SecureBytes,
+  name: GameFileName,
+  before: Uint8Array,
+  after: Uint8Array,
 ) {
-  yield* save(calls, bytes, name, after, (temporary) => replacePrepared(calls, temporary, name, before))
+  yield* save(calls, bytes, name, after, (temporary) =>
+    replacePrepared(calls, temporary, name, before),
+  )
 })
 
-/** Picks only owned regular temporary entries at startup. A failed scan or removal can be retried next start. */
-export const cleanTemporaryFiles = Effect.fnUntraced(function* <Handle>(calls: FileCalls<Handle>) {
+/**
+ * Removes only plain files with the exact reserved temporary name pattern.
+ * A failed scan or removal can be retried on the next startup.
+ */
+export const cleanTemporaryFiles = Effect.fnUntraced(function* <Handle>(
+  calls: FileCalls<Handle>,
+) {
   yield* Effect.forEach(
     Arr.filter(yield* calls.plainNames, (name) => temporaryPattern.test(name)),
     (name) => clean(calls, name),
@@ -38,9 +66,15 @@ const save = Effect.fnUntraced(function* <Handle, E>(
   text: Uint8Array,
   publish: (temporary: string) => Effect.Effect<void, E>,
 ) {
-  const suffix = yield* randomHex(bytes).pipe(Effect.mapError(preparationFailed))
-  const temporary = String.ReducerConcat.combineAll([temporaryPrefix, suffix, temporarySuffix])
-  const handle = yield* calls.reserve(temporary).pipe(Effect.mapError(preparationFailed))
+  const suffix = yield* randomHex(bytes).pipe(
+    Effect.mapError(preparationFailed),
+  )
+  const temporary = String.ReducerConcat.combineAll([
+    temporaryPrefix, suffix, temporarySuffix,
+  ])
+  const handle = yield* calls.reserve(temporary).pipe(
+    Effect.mapError(preparationFailed),
+  )
   yield* prepareAndPublish(calls, handle, temporary, name, text, publish).pipe(
     Effect.ensuring(clean(calls, temporary)),
   )
@@ -69,25 +103,38 @@ const writeAndFlush = Effect.fnUntraced(function* <Handle>(
   yield* calls.flushFile(handle)
 })
 
-const linkPrepared = <Handle>(calls: FileCalls<Handle>, temporary: string, name: GameFileName) =>
+const linkPrepared = <Handle>(
+  calls: FileCalls<Handle>, temporary: string, name: GameFileName,
+) =>
   calls.link(temporary, name).pipe(Effect.mapError((failure) =>
-    hasFileCode(failure, "EEXIST") ? new GameFileExists({ name }) : uncertain(name)(failure),
+    hasFileCode(failure, "EEXIST")
+      ? new GameFileExists({ name })
+      : uncertain(name)(failure),
   ))
 
 const replacePrepared = Effect.fnUntraced(function* <Handle>(
-  calls: FileCalls<Handle>, temporary: string, name: GameFileName, before: Uint8Array,
+  calls: FileCalls<Handle>,
+  temporary: string,
+  name: GameFileName,
+  before: Uint8Array,
 ) {
-  const actual = yield* calls.read(name).pipe(Effect.mapError(replacementReadFailed(name)))
+  const actual = yield* calls.read(name).pipe(
+    Effect.mapError(replacementReadFailed(name)),
+  )
   if (!sameBytes(actual, before)) {
     return yield* new GameFileChanged({ name })
   }
   yield* calls.rename(temporary, name).pipe(Effect.mapError(uncertain(name)))
 })
 
-const replacementReadFailed = (name: GameFileName) => (failure: FileCallFailed) => {
+const replacementReadFailed = (name: GameFileName) => (
+  failure: FileCallFailed,
+) => {
   if (hasFileCode(failure, "ENOENT")) return new GameFileChanged({ name })
   if (hasFileCode(failure, "ELOOP")) return new GameFileNotPlain({ name })
-  return new GameFileFailed({ operation: GameFileOperation.enums.Read, detail: failure.detail })
+  return new GameFileFailed({
+    operation: GameFileOperation.enums.Read, detail: failure.detail,
+  })
 }
 
 const preparationFailed = ({ detail }: { readonly detail: string }) =>
@@ -96,10 +143,13 @@ const preparationFailed = ({ detail }: { readonly detail: string }) =>
 const uncertain = (name: GameFileName) => ({ detail }: FileCallFailed) =>
   new GameFileUncertain({ name, detail })
 
-const clean = <Handle>(calls: FileCalls<Handle>, name: string) => calls.remove(name).pipe(
-  Effect.catchIf((failure) => hasFileCode(failure, "ENOENT"), () => Effect.void),
-  Effect.ignore({ log: true }),
-)
+const clean = <Handle>(calls: FileCalls<Handle>, name: string) =>
+  calls.remove(name).pipe(
+    Effect.catchIf(
+      (failure) => hasFileCode(failure, "ENOENT"), () => Effect.void,
+    ),
+    Effect.ignore({ log: true }),
+  )
 
 const temporaryPrefix = ".fourth-out-"
 const temporarySuffix = ".tmp"
