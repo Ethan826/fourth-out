@@ -61,12 +61,15 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
 - `listGames`, `startGame`, `openGame`, `proposeAct`, `commitAct`, `receiveGame`, `handoffFile`, `retrosheetFile`.
 - An intent is what the scorer did. Pitches, clicks with their answers and choices of the menu go in as they are, and the core works out the events from the saved game. Substitutions, comments, counts, an early end,
   corrections and inserts go in as events, which the core checks.
-- `proposeAct` and `commitAct` name the view: the opening and the newest entry that it had seen. If either differs, the answer is `ViewOutOfDate` with the current game.
+- `proposeAct` and `commitAct` name the view: the opening and the newest entry that it had seen. If only the entry differs, the answer is `ViewOutOfDate` with the current game, and the act was not recorded. If the opening differs, after a restart
+  or a closed game, the answer is `OpeningEnded`. It says whether the proposed entry is in the game (owner, 2026-12-31).
 - `proposeAct` answers with a question, a refusal or a proposal: the entry, the replay and the events that `movedBy` lists. Nothing is written.
 - `commitAct` takes the intent, the view, the proposed entry and a random token that the view made for this act. A token that this opening has saved already is answered with "saved", so a call repeated after a lost
   answer records nothing twice. Two quick taps have two tokens: the second gets `ViewOutOfDate` and is proposed again, so neither pitch is lost. For a new token it checks the view, works the act out again, requires the same
-  entry, writes the file and then answers. After a restart the tokens are gone, and the view is out of date and shows what was saved.
-- `startGame` takes a token in the same way.
+  entry, writes the file and then answers. After a restart the tokens are gone. A view then never sends the act again by itself. It
+  shows the game and whether the act is in it, and the scorer decides (owner, 2026-12-31).
+- After `GameFileUncertain` Program reads the file. If the new text is not there, the act was not saved and the opening ends, so that its identifiers are not used for another act (owner, 2026-12-31).
+- `startGame` takes no token. The view asks for the new game's identifier first and sends it with the setup. If a file holds that game already, the answer is that it is started, also after a restart (owner, 2026-12-31).
 - Program compares the file with the text that this opening last held. If they differ, it writes nothing, says `GameFileChanged` and closes the game. Opening it again reads the file and takes a new identifier, so
   an old copy put back under a running server cannot bring an identifier back either.
 - Acts on one game run one after another, by the game's identifier, and so do starting and receiving it.
@@ -130,7 +133,8 @@ tokens and the identifiers.
    **U02** (done, 2026-12-30) replaced it with one undo for the file.
 3. **R01** (done, 2026-12-30). The services on disk and in memory, with their errors in Domain. It adds no package (owner, 2026-12-30): `@effect/platform-bun` brings `@types/node`, which this project
    does not allow, and about a dozen file calls are enough. It extended the recursion audit to the outer layers, and amended section 10 of the event model.
-4. **R02.** Program from the list of games to a saved act, with the table of likely results.
+4. **R02.** Program from the list of games to a saved act, in two tasks (owner, 2026-12-31). **R02a** is the pure function from what the scorer did to a proposed act. **R02b** opens games and saves the acts. The table of likely results is
+   read in the task of the screens, since no act needs it.
 5. **R03.** Receive, the handoff file, the Retrosheet file and the command. Tests on a real disk kill the process at random moments while it creates and replaces files, start servers together, change a file under the
    server, repeat a commit, and put an old copy back. Real games then run act by act and are compared with the core alone.
 
