@@ -2827,6 +2827,14 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/click-play.ts` | Features | `playFor`; its parts are in the other `click-*.ts` files (section 8.14) | domain, features |
 | `src/format/likely-results/index.ts` | Format | `decodeLikelyResults`, `encodeLikelyResults`; the refusals are in `lines.ts` (section 8.13) | domain |
 | `src/format/handoff/index.ts` | Format | `encodeLedger`, `decodeLedger`, and the refusals of section 11.3 in `errors.ts` (T07b) | domain |
+| `src/domain/game-files.ts` | Domain | `GameFileName`, `GameFileStore`, `GameFiles`; the errors are in `game-file-errors.ts` (R01) | domain |
+| `src/domain/folder-lock.ts` | Domain | `FolderLock`, `LockedFolder` and the three refusals of a start (R01) | domain |
+| `src/domain/random-ids.ts` | Domain | `RandomIds`, `RandomIdsUnavailable` (R01) | domain |
+| `src/runtime/disk-game-files.ts` | Runtime | `diskGameFilesLayer`, `diskGameFiles`; the steps of a save are in `disk-saves.ts`, over the calls in `file-calls.ts` (R01) | domain |
+| `src/runtime/node-files.ts` | Runtime | `nodeFileCalls`; `node-folders.ts` and `node-entry.ts` are beside it (R01) | domain |
+| `src/runtime/memory-game-files.ts` | Runtime | `memoryGameFilesLayer` (R01) | domain |
+| `src/runtime/folder-lock.ts` | Runtime | `folderLockLayer` (R01) | domain |
+| `src/runtime/identifiers.ts` | Runtime | `randomIdsLayer`, `systemBytes`, `randomHex` (R01) | domain |
 
 Each file's Retrosheet letters and keywords sit as constants at the top
 of the file that reads them (AGENTS.md, "Closed vocabularies").
@@ -2842,9 +2850,12 @@ runs them (AGENTS.md, "Commands").
 What the outer layers will need from the core (ruling 9), and no more
 here:
 
-- Runtime: durable append of one entry to a game's ledger file before
-  the act is acknowledged; reading a ledger file; making and keeping the
-  device identifier. The core needs no clock.
+- Runtime: replacing a game's whole file before the act is
+  acknowledged; reading that file; making a random identifier for each
+  opening of a game, which is never kept for the next one. The core
+  needs no clock. (Changed on 2026-12-30. This first asked for an append
+  of one entry and for an identifier that the device keeps. The reasons
+  are in `2026-12-29-keeping-games-design.md`.)
 - Program: the wiring of storage to the decide functions, the fold and
   replay.
 - Facade: commands (record, insert before, insert after, correct,

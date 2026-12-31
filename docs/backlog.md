@@ -47,8 +47,8 @@ the rule that a replaced older at-bat still ends in a result, is done (session `
 the ledger, and the menu that takes a result back, is done (session `my9fiss0-nhrtm9`, 2026-12-29, `3f2285c`). That ends step 4 of the first release.
 Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-keeping-games-design.md`) in five tasks. The Effect upgrade (R00, 2026-12-29,
 `b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. U02 (session `myafmkza-ovf4g4`, 2026-12-30, `55be99c`) replaced U01's rule with
-one undo for the whole file. R01, the services on disk and in memory, is next. It is not drafted, and no run is
-approved.
+one undo for the whole file. R01, the services on disk and in memory, is done (session `myatj2y6-8d7ffd`, 2026-12-30, `c626478`). R02, Program from the list of games to
+a saved act, is next. It is not drafted, and no run is approved.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -60,7 +60,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by T06e | method and index signatures in the property scan; the skill's own gate |
 | Left by T07b | `-0` in a count |
 | Left by T08a, T08a2 and T09b | minor findings, none of which changes a result |
-| Left by V02 | the recursion audit once `src/` has outer layers; no gate for import cycles |
+| Left by V02 | 2, no gate for import cycles |
 | Left by V04 and V06 | two lint proposals for the skills repository; one bare zero |
 | Left by T09h | 2, a note missing by type; 3, bare separators in tests; 4, timeouts under load |
 | Left by T09i | 1, the tied walk-off inside the park; 2, L8 under load; 3, bare zeros in a test |
@@ -73,7 +73,8 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S04c | 2, core tests near the time limit; 4, proposals |
 | Left by S04d | 1, four cases missing from the random histories; 2, expected references taken from the code; 3, a script for the findings files; 4, proposals |
 | Left by U01 | 3, proposals; 4, a gate for line width |
-| Left by U02 | 1, the evidence for the claims about saving; 2, a test near the time limit |
+| Left by U02 | 2, a test near the time limit |
+| Left by R01 | 1, what a save drops from a file; 2, evidence for tokens and identifiers; 3, a stronger control for the kill test; 4, proposals |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -892,7 +893,7 @@ and `initialState`'s `noRuns` starts each team's runs at `0` (both in
 
 ## Left by V02
 
-1. **Keep CI's recursion audit to the core.** `bun run engine` audits all of
+1. Done with R01: `engine` runs `recursion:core`. **Keep CI's recursion audit to the core.** `bun run engine` audits all of
    `src/`, which is only core layers today. When `src/` gains its first file
    outside Domain, Features and Format, limit the audit in `engine` to those
    three, since CI covers the core only (owner, 2026-12-03).
@@ -1094,10 +1095,20 @@ review with only minor findings gets no further round. S03c changed the same fil
 
 ## Left by U02
 
-1. **The evidence for the claims about saving.** Skills v8.0.0 has a skill, `pyramid-of-proof`, that asks for more evidence where stored data could be lost. Step 5 claims that a saved act is in the file, that no
+1. Closed for saving by R01, whose evidence is in the design. The part about identifiers and repeated saves is item 2 of "Left by R01". **The evidence for the claims about saving.** Skills v8.0.0 has a skill, `pyramid-of-proof`, that asks for more evidence where stored data could be lost. Step 5 claims that a saved act is in the file, that no
    identifier is used twice, and that a repeated save records nothing twice. R01's draft must bring the owner a table with the tests on a real disk, a bounded search over crashes and restarts,
    and either a proof or a request for an exception. The skills vendored here are v7.0.0.
 2. **`C4 keeps the last score` is near the time limit.** It is in `scorecard-properties.test.ts`. On GitHub it took 1,020 ms on 2026-12-30 at 04:09 UTC and 1,219 ms later that day, with no change to it. The limit is 1,250 ms.
+
+## Left by R01
+
+1. **A save drops what the Finder keeps with a file.** Each save puts a new file in the place of the old one. By that design a Finder tag or another extra attribute is lost at the next save, and only the
+   user's own account can read the new file. Nobody has tried it.
+2. **The evidence for tokens and identifiers.** R02 claims that a repeated save records nothing twice and that no identifier is used twice. It brings the owner its own table of evidence, with a proof or a
+   request for an exception. The exception of 2026-12-30 covers R01 only.
+3. **The kill test's control is weak.** It is killed while it waits in the middle of a write. A control that writes in two pieces at full speed, and is killed at random, would show that a random kill finds
+   half a file. R01's session record has the counts.
+4. **Proposals, none approved.** They are at the end of R01's session record.
 
 ## Found by the skills v7.0.0 update
 

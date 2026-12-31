@@ -32,7 +32,9 @@ batter with it, and the pitch after a missed count asks for the umpire's (S04a).
 pitch of a strikeout or a walk joins that result as one play (S04b). Before an act is written, the pitches
 that it would move to another batter are listed (S04c). The latest strikeout, walk or hit batter has a menu
 that takes it back or changes it, and an older at-bat may end with a runner's third out (S04d).
-Undo takes back the newest act in the game, whoever recorded it (U02). The order of the rest is in
+Undo takes back the newest act in the game, whoever recorded it (U02). Runtime
+keeps text files so that a crash never leaves half a file, holds one lock on their folder, and makes random
+identifiers; nothing calls it yet (R01). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
@@ -45,7 +47,7 @@ bun run test         # vitest: the lint fixtures, the vendored-copy pins
 bun run verify       # check, then test; run before every commit
 bun run engine       # what CI runs: the core layers' types, lint, recursion audit and tests
 bun run timing       # the core tests one file at a time; fails on one over 1,250 ms
-bun run recursion    # the audit that src has no recursion; check and engine run it
+bun run recursion    # the audit that src has no recursion; check runs it, and engine runs it on the core layers alone
 ```
 
 Before any commit, `bun run verify` must pass.
