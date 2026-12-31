@@ -105,10 +105,10 @@ fails. A power cut can break this, and so can another program's edit between the
 | Evidence | In R01 |
 | --- | --- |
 | Tests on the real disk | A writer is killed at random moments. The same test must fail on a writer that writes in place |
-| Every case within bounds | Up to 4 saves in a row with one trouble in each, or 2 saves with two, over the real steps and a pretend disk |
+| Every case within bounds | Any number of saves in a row with up to two troubles in each, over the real steps and a pretend disk. After a clean start the folder is in one of two states, and the search tries everything from both |
 | A proof about a model | None. The owner approved this exception on 2026-12-30 |
 
-So the claim, once the first two pass, is accepted without a proof. Whether a longer run of saves, or a save with more than two troubles, could break it is not known. R02 brings its own table, for the
+So the claim, once the first two pass, is accepted without a proof. Whether a save with more than two troubles could break it is not known, nor whether the real disk does something that the pretend one does not and the kills did not show. R02 brings its own table, for the
 tokens and the identifiers.
 
 ## Provenance
