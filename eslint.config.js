@@ -17,6 +17,14 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    {
+      constant: "ScorerIntentKind", module: "src/domain/scorer-intent.ts",
+      names: ["intentPitch", "intentClick", "intentMistypedLastPitch", "intentAtBatWentOn", "intentKeptAtPlate", "intentChangeResult", "intentJoinOnPitch", "intentRecord", "intentCorrect", "intentReplaceAtBatEnd", "intentRetract", "intentUndo"],
+    },
+    {
+      constant: "ScorerAnswerKind", module: "src/domain/scorer-intent.ts",
+      names: ["scorerQuestion", "scorerRefusal", "scorerProposal"],
+    },
     { constant: "GameFileOperation", module: "src/domain/game-file-errors.ts", names: ["listGameFiles", "readGameFile", "prepareGameFile"] },
     { constant: "ClickButtonGroup", module: "src/domain/click-menu.ts", names: ["ballInPlayButtons", "runnerButtons", "otherButtons"] },
     { constant: "ClickButtonRefusalKind", module: "src/domain/click-menu.ts", names: ["NobodyOnBase"] },

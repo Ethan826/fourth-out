@@ -28,6 +28,7 @@ import {
 } from "../../src/domain/scorecard.ts"
 import { ReplayOutcome, ReplayResult } from "../../src/domain/replay.ts"
 import { RecordPlace } from "../../src/domain/decisions.ts"
+import { ScorerAnswerKind, ScorerIntentKind } from "../../src/domain/scorer-intent.ts"
 import { DesignatedHitterStatus } from "../../src/domain/designated-hitter.ts"
 import {
   CallReason,
@@ -96,6 +97,8 @@ const spreading = (
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
+  ScorerAnswerKind: own(ScorerAnswerKind, "src/domain/scorer-intent.ts"),
+  ScorerIntentKind: own(ScorerIntentKind, "src/domain/scorer-intent.ts"),
   GameFileOperation: own(GameFileOperation, "src/domain/game-file-errors.ts"),
   ClickButtonGroup: own(ClickButtonGroup, "src/domain/click-menu.ts"),
   ClickButtonRefusalKind: own(ClickButtonRefusalKind, "src/domain/click-menu.ts"),
