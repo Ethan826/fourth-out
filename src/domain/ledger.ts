@@ -62,7 +62,10 @@ export type Counter = typeof Counter.Type
 
 /** An entry's combined identifier (design section 5.1). */
 export const EntryId = Schema.Struct({
-  /** The full identifier of the writer that opened the game (section 5.1). */
+  /**
+   * The full identifier of the writer of this entry: any text, with no
+   * special meaning for slashes (design section 5.1).
+   */
   device: DeviceId,
   /**
    * The writer's positive Lamport counter, one more than the highest it holds
