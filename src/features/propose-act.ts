@@ -52,7 +52,10 @@ export type ScorerAnswer =
   }
   | ({
     readonly _tag: typeof answer.Proposal
-    /** Batter changes for existing events, in proposed game order. */
+    /**
+     * Batter changes for existing events, in proposed game order. Empty when
+     * the act moves no existing event to another batter.
+     */
     readonly moves: ReadonlyArray<BatterMove>
   } & Decided)
 
