@@ -37,7 +37,11 @@ type EndState = Result.Result<
   GameState, RecordAfterError | RecordAfterSetupRefused
 >
 
-/** Check the end before trying a typed pitch, then record its whole act. */
+/**
+ * Trial a typed pitch at the replayed end (event model §8.16). After the
+ * append checks, return its count question or step refusal unchanged, or
+ * record the pitch and any automatic result as one act.
+ */
 export const recordPitch = (
   entries: ReadonlyArray<GameEntry>, opening: DeviceId, intent: PitchIntent,
 ) => Result.gen(function* () {
@@ -48,7 +52,11 @@ export const recordPitch = (
   return yield* recordAtEnd(entries, opening, pitch.events)
 })
 
-/** Check the end before trying a click, then record its play and any pitch. */
+/**
+ * Trial a click at the replayed end (event model §8.14). After the append
+ * checks, pass through questions and refusals or record the play with any
+ * added pitch before it. With an added pitch, the play is item one.
+ */
 export const recordClick = (
   entries: ReadonlyArray<GameEntry>, opening: DeviceId, intent: ClickIntent,
 ) => Result.gen(function* () {
@@ -67,7 +75,12 @@ const readyClick = (decision: ClickDecision) =>
   Predicate.isTagged(decision, ClickResultKind.enums.Ready)
     ? Result.succeed(decision) : Result.fail(decision)
 
-/** A trial uses the same successor ID and item zero as an appended act. */
+/**
+ * Follow the append checks in event model §8.10. Refuse at the first failure
+ * in this order without starting a trial or asking a question: ledger fold,
+ * exhausted counter, refused setup, earlier refused event. The trial starts
+ * at item zero of the same successor entry that decideRecord would write.
+ */
 const readyEnd = (entries: ReadonlyArray<GameEntry>, opening: DeviceId) =>
   Result.gen(function* () {
     const game = yield* Result.mapError(foldLedger(entries), ledgerRefusal)

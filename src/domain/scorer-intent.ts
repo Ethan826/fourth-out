@@ -9,7 +9,10 @@ import type { RunnerButton } from "./on-pitch.ts"
 import type { TypedPitch } from "./pitch-act.ts"
 import type { KeptPitchOutcome } from "./result-menu.ts"
 
-/** The scorer actions that can ask for one new ledger entry. */
+/**
+ * Actions that can propose one ledger entry under event model sections 8.10
+ * and 8.14 to 8.19. An intent can name an entry absent from the ledger.
+ */
 export const ScorerIntentKind = Schema.Enum({
   Pitch: "intentPitch",
   Click: "intentClick",

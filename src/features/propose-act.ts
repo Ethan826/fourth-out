@@ -57,9 +57,13 @@ export type ScorerAnswer =
   } & Decided)
 
 /**
- * Decide one scorer action with the opening as writer. Read the supplied
- * entries through one iterator, then use that snapshot for the decision
- * and its batter moves. A proposal includes the replay with the new entry.
+ * Decide one scorer action with the opening as writer, as described in
+ * “The parts” of the keeping-games design. Read the entries once without
+ * changing them. Pitch and click alone check whether the game can accept an
+ * append before asking for facts. Other intents use their own decision,
+ * including edits that can repair a refused event (event model §8.10).
+ * Return questions unchanged, including questions returned as menu failures
+ * (§8.19). A proposal carries the entry, its replay and batter moves (§8.18).
  */
 export const proposeAct = (
   entries: Iterable<GameEntry>, opening: DeviceId, action: ScorerIntent,
