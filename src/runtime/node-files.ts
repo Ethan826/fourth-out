@@ -1,11 +1,12 @@
 import { Array as Arr, Effect, Option, Result, String } from "effect"
 import {
-  closeSync, constants, fstatSync, fsyncSync, linkSync, lstatSync, openSync,
+  closeSync, constants, fstatSync, fsyncSync, linkSync, openSync,
   readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync,
 } from "node:fs"
 import type { FileCalls } from "./file-calls.ts"
 import { decodeUtf8 } from "./game-text.ts"
-import { FileCallFailed, fileCall, hasFileCode } from "./runtime-failure.ts"
+import { entryStatus } from "./node-entry.ts"
+import { FileCallFailed, fileCall } from "./runtime-failure.ts"
 
 /** Binds the exact POSIX file calls to a single locked folder. */
 export const nodeFileCalls = (folder: string): FileCalls<number> => ({
@@ -42,17 +43,17 @@ const plainNames = Effect.fn("plainNames")(function* (folder: string) {
 })
 
 const isStillPlain = (path: string) =>
-  fileCall(() => lstatSync(path).isFile()).pipe(
-    Effect.catchIf(
-      (failure) => hasFileCode(failure, "ENOENT"),
-      () => Effect.succeed(false),
-    ),
-  )
+  Effect.map(entryStatus(path), Option.exists((stats) => stats.isFile()))
 
 const readPlain = Effect.fn("readPlain")(function* (path: string) {
-  const regular = yield* fileCall(() => lstatSync(path).isFile())
-  yield* requirePlain(regular)
+  const entry = yield* entryStatus(path)
+  const stats = yield* Effect.fromOption(entry, missingEntry)
+  yield* requirePlain(stats.isFile())
   return yield* useHandle(path, readFlags, readOpenedPlain)
+})
+
+const missingEntry = () => new FileCallFailed({
+  code: Option.some("ENOENT"), detail: "The entry is missing",
 })
 
 const readOpenedPlain = Effect.fn("readOpenedPlain")(function* (

@@ -1,8 +1,7 @@
 import { Effect, Option, String } from "effect"
-import {
-  lstatSync, mkdirSync, realpathSync, statSync, type EntryStats,
-} from "node:fs"
-import { FileCallFailed, fileCall, hasFileCode } from "./runtime-failure.ts"
+import { mkdirSync, realpathSync, statSync } from "node:fs"
+import { entryStatus } from "./node-entry.ts"
+import { FileCallFailed, fileCall } from "./runtime-failure.ts"
 
 /** Creates missing parents and resolves folder aliases to an absolute path. */
 export const openGameFolder = Effect.fn("openGameFolder")(function* (
@@ -23,7 +22,7 @@ export const openGameFolder = Effect.fn("openGameFolder")(function* (
 export const checkLockEntry = Effect.fn("checkLockEntry")(function* (
   path: string,
 ) {
-  const entry = yield* status(path)
+  const entry = yield* entryStatus(path)
   const regular = Option.match(entry, {
     onNone: () => true,
     onSome: (stats) => stats.isFile() && stats.nlink === 1,
@@ -39,18 +38,11 @@ export const checkLockEntry = Effect.fn("checkLockEntry")(function* (
   })
 })
 
-const status = (path: string) =>
-  fileCall(() => Option.some(lstatSync(path))).pipe(
-    Effect.catchIf(
-      (failure) => hasFileCode(failure, "ENOENT"),
-      () => Effect.succeed(Option.none<EntryStats>()),
-    ),
-  )
-
 const refuseSidecar = Effect.fnUntraced(function* (
   path: string, suffix: string,
 ) {
-  const entry = yield* status(String.ReducerConcat.combineAll([path, suffix]))
+  const sidecarPath = String.ReducerConcat.combineAll([path, suffix])
+  const entry = yield* entryStatus(sidecarPath)
   if (Option.isSome(entry)) {
     return yield* new FileCallFailed({
       code: Option.none(), detail: "A SQLite sidecar occupies a lock path",

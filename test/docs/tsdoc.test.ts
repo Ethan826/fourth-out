@@ -79,8 +79,9 @@ declare const process: { cwd: () => string }
  * U02 removes computerOf when undo becomes ledger-wide.
  * R01 adds the game-file services, their errors, and the Runtime storage layers.
  * The lock relies on SQLite and no longer exports a folder identity.
+ * The shared entry metadata reader adds one export.
  */
-const exportsAddedByT02 = 864
+const exportsAddedByT02 = 865
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

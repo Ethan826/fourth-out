@@ -105,9 +105,7 @@ it.effect("uses the disk's name identity and keeps exact name identity in memory
       const files = yield* GameFiles
       yield* files.create(capitalized, "one")
       const second = yield* Effect.result(files.create(lower, "two"))
-      expect(second).toEqual(existsSync(`${folder}/DET.JSONL`)
-        ? Result.fail(new GameFileExists({ name: lower }))
-        : Result.succeed(undefined))
+      expect(second).toEqual(Result.fail(new GameFileExists({ name: lower })))
       expect(yield* files.read(capitalized)).toBe("one")
     }))
     yield* Effect.gen(function* () {
