@@ -68,7 +68,7 @@ audit --root lint-fixtures/recursion/clean --min-files 1 \
 case "$mode" in
   all)
     source_project=.
-    set -- --min-files 108 --expect-file src/runtime/disk-saves.ts
+    set -- --min-files 176 --expect-file src/runtime/disk-saves.ts
     ;;
   core)
     source_project="$temporary/core"
