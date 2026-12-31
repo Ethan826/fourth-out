@@ -33,8 +33,8 @@
       {
         "dir": "runtime",
         "name": "Runtime",
-        "note": "storage, clock",
-        "planned": true,
+        "note": "files, locks, random IDs",
+        "planned": false,
         "imports": [
           "Domain"
         ]

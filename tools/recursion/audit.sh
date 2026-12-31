@@ -48,6 +48,7 @@ audit --root lint-fixtures/recursion/clean --min-files 1 \
 audit --root . --min-files 108 \
   --expect-file src/domain/state.ts \
   --expect-file src/features/forces.ts \
-  --expect-file src/format/retrosheet/index.ts || fail 'source audit failed'
+  --expect-file src/format/retrosheet/index.ts \
+  --expect-file src/runtime/disk-saves.ts || fail 'source audit failed'
 
 printf '%s\n' 'recursion: PASS (both controls and src)'

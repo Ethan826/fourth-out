@@ -17,6 +17,7 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    { constant: "GameFileOperation", module: "src/domain/game-file-errors.ts", names: ["listGameFiles", "readGameFile", "prepareGameFile"] },
     { constant: "ClickButtonGroup", module: "src/domain/click-menu.ts", names: ["ballInPlayButtons", "runnerButtons", "otherButtons"] },
     { constant: "ClickButtonRefusalKind", module: "src/domain/click-menu.ts", names: ["NobodyOnBase"] },
     { constant: "ClickEntryKind", module: "src/domain/click-play.ts", names: ["clickTableEntry", "clickHandSetEntry"] },

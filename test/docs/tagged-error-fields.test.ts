@@ -15,8 +15,8 @@ const reservedFields = Object.keys({
   stack: true,
 })
 
-/** The number of Data.TaggedError classes in src/ when the gate was added. */
-const taggedErrorMinimum = 77
+/** The exact number of Data.TaggedError classes in src/ after R01. */
+const taggedErrorCount = 108
 
 it("checks tagged error payloads throughout tools/chadwick", () => {
   const errors = taggedErrorsIn(sourcesUnder("tools/chadwick"))
@@ -79,7 +79,7 @@ it("allows lineNumber and ignores fields outside the error payload", () => {
 
 it("checks tagged error payloads throughout src/", () => {
   const errors = taggedErrorsIn(sourcesUnder("src"))
-  expect(errors.length).toBeGreaterThanOrEqual(taggedErrorMinimum)
+  expect(errors).toHaveLength(taggedErrorCount)
   expect(reservedFindings(errors)).toEqual([])
 
   const sharesLineupPayload = ({ path, fields }: TaggedError) =>
