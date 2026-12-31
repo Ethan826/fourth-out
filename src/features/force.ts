@@ -4,7 +4,7 @@
  * ledger that passed the fold's structural checks, so needs no refusals.
  */
 import { Array as Arr, Option, pipe } from "effect"
-import type { DeviceId, EntryId } from "../domain/ledger.ts"
+import type { EntryId } from "../domain/ledger.ts"
 import { keyOf, setupIn, type Version } from "./ledger-index.ts"
 import {
   indexOf,
@@ -47,16 +47,13 @@ export const inForceTable = <S, E>(
 }
 
 /**
- * The act undo on `device` would retract: the newest undoable act still
- * in force across that computer's openings, or none (design section 6.5).
- * Acts of another computer, one with a different part before the first
- * slash, are never candidates (section 13.7).
+ * The act undo would retract: the newest undoable act by entry identifier
+ * still in force, whoever wrote it, or none (design sections 6.5, 13.7).
  */
 export const undoCandidate = <S, E>(
   ledger: StructuredLedger<S, E>,
-  device: DeviceId,
 ): Option.Option<EntryId> =>
-  candidateAt(wholePrefix(indexOf(ledger)), nothingKnown, device).answer
+  candidateAt(wholePrefix(indexOf(ledger)), nothingKnown).answer
 
 /**
  * The identifier of the version in force of `subject`, a setup or record

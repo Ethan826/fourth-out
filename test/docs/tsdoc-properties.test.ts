@@ -36,8 +36,9 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * S04b adds six properties for on-pitch choices and runner-button timings.
  * S04c adds five properties for moved events and unfinished replacements.
  * S04d adds fifteen properties for recorded results, offers and refusals.
+ * U02 removes the writer field from NothingToUndo.
  */
-const propertyMinimum = 572
+const propertyMinimum = 571
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)

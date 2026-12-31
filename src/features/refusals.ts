@@ -194,8 +194,8 @@ export class UndoNotLatest extends Data.TaggedError(
   /** The entry the undo actually targets. */
   readonly target: EntryId
   /**
-   * The computer's latest undoable act in force at that write, or none
-   * if it had no candidate (design section 6.4).
+   * The ledger's newest undoable act in force at that write, or none
+   * if the writer saw no candidate (design section 6.4).
    */
   readonly expected: Option.Option<EntryId>
 }> {}

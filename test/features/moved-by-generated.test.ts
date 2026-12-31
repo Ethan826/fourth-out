@@ -57,7 +57,10 @@ const compare = <Command>(
       if (from !== undefined && from !== row.to) {
         expected.push({ ...row, from })
         seen.add(`moves by ${command.label}`)
-        if (!immediate.has(id)) seen.add("older prefix")
+        if (!immediate.has(id)) {
+          seen.add("older prefix")
+          seen.add(`older prefix by ${command.label}`)
+        }
         if (row.event.version.device !== entry.id.device) seen.add("other device")
       }
       last.set(id, row.to)
@@ -95,7 +98,7 @@ it.each([false, true])("generated scripts cover accepted moves with swapped devi
   const seen = new Set<string>()
   for (const { initial, commands } of moveScripts(swap)) compare(initial, commands, seen, (command) => command)
   expect([...seen]).toEqual(expect.arrayContaining([
-    ...required, ...Object.values(BatterResult.enums), kinds.GameCalled,
+    ...required, "older prefix by undo act", ...Object.values(BatterResult.enums), kinds.GameCalled,
   ]))
 })
 

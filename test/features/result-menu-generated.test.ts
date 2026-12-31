@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Option, Predicate, Result } from "effect"
+import { Array as Arr, Option, Predicate, Result } from "effect"
 import { EntryKind, RetractionCause, type DeviceId } from "../../src/domain/ledger.ts"
 import { PendingResult } from "../../src/domain/pitch.ts"
 import { ResultChoice } from "../../src/domain/result-menu.ts"
@@ -7,10 +7,11 @@ import { NothingToUndo, decideRecord, decideRetract, decideUndo, type Decided } 
 import { movedBy } from "../../src/features/moved-by.ts"
 import { latestResult } from "../../src/features/recorded-result.ts"
 import { AtBatLeftUnfinished, replaceAtBatEnd } from "../../src/features/replace-at-bat-end.ts"
-import { root } from "../support/batter-moves.ts"
+import { historyOf, raw, root } from "../support/batter-moves.ts"
 import { chooser } from "../support/choices.ts"
 import { sameId, modelGame, type GameModel } from "../support/decision-model.ts"
 import { A, B, end, replacement, success } from "../support/decisions.ts"
+import { recordEntry, retractEntry } from "../support/encoded.ts"
 import { ref } from "../support/ledger.ts"
 import { ball, between, comment, observed, play, strike, wildPitch } from "../support/plays.ts"
 import { typed } from "../support/step.ts"
@@ -77,14 +78,13 @@ const editOlder = (model: GameModel, device: DeviceId, draw: number) => {
 
 const removeEntry = (model: GameModel, device: DeviceId, draw: number, undo: boolean) => {
   const entries = model.game.entries
-  const computer = device.split("/", 1)[0]
   const candidates = entries.slice(1).filter(({ id, act }) =>
-    model.active(id) && (!undo || (id.device.split("/", 1)[0] === computer &&
-      (!Predicate.isTagged(act, kind.Retract) || act.cause === RetractionCause.enums.Scorer))))
+    model.active(id) && (!undo ||
+      !Predicate.isTagged(act, kind.Retract) || act.cause === RetractionCause.enums.Scorer))
   const target = undo ? candidates.at(-1) : candidates[draw % candidates.length]
   if (!target) return undo ? {
     attempt: decideUndo(entries, device),
-    expected: Result.fail(new NothingToUndo({ device })), covered: "undo act",
+    expected: Result.fail(new NothingToUndo()), covered: "undo act",
   } : undefined
   const cause = undo ? RetractionCause.enums.Undo : RetractionCause.enums.Scorer
   return {
@@ -192,7 +192,19 @@ const menuDraws = (seed: number) => {
   })
 }
 
-const crossOpeningUndo = "undo of another opening"
+const supplementalSeeds = new Map<number, ReadonlyArray<number>>([
+  [1, [212]], [4, [641]], [8, [575]], [9, [80, 641]], [15, [3]],
+  [27, [3]], [29, [25]], [31, [3]], [32, [3]],
+])
+
+// Record a strikeout and a pitch, hide the pitch, then remove the strikeout
+// and restore the pitch by name. Three undos hide the pitch again, restore
+// the strikeout, and finally restore the pitch to its earlier batter.
+const undoHiddenPitchDraw = [4, 16, 38, 6, 6, 7, 7, 7].map((number) => ({
+  number, writer: (number & 16) === 0 ? A : B,
+}))
+
+const crossDeviceUndo = "undo of another device's act"
 const isRetraction = Predicate.isTagged(EntryKind.enums.Retract)
 
 const compare = (
@@ -221,7 +233,7 @@ const compare = (
     const { id, act } = expected.success.entry
     count(`${trial.covered}/${id.device}`)
     if (isRetraction(act) && act.cause === RetractionCause.enums.Undo &&
-        act.target.device !== id.device) count(crossOpeningUndo)
+        act.target.device !== id.device) count(crossDeviceUndo)
     if (older > 0) count(`older move/${trial.covered}`, older)
     entries = next
     model = proposed
@@ -247,6 +259,10 @@ it.each(groupMinimums.map((minimums, index) => ({ minimums, group: index + 1 }))
     for (let draw = 0; draw < drawsPerGroup; draw += 1) {
       compare(menuDraws(3 + ((group - 1) * drawsPerGroup + draw) * 11), count)
     }
+    for (const seed of supplementalSeeds.get(group) ?? Arr.empty()) {
+      compare(menuDraws(seed), count)
+    }
+    if (group === 4 || group === 6) compare(undoHiddenPitchDraw, count)
     checkActionCoverage(group, counted)
     coverageCategories.forEach((key, index) => {
       const minimum = minimums[index] ?? expect.unreachable(`Missing minimum for ${key}`)
@@ -255,7 +271,7 @@ it.each(groupMinimums.map((minimums, index) => ({ minimums, group: index + 1 }))
   },
 )
 
-it("models a fixed menu group with undo across openings", () => {
+it("models a fixed menu group with undo across devices", () => {
   const first = ref("1@mac/1").device
   const second = ref("1@mac/2").device
   const phone = ref("1@phone/1").device
@@ -270,5 +286,14 @@ it("models a fixed menu group with undo across openings", () => {
     { number: 40, writer: first },
     { number: 7, writer: second },
   ], (key, amount = 1) => counted.set(key, (counted.get(key) ?? 0) + amount))
-  expect(counted.get(crossOpeningUndo)).toBeGreaterThanOrEqual(3)
+  expect(counted.get(crossDeviceUndo)).toBeGreaterThanOrEqual(3)
+})
+
+it("the menu model picks another device's newer act over its writer's own", () => {
+  const entries: Ledger = [...historyOf(ball),
+    raw(recordEntry("3@B", "2@A", "2@A", strike))]
+  const trial = removeEntry(success(modelGame(entries)), A, 0, true)
+  const planned = proposal(entries, raw(retractEntry("4@A", "3@B", "3@B", true)))
+  expect(trial?.expected).toEqual(planned)
+  expect(trial?.attempt).toEqual(planned)
 })

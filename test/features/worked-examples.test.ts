@@ -100,12 +100,13 @@ describe("section 13.7: undo of a correction, and undo across a handoff", () => 
     ["5@A", (w) => correctAct(w, "A", "4@A", eventsContent("B")), "none", "", "B C B"],
     ["6@A", (w) => retractAct(w, "A", "3@A"), "none", "", "B B"],
     ["7@B", (w) => insertAfter(w, "B", "4@A", "B"), "4@A", "", "B B B"],
-    ["8@A", (w) => undoing(w, "A", "6@A"), "none", "", "B C B B"],
-    ["9@A", (w) => undoing(w, "A", "5@A"), "none", "", "B C F B"],
+    ["8@A", (w) => undoing(w, "A", "7@B"), "none", "", "B B"],
+    ["9@A", (w) => undoing(w, "A", "6@A"), "none", "", "B C B"],
+    ["10@A", (w) => undoing(w, "A", "5@A"), "none", "", "B C F"],
   ])
 
-  it("ends with the original foul of 4@A and B's ball", () => {
-    expect(refsOf(final.entries)).toEqual(["2@A#0", "3@A#0", "4@A#0", "7@B#0"])
+  it("ends with the original foul of 4@A", () => {
+    expect(refsOf(final.entries)).toEqual(["2@A#0", "3@A#0", "4@A#0"])
   })
 
   it("folds the same in every order, with repeats", () => {
@@ -121,11 +122,11 @@ describe("section 13.7: undo of a correction, and undo across a handoff", () => 
     ])
   })
 
-  it("accepts the same correction after 8@A brought 3@A back", () => {
-    const upToEight = final.entries.slice(0, 8)
+  it("accepts the same correction after 9@A brought 3@A back", () => {
+    const upToNine = final.entries.slice(0, 9)
     expect(
-      eventsOf([...upToEight, correct("9@A", "8@A", "3@A", eventsContent("S"))]),
-    ).toEqual(["B", "S", "B", "B"])
+      eventsOf([...upToNine, correct("10@A", "9@A", "3@A", eventsContent("S"))]),
+    ).toEqual(["B", "S", "B"])
   })
 })
 

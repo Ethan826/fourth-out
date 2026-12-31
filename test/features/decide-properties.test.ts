@@ -1,13 +1,13 @@
 import { expect, it } from "@effect/vitest"
-import { Arbitrary, Effect, Predicate, Result, Schema } from "effect"
+import { Arbitrary, Array as Arr, Effect, Predicate, Result, Schema } from "effect"
 import { RecordAfterError, RecordPlace } from "../../src/domain/decisions.ts"
 import type { GameEntry } from "../../src/domain/game-ledger.ts"
 import {
-  Counter, DeviceId, EntryKind, RetractionCause, type EntryId,
+  Counter, DeviceId, EntryKind, RetractionCause,
 } from "../../src/domain/ledger.ts"
 import { ReplayOutcome } from "../../src/domain/replay.ts"
 import {
-  decideRecord, decideRetract, decideUndo,
+  decideRecord, decideRetract,
 } from "../../src/features/decide.ts"
 import { checkLedger, foldLedger, SetupMissing } from
   "../../src/features/fold.ts"
@@ -25,9 +25,9 @@ import {
   commands, commandFrom, expectedAct, runCommand, type Command,
 } from "../support/generated-decisions.ts"
 import {
-  A, B, append, before, opened, replacement, success,
+  A, B, append, before, end, opened, replacement, success,
 } from "../support/decisions.ts"
-import { show } from "../support/ledger.ts"
+import { ref, show } from "../support/ledger.ts"
 import { repeatedInPlace, shuffled } from "../support/orders.ts"
 import { comment } from "../support/plays.ts"
 
@@ -56,59 +56,48 @@ it.prop("generated writes preserve the replay and undo laws on two devices",
   { arbitrary: { runs: 4 } },
 )
 
-const firstOpening = DeviceId.make("mac/1")
-const secondOpening = DeviceId.make("mac/2")
-const phone = DeviceId.make("phone/1")
-const old = DeviceId.make("old")
-const writers = [firstOpening, secondOpening, phone, old]
-const crossOpening = "cross-opening undo"
-const skippedForeign = "undo past a newer foreign act"
-const noLocalAct = "NothingToUndo with a foreign act in force"
-const isSetupAct = Predicate.isTagged(EntryKind.enums.Setup)
+const a = DeviceId.make("a")
+const b = DeviceId.make("b")
+const c = DeviceId.make("c")
+const writers = [a, b, c]
+const crossDevice = "undo of another writer's act"
 const isRetraction = Predicate.isTagged(EntryKind.enums.Retract)
 
-it.prop("generated mixed writers match the model and restore across openings",
+it.prop("generated histories from three writers match the model and restore across devices",
   [commands],
   ([draws]) => {
-    exerciseOpenings(draws.slice(0, 12).map((draw) => ({
-      draw, writer: writers[draw >>> 22] ?? old,
+    exerciseWriters(draws.slice(0, 12).map((draw) => ({
+      draw, writer: writers[(draw >>> 22) % writers.length] ?? a,
     })), new Map())
   },
   { arbitrary: { runs: 3 } },
 )
 
-const fixedOpeningDraws = [
-  [32, 80, 32], [33, 81, 33], [34, 82, 34], [35, 83, 35], [32, 80, 33],
+const fixedWriterDraws = [
+  [32, 32, 7], [32, 80, 7], [32, 0x100044, 7],
+  [32, 70], [0x400044, 32],
 ] as const
 
-it("fixed mixed-writer draws reach cross-opening undo, skipping and refusal", () => {
+it("model counts ten cross-device undos and three empty undo requests", () => {
   const seen = new Map<string, number>()
-  for (const [first, insert, foreign] of fixedOpeningDraws) {
-    exerciseOpenings([
-      { draw: first, writer: firstOpening },
-      { draw: insert, writer: firstOpening },
-      { draw: foreign, writer: phone },
-      { draw: 7, writer: secondOpening },
-      { draw: 7, writer: secondOpening },
-      { draw: 7, writer: secondOpening },
+  for (const [first, second, emptyUndo] of fixedWriterDraws) {
+    exerciseWriters([
+      { draw: first, writer: a },
+      { draw: second, writer: b },
+      { draw: 7, writer: c },
+      { draw: 7, writer: c },
+      ...(emptyUndo === undefined ? Arr.empty() : [{ draw: emptyUndo, writer: b }]),
     ], seen)
   }
-  exerciseOpenings([
-    { draw: 32, writer: firstOpening },
-    { draw: 0x100044, writer: secondOpening },
-    { draw: 70, writer: firstOpening },
-    { draw: 32, writer: old },
-  ], seen)
-  expect(seen.get(crossOpening)).toBeGreaterThanOrEqual(10)
-  expect(seen.get(skippedForeign)).toBeGreaterThanOrEqual(5)
-  expect(seen.get(noLocalAct)).toBeGreaterThanOrEqual(3)
+  expect(seen.get(crossDevice)).toBe(10)
+  expect(seen.get("NothingToUndo")).toBe(3)
   for (const key of ["write", RecordPlace.enums.After, "replace", "remove",
     "takeBack", ...writers]) {
     expect(seen.get(key), key).toBeGreaterThanOrEqual(1)
   }
 })
 
-const exerciseOpenings = (
+const exerciseWriters = (
   draws: ReadonlyArray<{ readonly draw: number; readonly writer: DeviceId }>,
   seen: Map<string, number>,
 ) => {
@@ -119,20 +108,52 @@ const exerciseOpenings = (
     if (!written) continue
     const { next } = written
     observeWrite(model, next, command, seen)
-    const otherOpening = writer === firstOpening ? secondOpening
-      : writer === secondOpening ? firstOpening : writer
-    checkWrite(model, next, command, otherOpening)
+    const other = writer === a ? b : writer === b ? c : a
+    checkWrite(model, next, command, other)
     model = next
   }
 }
 
-const foreignUndoable = (
-  model: GameModel, device: DeviceId, newerThan?: EntryId,
-) => model.game.entries.some(({ id, act }) =>
-  id.device.split("/", 1)[0] !== device.split("/", 1)[0] &&
-  (newerThan === undefined || id.counter > newerThan.counter) &&
-  model.active(id) && !isSetupAct(act) &&
-  !(isRetraction(act) && act.cause === RetractionCause.enums.Undo))
+it("the decision model picks the newer other-device act over its writer's own", () => {
+  const root = opened().entry
+  const first = success(runCommand([root], {
+    kind: "write", device: a, intent: { ...replacement(comment("first act")), place: end },
+  })).entry
+  const second = success(runCommand([root, first], {
+    kind: "write", device: b, intent: { ...replacement(comment("second act")), place: end },
+  })).entry
+  const model = success(modelGame([root, first, second]))
+  const command = { kind: "takeBack", device: a } as const
+  const expected = Result.succeed({
+    _tag: EntryKind.enums.Retract, cause: RetractionCause.enums.Undo, target: ref("3@b"),
+  })
+  expect(expectedAct(model, command, ref("4@a"))).toEqual(expected)
+  checkDecision(model, command, new Map())
+})
+
+it.each([
+  ["recorded play", 32, EntryKind.enums.Record],
+  ["event correction", 0x100044, EntryKind.enums.Correct],
+  ["setup correction", 0x400044, EntryKind.enums.Correct],
+  ["scorer retraction", 70, EntryKind.enums.Retract],
+] as const)("P5 restores the exact events and setup after a cross-device %s",
+  (name, draw, kind) => {
+    const root = opened().entry
+    const prefix: GameModel["game"]["entries"] = name === "setup correction"
+      ? [root]
+      : [root, success(append([root], comment("original"))).entry]
+    const model = success(modelGame(prefix))
+    const command = commandFrom(draw, model, b)
+    const { entry, next } = checkDecision(model, command, new Map()) ??
+      expect.unreachable("expected an accepted act")
+    expect(entry.act).toMatchObject({ _tag: kind })
+    if (name === "setup correction") {
+      expect(entry.act).toMatchObject({
+        target: ref("1@A"), replacement: { _tag: EntryKind.enums.Setup },
+      })
+    }
+    checkWrite(model, next, command, c)
+  })
 
 it.prop("receiving any generated write prefix preserves the whole ledger",
   [commands, small],
@@ -207,7 +228,7 @@ it.prop("an insert before a retracted entry precedes its restored items",
       expect(gameOrder(success(checkLedger(ledger))))
         .toEqual([root.id, ...descendants, record.entry.id])
     }
-    const restored = success(decideUndo(ledger, A))
+    const restored = success(decideRetract(ledger, A, retracted.entry.id))
     expect(restored.entry.act).toMatchObject({ target: retracted.entry.id })
     const rows = expectRows(restored.replay)
     expect(rows.map(({ event }) => event.entry))
@@ -257,17 +278,13 @@ const checkDecision = (
     expect(actual).not.toHaveProperty("success")
     const { _tag: tag } = failure
     countCase(seen, tag)
-    if (tag === "NothingToUndo" && foreignUndoable(model, command.device)) {
-      countCase(seen, noLocalAct)
-    }
     return undefined
   }
   const { entry, next } = predicted.success
   expect(actual).toEqual(Result.succeed({ entry, replay: next.played }))
   if (command.kind === "takeBack" && isRetraction(entry.act)) {
     const { target } = entry.act
-    if (target.device !== command.device) countCase(seen, crossOpening)
-    if (foreignUndoable(model, command.device, target)) countCase(seen, skippedForeign)
+    if (target.device !== command.device) countCase(seen, crossDevice)
   }
   expect(currentState(success(actual).replay))
     .toEqual(Result.succeed(next.state))

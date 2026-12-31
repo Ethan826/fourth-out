@@ -4,7 +4,7 @@
 // an undo from `undoCandidate` (design sections 5.4, 6.5 and 6.7).
 import { assert } from "@effect/vitest"
 import { Array as Arr, Option } from "effect"
-import { DeviceId, type Content, type EntryId } from "../../src/domain/ledger.ts"
+import type { Content, EntryId } from "../../src/domain/ledger.ts"
 import { undoCandidate } from "../../src/features/force.ts"
 import { entryBefore } from "../../src/features/order.ts"
 import {
@@ -110,7 +110,7 @@ export const undoAct = (
   device: string,
 ): Option.Option<Writer> =>
   Option.map(
-    undoCandidate(checkedOf(writer.entries), DeviceId.make(device)),
+    undoCandidate(checkedOf(writer.entries)),
     (target) =>
       write(writer, device, (at, parent) => undo(at, parent, show(target))),
   )

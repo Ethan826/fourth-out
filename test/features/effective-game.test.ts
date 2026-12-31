@@ -3,7 +3,6 @@
 // force.ts and order.ts on a checked ledger.
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { DeviceId } from "../../src/domain/ledger.ts"
 import {
   inForce,
   undoCandidate,
@@ -108,7 +107,7 @@ describe("the helpers of force.ts and order.ts", () => {
   const checked = checkedOf([
     ...ledger,
     record("7@B", "6@B", "2@A", "late"),
-    undo("8@A", "7@B", "5@A"),
+    retract("8@A", "7@B", "5@A"),
   ])
 
   it("inForce follows retractions, and an unknown identifier is not in force", () => {
@@ -124,10 +123,9 @@ describe("the helpers of force.ts and order.ts", () => {
     expect(versionInForce(checked, ref("5@A"))).toEqual(Option.none())
   })
 
-  it("undoCandidate gives a device's newest undoable act in force, or none", () => {
-    expect(undoCandidate(checked, DeviceId.make("A"))).toEqual(Option.some(ref("4@A")))
-    expect(undoCandidate(checked, DeviceId.make("B"))).toEqual(Option.some(ref("7@B")))
-    expect(undoCandidate(checked, DeviceId.make("C"))).toEqual(Option.none())
+  it("undoCandidate gives the ledger's newest undoable act in force, or none", () => {
+    expect(undoCandidate(checked)).toEqual(Option.some(ref("8@A")))
+    expect(undoCandidate(checkedOf([setup("1@A")]))).toEqual(Option.none())
   })
 
   it("gameOrder walks the setup first, newest child first", () => {

@@ -111,16 +111,17 @@ export const decideRetract = (
   }))
 
 /**
- * Take back the computer's newest undoable act in force across openings,
- * or refuse with NothingToUndo (design sections 6.5, 8.10).
+ * Take back the ledger's undoable act in force with the highest entry
+ * identifier, whoever wrote it. Sign the undo with `device`, or refuse
+ * with NothingToUndo if there is no candidate (design sections 6.5, 8.10).
  */
 export const decideUndo = (
   entries: Iterable<GameEntry>,
   device: DeviceId,
 ): Result.Result<Decided, ActRefusal> =>
   decide(entries, device, (seen) =>
-    Option.match(undoCandidate(seen.checked, device), {
-      onNone: () => Result.fail(new NothingToUndo({ device })),
+    Option.match(undoCandidate(seen.checked), {
+      onNone: () => Result.fail(new NothingToUndo()),
       onSome: (target) => retract(seen, target, RetractionCause.enums.Undo),
     }))
 

@@ -68,8 +68,13 @@ export const moveScripts = (swap: boolean) => {
     ] })),
     { initial: [root] as const, commands: [...pair, edit(first, dropped)] },
     { initial: [root] as const, commands: [...pair, erase(first, writer)] },
-    { initial: [root] as const, commands: [...pair, undo(writer)] },
-    { initial: [root] as const, commands: [...pair, erase(pitch, other), erase(first, writer), undo(other)] },
+    { initial: [root] as const, commands: [
+      write(end, other, ball), write(before(`2@${byOther}`), writer, k1), undo(other),
+    ] },
+    { initial: [root] as const, commands: [
+      ...pair, erase(pitch, other), erase(first, writer),
+      erase(`4@${byOther}`, other), undo(writer), undo(other), undo(writer),
+    ] },
     { initial: [root] as const, commands: [write(end, other, ball),
       write(before(`2@${byOther}`), writer, k1), write(afterEntry(`2@${byOther}`), other, comment("after"))] },
     { initial: [root] as const, commands: [write(end, writer, play(results.IntentionalWalkSignaled, "d1")),
