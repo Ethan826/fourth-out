@@ -270,6 +270,7 @@ to check the vendored lint config (`.claude/skills/effect-v4/lint/README.md`).
 
 | Candidate | License | Why declined | Reopen if |
 | --- | --- | --- | --- |
+| @effect/platform-bun | MIT | R01 needs only a small set of file calls. This adapter would add five packages, including `@types/node`, which the project excludes (owner, 2026-12-30). | Revisit if the project adopts Node types and needs more platform services. |
 | Chadwick (libchadwick) | GPL-2.0-or-later | Linking or translating it would make this project GPL. Its ideas are in `docs/prior-art.md`, and `cwevent` runs only as an external program in differential tests. | The project chooses a GPL license. |
 | boxball-rs (droher) | None | No permission to copy; ideas only. | It gains a license. |
 | scorekeepr (npm) | None | No license, inactive since 2024. | Never likely. |

@@ -18,6 +18,7 @@ import { PitchActKind } from "../../src/domain/pitch-act.ts"
 import { ResultChoice } from "../../src/domain/result-menu.ts"
 import { ExportRecordKind, PitchMarker } from "../../src/domain/export-records.ts"
 import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
+import { GameFileOperation } from "../../src/domain/game-file-errors.ts"
 import { HandoffProblem } from "../../src/domain/handoff-problem.ts"
 import { PlayButton } from "../../src/domain/likely-results.ts"
 import { GameEndReason, GameStatusTag } from "../../src/domain/game-status.ts"
@@ -95,6 +96,7 @@ const spreading = (
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
+  GameFileOperation: own(GameFileOperation, "src/domain/game-file-errors.ts"),
   ClickButtonGroup: own(ClickButtonGroup, "src/domain/click-menu.ts"),
   ClickButtonRefusalKind: own(ClickButtonRefusalKind, "src/domain/click-menu.ts"),
   ClickEntryKind: own(ClickEntryKind, "src/domain/click-play.ts"),

@@ -37,8 +37,10 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * S04c adds five properties for moved events and unfinished replacements.
  * S04d adds fifteen properties for recorded results, offers and refusals.
  * U02 removes the writer field from NothingToUndo.
+ * R01 adds the storage, lock, and identifier service properties.
+ * Removing the process-local lock registry removes two folder identity fields.
  */
-const propertyMinimum = 571
+const propertyMinimum = 597
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)
