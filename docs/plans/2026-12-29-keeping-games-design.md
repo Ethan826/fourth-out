@@ -104,7 +104,7 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 | Create by a link | The same; `link` fails when the name exists | faithful |
 | Refuse a write from an old view | Optimistic concurrency control (Kung and Robinson, 1981) | adapted: the version is the opening and the newest entry |
 | A token for each act | The usual idempotency key of web interfaces | faithful, kept in memory for one opening |
-| A new identifier for each opening | Yjs, from memory; its documentation is read before R01 | faithful |
+| A new identifier for each opening | Yjs, from memory; its documentation is read before R01 | believed faithful; still to be checked |
 | The lock | SQLite's file locks | faithful |
 | The file's format, and the merge | Event model, sections 11.3 and 6.10 | unchanged |
 
@@ -112,7 +112,7 @@ Section 6.10 leaves two rules open, a retraction beside a correction and undo ac
 
 1. **R00** (done, 2026-12-29). Effect 4.2.2 with its intake record. It fixes a fault in `Effect.forEach`. Version 4.2.3 came out less than an hour before the upgrade and waits.
 2. **U01** (done, 2026-12-29). Undo by the first part of the identifier, in the core, with section 5.1 and 6.5 of the event model.
-   **U02** replaces it with one undo for the file (owner, 2026-12-30).
+   **U02** (done, 2026-12-30) replaced it with one undo for the file.
 3. **R01.** The services on disk and in memory, with their errors in Domain. It adds `@effect/platform-bun`, reviewed first, extends the recursion audit to the outer layers, and amends section 10 of the event model.
 4. **R02.** Program from the list of games to a saved act, with the table of likely results.
 5. **R03.** Receive, the handoff file, the Retrosheet file and the command. Tests on a real disk kill the process at random moments while it creates and replaces files, start servers together, change a file under the

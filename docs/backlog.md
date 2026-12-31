@@ -46,7 +46,8 @@ walk, is done (session `my854ko0-eoecbg`, 2026-12-28, `95befa1`). The rest is in
 the rule that a replaced older at-bat still ends in a result, is done (session `my945reg-kwzkwx`, 2026-12-29, `43038ac`). S04d, the question "On that pitch" with its correction in
 the ledger, and the menu that takes a result back, is done (session `my9fiss0-nhrtm9`, 2026-12-29, `3f2285c`). That ends step 4 of the first release.
 Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-keeping-games-design.md`) in five tasks. The Effect upgrade (R00, 2026-12-29,
-`b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. R01, the services on disk and in memory, is next. It is not drafted, and no run is
+`b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. U02 (session `myafmkza-ovf4g4`, 2026-12-30, `55be99c`) replaced U01's rule with
+one undo for the whole file. R01, the services on disk and in memory, is next. It is not drafted, and no run is
 approved.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
@@ -71,7 +72,8 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S04b | 1, a steal with a wild pitch on one pitch; 2, Retrosheet's `NDP`; 3, three proposals |
 | Left by S04c | 2, core tests near the time limit; 4, proposals |
 | Left by S04d | 1, four cases missing from the random histories; 2, expected references taken from the code; 3, a script for the findings files; 4, proposals |
-| Left by U01 | 2, similar fixed histories; 3, proposals; 4, a gate for line width |
+| Left by U01 | 3, proposals; 4, a gate for line width |
+| Left by U02 | 1, the evidence for the claims about saving; 2, a test near the time limit |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -1084,11 +1086,18 @@ review with only minor findings gets no further round. S03c changed the same fil
 
 1. Closed on 2026-12-30: undo is the file's, and no computer's part is stored. **A copied games folder shares its undo.** The design keeps the computer's part of the identifier in the games folder. If the folder is copied to a second Mac, both have the same part, and undo
    on one takes back acts of the other. R01 must decide whether that is wanted.
-2. **The fixed mixed histories are much alike.** Five of the six in `decide-properties.test.ts` follow one script with other pitches. They meet the minimums of the task, and random histories run beside
+2. Closed by U02, which replaced them with five short ones. **The fixed mixed histories are much alike.** Five of the six in `decide-properties.test.ts` follow one script with other pitches. They meet the minimums of the task, and random histories run beside
    them, three each time.
 3. **Proposals for the coordinator's work, none approved.** They are in the session record.
 4. **Nothing checks the line width of `src`.** The limit is 80 columns and `bun run check` passed with a line of 82. Fourteen lines are over it today, in `standing.ts`, three export modules, `sealed.ts`,
    `raw-line.ts` and `event.ts`. A lint rule and the fourteen fixes are one small task.
+
+## Left by U02
+
+1. **The evidence for the claims about saving.** Skills v8.0.0 has a skill, `pyramid-of-proof`, that asks for more evidence where stored data could be lost. Step 5 claims that a saved act is in the file, that no
+   identifier is used twice, and that a repeated save records nothing twice. R01's draft must bring the owner a table with the tests on a real disk, a bounded search over crashes and restarts,
+   and either a proof or a request for an exception. The skills vendored here are v7.0.0.
+2. **`C4 keeps the last score` is near the time limit.** It is in `scorecard-properties.test.ts`. On GitHub it took 1,020 ms on 2026-12-30 at 04:09 UTC and 1,219 ms later that day, with no change to it. The limit is 1,250 ms.
 
 ## Found by the skills v7.0.0 update
 
