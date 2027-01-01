@@ -2831,6 +2831,11 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/format/handoff/index.ts` | Format | `encodeLedger`, `decodeLedger`, and the refusals of section 11.3 in `errors.ts` (T07b) | domain |
 | `src/domain/scorer-intent.ts` | Domain | `ScorerIntent`, `ScorerIntentKind`, `ScorerAnswerKind` (R02a) | domain |
 | `src/features/propose-act.ts` | Features | `proposeAct`, `ScorerAnswer`; a pitch and a click are tried in `scorer-record.ts` (R02a) | domain, features |
+| `src/domain/saved-game.ts` | Domain | `OpenGame`, `ListedGameFile`, `SavedKind` and its answers; the refusals are in `game-store-refusals.ts` (R02b) | domain |
+| `src/features/save-act.ts` | Features | `savedProposal`, `decideCommit` (R02b) | domain, features |
+| `src/features/save-game.ts` | Features | `decideNewGame`, `gameFileName`, `confirmSaved`, `saveRefusal` (R02b) | domain, features |
+| `src/features/game-catalog.ts` | Features | `listSavedGames`, `findSavedGame`, `openSavedGame` (R02b) | domain, features |
+| `src/program/game-program.ts` | Program | `makeGameProgram`; the open games and locks are in `game-session.ts`, and the writes in `publish-game.ts` (R02b) | domain, features, format |
 | `src/domain/game-files.ts` | Domain | `GameFileName`, `GameFileStore`, `GameFiles`; the errors are in `game-file-errors.ts` (R01) | domain |
 | `src/domain/folder-lock.ts` | Domain | `FolderLock`, `LockedFolder` and the three refusals of a start (R01) | domain |
 | `src/domain/random-ids.ts` | Domain | `RandomIds`, `RandomIdsUnavailable` (R01) | domain |
