@@ -5,15 +5,16 @@ import {
 } from "./save-search.ts"
 import { writeStale } from "./save-oracle.ts"
 
-const bounds = { depth: 5, taps: 2, proposalsPerTap: 2, troubles: 1 }
+const bounds = { depth: 6, taps: 2, proposalsPerTap: 3, troubles: 2 }
 
-// Five moves, two taps, two proposals per tap and one trouble visited
-// 393 states and 1,364 transitions in 444 ms on the shared Mac. The timeout
-// gives the full search and recovery from every state room under local load.
+// Six moves, two taps, three proposals per tap and two troubles visited
+// 3,157 states and 20,992 transitions in 3.2 s alone on the shared Mac. Two
+// troubles on one path need bounds this wide. The timeout gives the full
+// search and recovery from every state room under local load.
 it.effect("explores the save protocol and settles waiting taps from every state", () =>
   Effect.gen(function* () {
     const explored = yield* programSearch(bounds)
-    expect(explored).toEqual({ states: 393, edges: 1_364 })
+    expect(explored).toEqual({ states: 3_157, edges: 20_992 })
   }), 30_000,
 )
 
@@ -84,7 +85,14 @@ const counterexamples: ReadonlyArray<Counterexample> = [
   },
 ]
 
-it.effect.each(counterexamples)("finds the planted fault in $name", ({ moves, faults, message }) =>
+it.effect.each(counterexamples)("searches out $name", ({ faults, message }) =>
+  Effect.gen(function* () {
+    const exit = yield* Effect.exit(programSearch(bounds, faults))
+    expect(Exit.isFailure(exit) ? String(Cause.squash(exit.cause)) : exit).toContain(message)
+  }),
+)
+
+it.effect.each(counterexamples)("fails on a short path with $name", ({ moves, faults, message }) =>
   Effect.gen(function* () {
     const exit = yield* Effect.exit(searchPath(moves, faults))
     expect(Exit.isFailure(exit) ? String(Cause.squash(exit.cause)) : exit).toContain(message)
