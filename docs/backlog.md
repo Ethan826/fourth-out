@@ -1114,7 +1114,7 @@ review with only minor findings gets no further round. S03c changed the same fil
 4. **Proposals, none approved.** They are at the end of R01's session record.
 5. **A count in the kill test depends on the load.** In Codex's first full test run of R02b, 23 of 30 trials saw a second announced create, and the test requires 25. The checks of the files passed in all 30. The test
    counts a progress line before the scheduled kill, so the count depends on when the writer gets the processor. The later full runs passed.
-   On 2026-12-31 both trials of 30 kills also passed their limit of 15 s, in a full run with the Mac's load between 15 and 19. Alone at that load they took 9.2 s and 7.7 s. R03b corrects the test.
+   On 2026-12-31 both trials of 30 kills also took longer than their limit of 15 s and failed, in a full run with the Mac's load between 15 and 19. Alone at that load they took 9.2 s and 7.7 s. R03b corrects the test.
 
 ## Left by R02a
 
