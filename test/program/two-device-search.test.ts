@@ -20,10 +20,12 @@ const createTroubles: ReadonlyArray<Trouble> = [
 const bothFiles = {
   states: 30_261, transitions: 142_150, creates: 1_350, replaces: 6_956,
   noWrite: 22_232, forks: 824, retryZero: 2_078, retryMore: 5_218, commitsOnB: 5_408,
+  settledTaps: 25_452,
 }
 const emptyB = {
   states: 11_783, transitions: 49_634, creates: 3_744, replaces: 635,
   noWrite: 7_026, forks: 26, retryZero: 1_039, retryMore: 1_658, commitsOnB: 1_060,
+  settledTaps: 10_590,
 }
 
 // Eight moves, two taps, two proposals per tap and one trouble visited
@@ -238,7 +240,7 @@ it.effect("restores A’s removed file and records its waiting tap once", () =>
   Effect.gen(function* () {
     const path = yield* runPath([propose("A", 0), remove("A")])
     expect(path.world.A.file).toBeUndefined()
-    const restored = yield* recoverDevices(path.world, twoDeviceStep())
+    const { world: restored } = yield* recoverDevices(path.world, twoDeviceStep())
     expect(restored.taps[0]?.done).toBe(true)
     const entry = firstPitch("A")
     const recorded = textOf(root, entry)

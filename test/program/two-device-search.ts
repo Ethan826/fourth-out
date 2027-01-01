@@ -22,12 +22,13 @@ export const searchDevices = Effect.fnUntraced(function* (
   const seen = new Set(frontier.map(key))
   const counts: Counts = {
     transitions: 0, creates: 0, replaces: 0, noWrite: 0, forks: 0,
-    retryZero: 0, retryMore: 0, commitsOnB: 0,
+    retryZero: 0, retryMore: 0, commitsOnB: 0, settledTaps: 0,
   }
   for (let depth = 0; depth <= bounds.depth; depth += 1) {
     const next: Array<World> = Arr.empty()
     for (const world of frontier) {
-      yield* recoverDevices(world, advance)
+      const recovery = yield* recoverDevices(world, advance)
+      counts.settledTaps += recovery.settledTaps
       if (depth < bounds.depth) yield* expand(world, bounds, advance, counts, (result) => {
         const identity = key(result)
         if (seen.has(identity)) return
@@ -49,6 +50,7 @@ interface Counts {
   retryZero: number
   retryMore: number
   commitsOnB: number
+  settledTaps: number
 }
 
 const expand = Effect.fnUntraced(function* (
@@ -133,6 +135,7 @@ const moves = (world: World, bounds: SearchBounds): ReadonlyArray<DeviceMove> =>
 
 export const recoverDevices = Effect.fnUntraced(function* (world: World, advance: Advance) {
   let current = world
+  let settledTaps = 0
   for (const device of devices) {
     const state = current[device]
     if (state.removed !== undefined) {
@@ -153,8 +156,9 @@ export const recoverDevices = Effect.fnUntraced(function* (world: World, advance
     assert(current.taps[tap]?.done, "a waiting tap did not settle")
     assert(actsOn(state, state.file).filter((act) => act.tap === tap).length === 1,
       "a waiting tap did not end in its own file exactly once")
+    settledTaps += 1
   }
-  return current
+  return { world: current, settledTaps }
 })
 
 // The full held object is checked against its text after each call. The key
