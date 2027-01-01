@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest"
-import { Effect, Exit, Fiber, HashMap, Predicate, Result } from "effect"
+import { Effect, Exit, Fiber, HashMap, Option, Predicate, Result } from "effect"
 import type { GameEntry } from "../../src/domain/game-ledger.ts"
 import type { DeviceId } from "../../src/domain/ledger.ts"
 import { PitchOutcome } from "../../src/domain/pitch.ts"
@@ -130,7 +130,21 @@ const moves = (state: State, bounds: SearchBounds): ReadonlyArray<Move> => {
   return possible
 }
 
+// The key of a state leaves out the games that Program holds. Every step checks
+// that their text is the model's held text, which the key has.
 const searchStep = (faults: SearchFaults) => {
+  const advance = uncheckedStep(faults)
+  return (state: State, move: Move) => Effect.tap(advance(state, move), (next) =>
+    Effect.sync(() => { assertHeld(next) }))
+}
+
+const assertHeld = ({ held, modelHeld }: State) => {
+  const text = Option.map(HashMap.get(held, gameId), (opened) => opened.text)
+  assert(Option.getOrUndefined(text) === modelHeld && HashMap.size(held) <= 1,
+    "Program holds a different game from the model")
+}
+
+const uncheckedStep = (faults: SearchFaults) => {
   const propose = memoizedProposer()
   const fold = memoizedFold()
   return Effect.fnUntraced(function* (state: State, move: Move) {

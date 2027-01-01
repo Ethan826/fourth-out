@@ -85,7 +85,8 @@ const decide = (
     Match.tags({
       [intent.MistypedLastPitch]: ({ named }) =>
         mistypedLastPitch(entries, identifier, named),
-      [intent.AtBatWentOn]: ({ named }) => atBatWentOn(entries, identifier, named),
+      [intent.AtBatWentOn]: ({ named }) =>
+        atBatWentOn(entries, identifier, named),
       [intent.KeptAtPlate]: ({ named, outcome, umpireCount }) =>
         keptAtPlate(entries, identifier, named, outcome, umpireCount),
       [intent.ChangeResult]: ({ named, button, entry, answers }) => Result.map(
@@ -100,12 +101,14 @@ const decide = (
     Match.tags({
       [intent.Pitch]: (typed) => recordPitch(entries, identifier, typed),
       [intent.Click]: (clicked) => recordClick(entries, identifier, clicked),
-      [intent.Record]: ({ record }) => decideRecord(entries, identifier, record),
+      [intent.Record]: ({ record }) =>
+        decideRecord(entries, identifier, record),
       [intent.Correct]: ({ named, replacement }) =>
         decideCorrect(entries, identifier, named, replacement),
       [intent.ReplaceAtBatEnd]: ({ named, events }) =>
         replaceAtBatEnd(entries, identifier, named, events),
-      [intent.Retract]: ({ named }) => decideRetract(entries, identifier, named),
+      [intent.Retract]: ({ named }) =>
+        decideRetract(entries, identifier, named),
       [intent.Undo]: () => decideUndo(entries, identifier),
     }),
     Match.exhaustive,
