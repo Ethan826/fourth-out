@@ -29,14 +29,16 @@ const emptyB = {
 }
 
 // Eight moves, two taps, two proposals per tap and one trouble visited
-// 30,261 states and 142,150 transitions in 15.72 s with both files, and
-// 11,783 states and 49,634 transitions in 4.69 s with B initially empty.
+// 30,261 states and 142,150 transitions in 4.5 to 15.72 s with both files, and
+// 11,783 states and 49,634 transitions in 1.8 to 4.69 s with B initially empty.
+// The shorter times are from a quieter Mac. The 65 s limit for both files
+// is about four times that search's slowest measured run.
 // Eight moves reach forks even when B starts empty. Both tests also recover
 // waiting taps from every state.
 it.effect("searches both devices starting with a file", () =>
   Effect.gen(function* () {
     expect(yield* searchDevices(bounds, true)).toEqual(bothFiles)
-  }), 30_000,
+  }), 65_000,
 )
 
 it.effect("searches with B starting without a file", () =>

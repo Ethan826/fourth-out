@@ -16,6 +16,9 @@ interface Observation {
 // The file and the complete held value are determined by their exact texts.
 // Identical local calls share the raw observation from Program. The search
 // still checks that observation against the model of each world it visits.
+// Within the same local state, two calls to the same method share an answer
+// only when their arguments serialize to the same JSON. That comparison is
+// exact while every field of a ScorerIntent and a GameEntry survives JSON.stringify.
 export const memoizedProgram = () => {
   const propose = remember<Program["proposeAct"]>()
   const commit = remember<Program["commitAct"]>()
