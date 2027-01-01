@@ -14,6 +14,7 @@ import { RandomIds } from "../../src/domain/random-ids.ts"
 import { SavedKind, type AlreadySaved } from "../../src/domain/saved-game.ts"
 import { foldLedger } from "../../src/features/fold.ts"
 import type { proposeAct, ScorerAnswer } from "../../src/features/propose-act.ts"
+import type { decideReceive } from "../../src/features/receive-game.ts"
 import type { decideCommit } from "../../src/features/save-act.ts"
 import { encodeLedger } from "../../src/format/handoff/index.ts"
 import { makeGameProgram } from "../../src/program/game-program.ts"
@@ -90,10 +91,10 @@ export const fixtureIds = RandomIds.of({
 export const buildProgram = Effect.fnUntraced(function* (
   files: GameFileStore, ids = fixtureIds,
   initial: OpenGames = HashMap.empty(), propose?: typeof proposeAct,
-  planCommit?: typeof decideCommit,
+  planCommit?: typeof decideCommit, planReceive?: typeof decideReceive,
 ) {
   const held = yield* Ref.make(initial)
-  const program = yield* makeGameProgram(held, propose, planCommit).pipe(
+  const program = yield* makeGameProgram(held, propose, planCommit, planReceive).pipe(
     Effect.provideService(GameFiles, files),
     Effect.provideService(RandomIds, ids),
   )

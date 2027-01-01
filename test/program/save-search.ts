@@ -64,6 +64,9 @@ export type Move =
   | { readonly kind: "restart" | "remove" }
 
 type Program = Effect.Success<ReturnType<typeof buildProgram>>["program"]
+type ActSimulation = Pick<Simulation, "publications" | "stateAfter"> & {
+  readonly program: Pick<Program, "proposeAct" | "commitAct">
+}
 const pitch = thrown(PitchOutcome.enums.NoPitch)
 
 export const programSearch = Effect.fnUntraced(function* (
@@ -169,8 +172,8 @@ const restore = (state: State, copy: number): State => {
   return { ...state, file: text, troubles: state.troubles + 1 }
 }
 
-const proposeMove = Effect.fnUntraced(function* (
-  state: State, tap: number, simulation: Simulation, faults: SearchFaults,
+export const proposeMove = Effect.fnUntraced(function* (
+  state: State, tap: number, simulation: ActSimulation, faults: SearchFaults,
 ) {
   const previous = state.taps[tap] ?? waiting
   const earlier = state.issued.filter((issue) => issue.tap === tap).map(({ entry }) => entry.id.device)
@@ -202,9 +205,9 @@ const proposeMove = Effect.fnUntraced(function* (
   }
 })
 
-const commitMove = Effect.fnUntraced(function* (
+export const commitMove = Effect.fnUntraced(function* (
   state: State, move: Extract<Move, { readonly kind: "commit" }>,
-  simulation: Simulation, fold: ReturnType<typeof memoizedFold>,
+  simulation: ActSimulation, fold: ReturnType<typeof memoizedFold>,
 ) {
   const issue = state.issued[move.proposal]
   assert(issue !== undefined, "a request must carry an issued proposal")

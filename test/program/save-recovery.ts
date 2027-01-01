@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import type { Move, State } from "./save-search.ts"
 
 type Advance = (state: State, move: Move) => Effect.Effect<State>
-const recoveryAttempts = 6
+export const recoveryAttempts = 6
 
 export const recover = Effect.fnUntraced(function* (state: State, advance: Advance) {
   let current = state.file === undefined
@@ -30,7 +30,7 @@ const settle = Effect.fnUntraced(function* (state: State, tap: number, advance: 
   return current
 })
 
-const nextRequest = (state: State, tap: number): Move => {
+export const nextRequest = (state: State, tap: number): Move => {
   const retry = state.taps[tap]?.retry
   const proposal = retry === undefined ? -1 : state.issued.indexOf(retry)
   return proposal === -1 ? { kind: "propose", tap } : { kind: "commit", proposal }
