@@ -4,7 +4,7 @@
 
 A phone-first baseball scorekeeper. You score on a guided pad or by typing Retrosheet event lines, review the game as a Reisner or linear scorecard, and hand a game in progress to another device as a plain-text file. `vision.md` describes the goal.
 
-Status: early. The game record works: entries, corrections, undo, inserts, and the order they fold into. Every event a scorer records has a typed form, and starting lineups are checked. The rules score every pitch and play, and say which runs count when a play makes the third out. Substitutions, the end of a game, the files and the editors are still to come.
+Status: early. The game record works: entries, corrections, undo, inserts, and the order they fold into. Every event a scorer records has a typed form, and starting lineups are checked. The rules score every pitch and play, and say which runs count when a play makes the third out. Substitutions and the end of a game are in the rules too. Games are kept as text files, and `bun run games` lists them, receives one from another device, and writes one as a handoff or a Retrosheet file. The editors are still to come.
 
 ## Architecture
 

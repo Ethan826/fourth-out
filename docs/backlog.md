@@ -49,8 +49,8 @@ Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-ke
 `b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. U02 (session `myafmkza-ovf4g4`, 2026-12-30, `55be99c`) replaced U01's rule with
 one undo for the whole file. R01, the services on disk and in memory, is done (session `myatj2y6-8d7ffd`, 2026-12-30, `c626478`). R02, Program from the list of games to
 a saved act, is two tasks (owner, 2026-12-31). R02a, from what the scorer did to a proposed act, is done (session `myc285st-1e5i2q`, 2026-12-31, `d34c748`). R02b, which opens games and saves the acts, is done (session `myc9dclz-pj7wds`, 2026-12-31, `f2eedaf`).
-R03 is three tasks (owner, 2026-12-31). R03a, which receives a game and gives its handoff text, is done (session `mych2afv-33yn6l`, 2026-12-31, `cbbb9dd`). R03a2, the search of two devices, is done (session `myck9y4z-s5r4gw`, 2027-01-01, `1f9eec7`). R03b is next, in two parts (owner, 2027-01-01). The first, the Retrosheet file and the command, is approved through the push (`docs/plans/2027-01-01-R03b-retrosheet-file-task.md`). The second, the tests on a real disk, has no task yet.
-Import from Retrosheet (T08b) has to recognize the comment that ends a partial file of ours. Step 5 has used about 99.1 million Codex tokens. Its former limits came from the coordinator's own estimates, and the owner dropped them on 2027-01-01.
+R03 is three tasks (owner, 2026-12-31). R03a, which receives a game and gives its handoff text, is done (session `mych2afv-33yn6l`, 2026-12-31, `cbbb9dd`). R03a2, the search of two devices, is done (session `myck9y4z-s5r4gw`, 2027-01-01, `1f9eec7`). R03b is in two parts (owner, 2027-01-01). The first, R03b1, the Retrosheet file and the command, is done (session `mydi3lmj-tyvno5`, 2027-01-01, `f50b445`). The second, the tests on a real disk, has no task yet.
+Import from Retrosheet (T08b) has to recognize the comment that ends a partial file of ours. Step 5 has used about 109.2 million Codex tokens. Its former limits came from the coordinator's own estimates, and the owner dropped them on 2027-01-01.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -81,6 +81,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by R02b | 2, the time of a list; 3, proposals |
 | Left by R03a | 2, kills during a receipt; 3, proposals |
 | Left by R03a2 | 1, the older search times out under load; 2, one condition of the cache; 3, proposals |
+| Left by R03b1 | 1, real games that cannot be exported; 2, a test near the time limit; 3, no real called game; 4, proposals |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -1147,6 +1148,13 @@ review with only minor findings gets no further round. S03c changed the same fil
 1. **The search of one device can time out under load.** It did so once in Codex's runs of 2027-01-01, at its limit of 30 s. Alone it takes about 3 s. R03a2 left its limit as it was. It now runs beside the search of two devices, which takes about 7 s on a quiet Mac.
 2. **The cache of the two-device search has a condition.** Two calls share an answer when their arguments give the same JSON. A new field of an intent or an entry that `JSON.stringify` drops would break that. The comment over `memoizedProgram` says so, and no test does.
 3. **Proposals, none approved.** They are at the end of R03a2's session record.
+
+## Left by R03b1
+
+1. **A game that the writer refuses gives no file at all.** In the sample of 771 real games, one whole game and two cut ones were refused with `MissingRunnerFielders`. The script did not record whether they are the same game. The core alone gives the same refusals. Their cause is not checked. "Left by S03b" 5 may be the same fault.
+2. **One test is near the time limit.** The test that starts the real command six times takes 1,048 ms alone on GitHub, and the limit is 1,250 ms.
+3. **No real game was called early in the check.** Written tests cover a called game. Retrosheet's files have no record for the call, so the checker cannot make one from them.
+4. **Proposals, none approved.** They are at the end of R03b1's session record.
 
 ## Found by the skills v7.0.0 update
 

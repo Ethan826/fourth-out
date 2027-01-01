@@ -37,9 +37,11 @@ keeps text files so that a crash never leaves half a file, holds one lock on the
 identifiers (R01). One function turns what the scorer did into a question, a refusal
 or a proposed act (R02a). Program opens games and saves their acts. A request whose
 answer was lost can be sent again, also after a restart (R02b). Program also receives a copy of a game from
-another device and gives a game's handoff text. Every refusal of a call is a failure. Nothing calls Program yet
+another device and gives a game's handoff text. Every refusal of a call is a failure
 (R03a). A search of two devices that send each other copies tries every order of moves within bounds,
-and in all of them receiving loses no act (R03a2). The order of the rest is in
+and in all of them receiving loses no act (R03a2). `bun run games` lists the saved games, receives a handoff
+file, and writes handoff and Retrosheet files. A Retrosheet file of a game that is not over, or that lacks a
+pitch or a play, ends with a line that says so, and its default name has `partial` (R03b1). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
@@ -52,6 +54,7 @@ bun run test         # vitest: the lint fixtures, the vendored-copy pins
 bun run verify       # check, then test; GitHub runs the two halves side by side
 bun run engine       # the core layers alone: types, lint, recursion audit and tests
 bun run timing       # the core tests one file at a time; fails on one over 1,250 ms
+bun run games        # the command for saved games; without arguments it prints its four forms
 bun run recursion    # the audit that src has no recursion; check runs it, and engine runs it on the core layers alone
 ```
 

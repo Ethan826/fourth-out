@@ -90,3 +90,5 @@ The coordinator also runs real games on GitHub, with files of Retrosheet's 2010 
 ## Task review
 
 Review `mydhxjsp-g3b3nd` (2027-01-01) had ten findings, eight major and two minor, all accepted. F1: ruling 2, and a sentence of the storage design that promised a file for every game. F2: ruling 6. F3 and F4: ruling 9. F5: rulings 9, 11 and 12. F6: rulings 10 and 13. F7: the test table. F8 and F10: "Done when". F9: "Rules" and ruling 13. The refusal of a destination in the games' folder is new since the owner approved the task.
+
+**Changed on 2027-01-01, after the build (owner).** Rulings 3 and 6 used `changesState` and `exportIncomplete`. That was wrong. A foul with two strikes leaves the state as it is, so its loss had no mark and was not counted. An omitted event now counts when it is neither a comment nor the call of the game. A file is partial when the game is not over or when one event counts, and it stops before the first of those. The command prints `Events left out`.

@@ -14,7 +14,7 @@
         "dir": "format",
         "name": "Format",
         "note": "codecs",
-        "planned": true,
+        "planned": false,
         "imports": [
           "Domain"
         ]
@@ -45,7 +45,7 @@
         "dir": "program",
         "name": "Program",
         "note": "wiring",
-        "planned": true,
+        "planned": false,
         "imports": [
           "Domain",
           "Features",
