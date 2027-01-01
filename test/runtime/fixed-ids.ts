@@ -3,11 +3,11 @@ import type { GameId } from "../../src/domain/game.ts"
 import type { DeviceId } from "../../src/domain/ledger.ts"
 import { RandomIds, RandomIdsUnavailable } from "../../src/domain/random-ids.ts"
 
-export const fixedRandomIds = (games: ReadonlyArray<GameId>, openings: ReadonlyArray<DeviceId>) =>
+export const fixedRandomIds = (games: ReadonlyArray<GameId>, acts: ReadonlyArray<DeviceId>) =>
   Layer.effect(RandomIds, Effect.gen(function* () {
     const gameIds = yield* Ref.make(games)
-    const openingIds = yield* Ref.make(openings)
-    return RandomIds.of({ game: next(gameIds), opening: next(openingIds) })
+    const actIds = yield* Ref.make(acts)
+    return RandomIds.of({ game: next(gameIds), act: next(actIds) })
   }))
 
 const next = Effect.fnUntraced(function* <A>(remaining: Ref.Ref<ReadonlyArray<A>>) {

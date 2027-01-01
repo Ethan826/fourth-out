@@ -39,13 +39,13 @@ export type RetractionCause = typeof RetractionCause.Type
 export type ReferenceRole = typeof ReferenceRole.Type
 
 /**
- * The full identifier of a writer, any text including empty text. Writers
- * choose a fresh identifier on each opening and never share or reuse one,
- * so no two acts get the same entry identifier (design section 5.1).
+ * The full identifier in an entry's device field, including legacy writer
+ * identifiers and empty text. A new proposal uses its own fresh identifier
+ * so it can safely be retried after a restart (design section 5.1).
  */
 export const DeviceId = Schema.String.pipe(Schema.brand("DeviceId"))
 
-/** The writer's full identifier, with no special meaning for slashes. */
+/** An act's identifier text, with no special meaning for slashes. */
 export type DeviceId = typeof DeviceId.Type
 
 /**
@@ -63,7 +63,7 @@ export type Counter = typeof Counter.Type
 /** An entry's combined identifier (design section 5.1). */
 export const EntryId = Schema.Struct({
   /**
-   * The full identifier of the writer of this entry: any text, with no
+   * The identifier assigned to this act: any text, with no
    * special meaning for slashes (design section 5.1).
    */
   device: DeviceId,
@@ -143,7 +143,7 @@ export type Act<S, E> =
 
 /** One ledger entry, the envelope of design section 5.2. */
 export interface Entry<S, E> {
-  /** The writing device and Lamport counter that identify this entry. */
+  /** The device field and Lamport counter that together identify this entry. */
   readonly id: EntryId
   /**
    * The set of parent identifiers, empty only for the setup in a valid ledger.
