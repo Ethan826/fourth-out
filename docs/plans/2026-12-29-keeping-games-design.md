@@ -77,7 +77,7 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
 - `receiveGame` takes a handoff text and checks it alone first. If no file has its game, it creates one. If one has it, the two are joined, and the file is replaced only when the copy has more acts. An older copy changes nothing.
   A fork is refused, and both copies stay as they are. The answer gives the number of new acts. The same text can be sent again at any time.
 - `handoffFile` gives the text of the game's file, after the comparison that "saved" needs.
-- `retrosheetFile` takes the date and the game number from its caller each time. A game does not hold them. It gives a file for any game that opens. The file is partial when the game is not over, or when an event that changes the game could not be written. A partial file has `partial` in its name
+- `retrosheetFile` takes the date and the game number from its caller each time. A game does not hold them. It refuses a game that replay refuses, or whose text Retrosheet cannot spell. The file is partial when the game is not over, or when an event that changes the game could not be written. A partial file has `partial` in its name
   and ends with a comment that says why and where it stops (owner, 2027-01-01). Both marks are our own, since Retrosheet has none. A finished game that lacks only its early call or a comment has no mark, and the answer lists what was left out. The event model's `exportComplete` keeps its meaning.
 
 **The process** in this step is a small command that opens a folder, runs Program and stops. The crash tests start and kill a small process of their own on the same wiring, since the command cannot enter an act (owner, 2026-12-31). The HTTP calls come with the screens. It runs on Bun.
