@@ -126,7 +126,7 @@ R02's claims, which R03 extends to several devices: a tap is in the file at most
 | Every case within bounds | A search over the real Program, with files in memory that can fail. It compares each write with the model of the proof. R03a2 gives it two devices that send each other copies. Until then random walks of two devices stand in for it (owner, 2026-12-31) |
 | A proof about a model | `docs/proofs/Saves.lean` proves the first two claims for any number of events and devices (owner, 2026-12-31) |
 
-What stays unknown: whether Program matches the model beyond the bounds of the search, and what happens when a file has acts that were written or changed by hand.
+No theorem covers the last sentence of the claims, that receiving loses no act. The model takes it as a condition of receiving. What backs it is that the fold refuses a fork, the tests, and the random walks. What stays unknown: whether Program matches the model beyond the bounds of the search, and what happens when a file has acts that were written or changed by hand.
 
 ## Provenance
 
@@ -148,7 +148,7 @@ What stays unknown: whether Program matches the model beyond the bounds of the s
    does not allow, and about a dozen file calls are enough. It extended the recursion audit to the outer layers, and amended section 10 of the event model.
 4. **R02.** Program from the list of games to a saved act, in two tasks (owner, 2026-12-31). **R02a** (done, 2026-12-31) is the pure function from what the scorer did to a proposed act. **R02b** (done, 2026-12-31) opens games and saves the acts. The table of likely results is
    read in the task of the screens, since no act needs it.
-5. **R03**, in three tasks (owner, 2026-12-31). **R03a** receives games and gives their handoff text, and it makes every refusal a failure. **R03a2** is the search of two devices. **R03b** writes the Retrosheet file. It also has the command and the tests on a real disk. Those tests kill a small process of their own, since the command cannot enter an act. They kill it at random moments while it creates and replaces files, start servers together, change a file under the
+5. **R03**, in three tasks (owner, 2026-12-31). **R03a** (done, 2026-12-31) receives games and gives their handoff text, and it makes every refusal a failure. **R03a2** is the search of two devices. **R03b** writes the Retrosheet file. It also has the command and the tests on a real disk. Those tests kill a small process of their own, since the command cannot enter an act. They kill it at random moments while it creates and replaces files, start servers together, change a file under the
    server, repeat a commit, and put an old copy back. Real games then run act by act and are compared with the core alone.
 
 Tests of Runtime and Program run locally and not in CI, by the owner's rule of 2026-12-03.

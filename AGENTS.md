@@ -36,7 +36,9 @@ Undo takes back the newest act in the game, whoever recorded it (U02). Runtime
 keeps text files so that a crash never leaves half a file, holds one lock on their folder, and makes random
 identifiers (R01). One function turns what the scorer did into a question, a refusal
 or a proposed act (R02a). Program opens games and saves their acts. A request whose
-answer was lost can be sent again, also after a restart. Nothing calls Program yet (R02b). The order of the rest is in
+answer was lost can be sent again, also after a restart (R02b). Program also receives a copy of a game from
+another device and gives a game's handoff text. Every refusal of a call is a failure. Nothing calls Program yet
+(R03a). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 

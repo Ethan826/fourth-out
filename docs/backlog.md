@@ -49,7 +49,8 @@ Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-ke
 `b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. U02 (session `myafmkza-ovf4g4`, 2026-12-30, `55be99c`) replaced U01's rule with
 one undo for the whole file. R01, the services on disk and in memory, is done (session `myatj2y6-8d7ffd`, 2026-12-30, `c626478`). R02, Program from the list of games to
 a saved act, is two tasks (owner, 2026-12-31). R02a, from what the scorer did to a proposed act, is done (session `myc285st-1e5i2q`, 2026-12-31, `d34c748`). R02b, which opens games and saves the acts, is done (session `myc9dclz-pj7wds`, 2026-12-31, `f2eedaf`).
-R03, with receive, the handoff file, the Retrosheet file and the command, is next. It is not drafted, and no run is approved. Step 5 has used about 69.6 of its 80 million Codex tokens.
+R03 is three tasks (owner, 2026-12-31). R03a, which receives a game and gives its handoff text, is done (session `mych2afv-33yn6l`, 2026-12-31, `cbbb9dd`). R03a2, the search of two devices, is next, and then R03b, with the Retrosheet file, the command and the tests on a real disk.
+Both are drafted outside the repository, and no run is approved. Step 5 has used about 76.7 million Codex tokens. The owner raised its limit from 80 to 90 million for R03a.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -77,7 +78,8 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by U02 | 2, a test near the time limit |
 | Left by R01 | 1, what a save drops from a file; 3, a stronger control for the kill test; 4, proposals; 5, a count in the kill test that depends on the load |
 | Left by R02a | 1, real games through clicks and the menu; 3, proposals |
-| Left by R02b | 1, two ways to refuse, for R03 to settle first; 2, the time of a list; 3, proposals |
+| Left by R02b | 2, the time of a list; 3, proposals |
+| Left by R03a | 1, the search of two devices; 2, kills during a receipt; 3, proposals |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -1114,7 +1116,8 @@ review with only minor findings gets no further round. S03c changed the same fil
 4. **Proposals, none approved.** They are at the end of R01's session record.
 5. **A count in the kill test depends on the load.** In Codex's first full test run of R02b, 23 of 30 trials saw a second announced create, and the test requires 25. The checks of the files passed in all 30. The test
    counts a progress line before the scheduled kill, so the count depends on when the writer gets the processor. The later full runs passed.
-   On 2026-12-31 both trials of 30 kills also took longer than their limit of 15 s and failed, in a full run with the Mac's load between 15 and 19. Alone at that load they took 9.2 s and 7.7 s. R03b corrects the test.
+   On 2026-12-31 both trials of 30 kills also took longer than their limit of 15 s and failed, in a full run with the Mac's load between 15 and 19. Alone at that load they took 9.2 s and 7.7 s. In one of Codex's runs of R03a, 21 of 30 replacing trials saw a second save, and 25 are required.
+   R03b corrects the test.
 
 ## Left by R02a
 
@@ -1126,10 +1129,16 @@ review with only minor findings gets no further round. S03c changed the same fil
 
 ## Left by R02b
 
-1. **Program refuses in two ways, and R03 settles it first.** Some refusals come back as answers and others as failures of the effect. `startGame` answers with `GameInSeveralFiles` and `GameDoesNotFold`, while opening, proposing and committing fail with them.
+1. Closed by R03a: every refusal is a failure. **Program refuses in two ways, and R03 settles it first.** Some refusals come back as answers and others as failures of the effect. `startGame` answers with `GameInSeveralFiles` and `GameDoesNotFold`, while opening, proposing and committing fail with them.
    A removed file is `SaveUnclear` while its game is open, and a `GameNotFound` failure after a restart. A caller has to handle both on every call. The review found it, and the owner left it for R03, the first caller (2026-12-31).
 2. **A list, a start and an opening read every file.** With 100 files of the longest game of one 2017 team, a list takes 1.5 s, and a start or an opening 0.65 s.
 3. **Proposals, none approved.** They are at the end of R02b's session record.
+
+## Left by R03a
+
+1. **The search of two devices.** The owner approved landing R03a before this search exists (2026-12-31). The proof covers copies between devices for two claims: no act is recorded twice, and no identifier is used twice. No theorem says that receiving loses no act. Until the search exists, that rests on the tests, real games, and random walks that the coordinator ran outside the repository. The draft of R03a2 has findings F3 to F5 of R03a's task review.
+2. **No process was killed while it received a game on a real disk.** R03b's tests do that.
+3. **Proposals, none approved.** They are at the end of R03a's session record.
 
 ## Found by the skills v7.0.0 update
 

@@ -2835,6 +2835,8 @@ Domain; `features` and `format` import `domain` only; `runtime` imports
 | `src/features/save-act.ts` | Features | `savedProposal`, `decideCommit` (R02b) | domain, features |
 | `src/features/save-game.ts` | Features | `decideNewGame`, `gameFileName`, `confirmSaved`, `saveRefusal` (R02b) | domain, features |
 | `src/features/game-catalog.ts` | Features | `listSavedGames`, `findSavedGame`, `openSavedGame` (R02b) | domain, features |
+| `src/features/receive-game.ts` | Features | `decideReceive`; its plan is `ReceivePlan` in `saved-game.ts` (R03a) | domain, features |
+| `src/program/receive-game.ts` | Program | `receiveGame` (R03a) | domain, features, format |
 | `src/program/game-program.ts` | Program | `makeGameProgram`; the open games and locks are in `game-session.ts`, and the writes in `publish-game.ts` (R02b) | domain, features, format |
 | `src/domain/game-files.ts` | Domain | `GameFileName`, `GameFileStore`, `GameFiles`; the errors are in `game-file-errors.ts` (R01) | domain |
 | `src/domain/folder-lock.ts` | Domain | `FolderLock`, `LockedFolder` and the three refusals of a start (R01) | domain |
