@@ -47,33 +47,48 @@ comes next.
 
 ```
 bun install          # dependencies, exactly as bun.lock records them
-bun run check        # tsc for the tree and for CI's engine, ESLint, the prose gate, the agent-baseline drift check
+bun run check        # tsc for the tree and for the core layers alone, ESLint, the prose gate, the agent-baseline drift check
 bun run test         # vitest: the lint fixtures, the vendored-copy pins
-bun run verify       # check, then test; run before every commit
-bun run engine       # what CI runs: the core layers' types, lint, recursion audit and tests
+bun run verify       # check, then test; GitHub runs the two halves side by side
+bun run engine       # the core layers alone: types, lint, recursion audit and tests
 bun run timing       # the core tests one file at a time; fails on one over 1,250 ms
 bun run recursion    # the audit that src has no recursion; check runs it, and engine runs it on the core layers alone
 ```
 
-Before any commit, `bun run verify` must pass.
+Except for `bun install`, none of these runs on the owner's Mac (owner, 2027-01-01). About seven agents
+share it, and it has failed twice in a week under the load. That covers the coordinator,
+the agents that tarlatan launches and every subagent. It also covers planted faults,
+searches, real-game checks, kill tests and timing. Push a branch named
+`perf/**` and read the run. The owner allows that push for any task without asking each
+time (2026-12-25). It is public, and it does not cover overwriting a branch or a push to `main`.
+On the Mac an agent may edit, use git, run a formatter or the prose linter on a file it
+changed, and run a script that takes a few seconds. A small run is no exception.
+
+`.github/workflows/verify.yml` runs `bun run check` and `bun run test`, all tests
+included, on a push to those branches and to `main`. A commit goes to `main` only
+after that run ended with `success` for the same commit. A push runs only its last
+commit, so push each commit of a series to a branch of its own.
+
+`.github/workflows/mac.yml` runs the tests of saving on a Mac, on a push to `main` or by
+hand. A landing does not wait for it, because GitHub sometimes has no Mac free and
+cancels the job before its first step. A run that started and failed is a defect to fix.
+It is the only run that tests the refusal of a name that differs from another in case
+alone. Before looking for a hang in any job, check that the job got a runner.
+
+For work that no workflow does, such as planted faults, add a temporary workflow on a
+throwaway `perf/**` branch. Use at most six jobs at once.
 
 A test on the default timeout takes at most 1,250 ms alone, a quarter of
 the timeout (owner, 2026-12-20). A slower test cuts its work, or sets its own
 timeout with a comment giving its measured time and why its input must be that
 large.
 
-The core tests are timed on a GitHub runner, since the owner's Mac is too busy
-(owner, 2026-12-25). `.github/workflows/timing.yml` runs `bun run timing` on a
-push to a `perf/**` branch, or by hand. There the limit has no exceptions, even
-for a test with its own timeout; adding one is the owner's decision. For tests
-outside the core, use `bun run test:slow` when the Mac is quiet.
-
-CI (`.github/workflows/engine.yml`) exercises the rules engine only: the
-core layers (Domain, Features, Format), their tests and the lint fixtures,
-through `bun run engine` and `tsconfig.engine.json`. Facade and app-shell
-tests and the repository-wide gates stay out of CI and run locally in
-`bun run verify` (owner, 2026-12-03). A test for a core module goes under `test/domain`,
-`test/features` or `test/format` so CI runs it.
+The core tests are timed on a GitHub runner (owner, 2026-12-25).
+`.github/workflows/timing.yml` runs `bun run timing` on a push to a `perf/**` branch,
+or by hand. There the limit has no exceptions, even for a test with its own timeout;
+adding one is the owner's decision. For it to be timed, a test for a core module goes under `test/domain`,
+`test/features` or `test/format`. For a test outside the core, run `bun run test:slow` in a
+temporary workflow.
 
 ## Architecture
 
@@ -173,9 +188,10 @@ These hold for every agent tarlatan launches here, and for anyone else:
   denial and stop (owner ruling, Pinnule item 15).
 - The supervised step has no tool for deleting files. List any deletion in
   the handoff report for the supervisor to make.
-- The commands a handoff must pass are `bun run check` and `bun run test`,
-  exactly as written. Wrap anything that needs globs, redirects or file
-  arguments in a package script.
+- An agent that tarlatan launches runs no checks and no tests, and its handoff says
+  so. That does not make the work incomplete. The coordinator pushes the tree to a `perf/**` branch
+  after the handoff, records the result as a ruling before the review, and sends each
+  failure back as a correction.
 
 The coordinator takes four more steps on every code task (owner, 2026-12-28):
 
@@ -233,7 +249,7 @@ the wording rather than adding a keep entry.
 ## Commits
 
 Conventional commits, `type(scope): subject`. The body gives the reason
-for the change; the diff already shows what changed. Each commit passes `bun run verify` on its own.
+for the change; the diff already shows what changed. Each commit passes `verify.yml` on its own.
 
 <!-- agent-baseline:start v6 -->
 ## Agent baseline

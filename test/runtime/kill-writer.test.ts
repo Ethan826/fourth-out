@@ -1,17 +1,19 @@
 import { expect, it } from "@effect/vitest"
-import { Array as Arr, Duration, Effect, Random } from "effect"
+import { Array as Arr, Clock, Duration, Effect, Random } from "effect"
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { child } from "./child.ts"
 import { withFolder } from "./fixtures.ts"
 import { writerName, writerText } from "./writer-text.ts"
 
 const rounds = 30
+const mostRounds = 120
+const temporaryFloor = 5
 const temporaryPattern = /^\.fourth-out-[0-9a-f]{32}\.tmp(?![\s\S])/
 
-// Thirty full-speed kills took 7.3 s for create and 6.9 s for replace locally.
-// Leave headroom for process launches when the full suite runs on the shared Mac.
-it.live("leaves whole files through 30 process kills during create", () => killTrials("create"), 15_000)
-it.live("leaves whole files through 30 process kills during replace", () => killTrials("replace"), 15_000)
+// Thirty kills took 3.3 to 5.7 s alone on GitHub's runners, and 9.0 to 10.9 s
+// beside the full suite. At that pace the most rounds of a trial take 44 s.
+it.live("leaves whole files through 30 or more process kills during create", () => killTrials("create"), 120_000)
+it.live("leaves whole files through 30 or more process kills during replace", () => killTrials("replace"), 120_000)
 
 it.live("the same disk-content check detects a writer killed while writing in place", () =>
   withFolder((folder) => Effect.scoped(Effect.gen(function* () {
@@ -25,28 +27,34 @@ it.live("the same disk-content check detects a writer killed while writing in pl
 )
 
 const killTrials = (mode: "create" | "replace") => Effect.gen(function* () {
-  let savedRounds = 0
   let temporaryRounds = 0
-  for (let round = 0; round < rounds; round++) {
-    const delay = yield* Random.nextIntBetween(12, 28)
-    const answer = yield* withFolder((folder) => killRound(folder, mode, delay))
-    if (answer.saved > 1) savedRounds++
-    if (answer.temporary) temporaryRounds++
+  // Where in a save a kill lands is chance, so the trial goes on past its
+  // rounds until enough kills have left a temporary file.
+  for (let round = 0; round < rounds || (temporaryRounds < temporaryFloor && round < mostRounds); round++) {
+    const saves = yield* Random.nextIntBetween(2, 5)
+    const phase = yield* Random.next
+    const answer = yield* withFolder((folder) => killRound(folder, mode, saves, phase))
+    if (answer) temporaryRounds++
   }
-  expect(savedRounds, "rounds with a save printed after the first line").toBeGreaterThanOrEqual(25)
-  expect(temporaryRounds, "rounds that left a reserved temporary file").toBeGreaterThanOrEqual(5)
+  expect(temporaryRounds, "rounds that left a reserved temporary file").toBeGreaterThanOrEqual(temporaryFloor)
 }).pipe(Random.withSeed(`r01-kill-${mode}`))
 
-const killRound = (folder: string, mode: "create" | "replace", delay: number) => Effect.scoped(Effect.gen(function* () {
+// The writer's own saves time the kill, so a slow or a fast machine gives the
+// same spread: it comes at a random phase of one save, by the pace so far. A
+// writer that stops before its second save fails the wait for that line.
+const killRound = (folder: string, mode: "create" | "replace", saves: number, phase: number) => Effect.scoped(Effect.gen(function* () {
   if (mode === "replace") seedReplacement(folder)
   const writer = yield* child([mode, folder])
   expect(yield* writer.line(0)).toBe("saved 1")
-  yield* Effect.sleep(Duration.millis(delay))
+  const started = yield* Clock.currentTimeMillis
+  expect(yield* writer.line(saves - 1)).toBe(`saved ${String(saves)}`)
+  const pace = ((yield* Clock.currentTimeMillis) - started) / (saves - 1)
+  yield* Effect.sleep(Duration.millis(phase * pace))
   expect(yield* writer.kill).toBe(true)
   expect(yield* writer.finished).toEqual({ code: null, signal: "SIGKILL" })
   expect(writer.lines).toEqual(Arr.range(1, writer.lines.length).map((number) => `saved ${String(number)}`))
   expect(contentProblems(folder, mode, writer.lines.length)).toEqual([])
-  return { saved: writer.lines.length, temporary: readdirSync(folder).some((name) => temporaryPattern.test(name)) }
+  return readdirSync(folder).some((name) => temporaryPattern.test(name))
 }))
 
 const seedReplacement = (folder: string) => {

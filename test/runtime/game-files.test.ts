@@ -104,9 +104,12 @@ it.effect("uses the disk's name identity and keeps exact name identity in memory
     yield* inStore(folder, Effect.gen(function* () {
       const files = yield* GameFiles
       yield* files.create(capitalized, "one")
+      // A Mac's disk takes the two names for one file, and Linux keeps two.
+      const oneFile = existsSync(`${folder}/${lower}`)
       const second = yield* Effect.result(files.create(lower, "two"))
-      expect(second).toEqual(Result.fail(new GameFileExists({ name: lower })))
+      expect(second).toEqual(oneFile ? Result.fail(new GameFileExists({ name: lower })) : Result.succeed(undefined))
       expect(yield* files.read(capitalized)).toBe("one")
+      expect(yield* files.read(lower)).toBe(oneFile ? "one" : "two")
     }))
     yield* Effect.gen(function* () {
       const files = yield* GameFiles
