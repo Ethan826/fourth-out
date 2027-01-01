@@ -196,9 +196,11 @@ Each entry has an identifier `(device, counter)` (ruling 4).
   for equal counters. This is Lamport's total order with the device
   identifier as the order on processes. Sections 6.6 and 6.7 use it.
 
-Changed on 2026-12-30 (owner; `2026-12-29-keeping-games-design.md`): a device
-makes a new random identifier each time it opens a game, so no identifier is
-used for two acts, even when an old copy of a file is put back.
+Changed on 2026-12-31 (owner; `2026-12-29-keeping-games-design.md`): each
+proposed act gets a new random identifier, and `device` contains it. So no
+identifier is used for two acts, even when an old copy of a file is put back,
+and a request that is sent twice names the same act. From 2026-12-30 until
+then each opening of a game had one identifier.
 
 Under the baton every entry is written after every entry already in the
 ledger, so counters across the whole game run 1, 2, 3 and so on, whatever
@@ -2854,8 +2856,8 @@ here:
 
 - Runtime: replacing a game's whole file before the act is
   acknowledged; reading that file; making a random identifier for each
-  opening of a game, which is never kept for the next one. The core
-  needs no clock. (Changed on 2026-12-30. This first asked for an append
+  proposed act. The core
+  needs no clock. (Changed on 2026-12-30 and 2026-12-31. This first asked for an append
   of one entry and for an identifier that the device keeps. The reasons
   are in `2026-12-29-keeping-games-design.md`.)
 - Program: the wiring of storage to the decide functions, the fold and

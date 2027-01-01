@@ -49,7 +49,7 @@ Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-ke
 `b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. U02 (session `myafmkza-ovf4g4`, 2026-12-30, `55be99c`) replaced U01's rule with
 one undo for the whole file. R01, the services on disk and in memory, is done (session `myatj2y6-8d7ffd`, 2026-12-30, `c626478`). R02, Program from the list of games to
 a saved act, is two tasks (owner, 2026-12-31). R02a, from what the scorer did to a proposed act, is done (session `myc285st-1e5i2q`, 2026-12-31, `d34c748`). R02b, which opens games and saves the acts, is next.
-It is drafted outside the repository. No run is approved, and the owner has not decided whether its claims need a proof.
+The owner approved its design changes, its proof and its run on 2026-12-31 (`docs/plans/2026-12-31-R02b-saved-acts-task.md`).
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:

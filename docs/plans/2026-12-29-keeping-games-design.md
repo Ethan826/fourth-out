@@ -36,8 +36,11 @@ append.
 An act is named by its device and a counter (event model, section 5.1). If a saved game goes backward, by a power cut or an old copy put back, the server would use the same counter again for another act.
 A copy sent earlier would hold the first one, and the two copies could never be joined.
 
-So each opening of a game makes a new random identifier, and no identifier is used twice. Yjs makes a new client identifier for each session for the same reason. This changes section 5.1, where a
-device makes one identifier and keeps it. The format does not change, since an identifier is any text.
+So each proposed act gets a new random identifier, and no identifier is used twice (owner, 2026-12-31). This changes section 5.1, where a device makes one identifier and keeps it. The format does not
+change, since an identifier is any text. From 2026-12-30 to 2026-12-31 the design had one identifier for each opening of a game, as Yjs has one for each session. That loses a pitch. Two equal quick taps get the same
+identifier and content. The first is saved, the server stops, and the second is then told that it is in the game.
+
+The entry itself now shows whether an act is saved. The price is that an entry no longer says which opening wrote it. A later merge finds what is missing by each entry's parents, as git does.
 
 Undo takes back the newest act in force in the file, whoever recorded it (owner, 2026-12-30). It goes on after a restart, and from one device to another. For one day the design had an undo for each computer,
 with the computer's name as a first part of the identifier. U01 built it, and U02 replaces it. The owner passes one game between a Mac and a phone, and an undo that skipped the other's acts got in the way.
@@ -61,17 +64,14 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
 - `listGames`, `startGame`, `openGame`, `proposeAct`, `commitAct`, `receiveGame`, `handoffFile`, `retrosheetFile`.
 - An intent is what the scorer did. Pitches, clicks with their answers and choices of the menu go in as they are, and the core works out the events from the saved game. Substitutions, comments, counts, an early end,
   corrections and inserts go in as events, which the core checks.
-- `proposeAct` and `commitAct` name the view: the opening and the newest entry that it had seen. If only the entry differs, the answer is `ViewOutOfDate` with the current game, and the act was not recorded. If the opening differs, after a restart
-  or a closed game, the answer is `OpeningEnded`. It says whether the proposed entry is in the game (owner, 2026-12-31).
 - `proposeAct` answers with a question, a refusal or a proposal: the entry, the replay and the events that `movedBy` lists. Nothing is written.
-- `commitAct` takes the intent, the view, the proposed entry and a random token that the view made for this act. A token that this opening has saved already is answered with "saved", so a call repeated after a lost
-  answer records nothing twice. Two quick taps have two tokens: the second gets `ViewOutOfDate` and is proposed again, so neither pitch is lost. For a new token it checks the view, works the act out again, requires the same
-  entry, writes the file and then answers. After a restart the tokens are gone. A view then never sends the act again by itself. It
-  shows the game and whether the act is in it, and the scorer decides (owner, 2026-12-31).
-- After `GameFileUncertain` Program reads the file. If the new text is not there, the act was not saved and the opening ends, so that its identifiers are not used for another act (owner, 2026-12-31).
+  A tap that is proposed again comes with the identifiers of its earlier proposals. If the game has one of them, the answer is that the tap is saved.
+- `commitAct` takes the intent and the proposed entry. An entry that the game has is answered with "saved". If the entry's parent is not the newest entry, the answer is `ViewOutOfDate` with the current game: nothing was recorded, and the view proposes the
+  tap again. So neither of two quick taps is lost. Otherwise Program works the act out again with the entry's own identifier, requires the same entry, writes the file and then answers (owner, 2026-12-31).
+- A view that got no answer, or an unclear one, sends the same request again. That is safe at any time, also after a restart (owner, 2026-12-31).
+- After `GameFileUncertain` Program closes the game and says that the save is unclear. The same request, sent again, opens the game from the file and gets the answer (owner, 2026-12-31).
 - `startGame` takes no token. The view asks for the new game's identifier first and sends it with the setup. If a file holds that game already, the answer is that it is started, also after a restart (owner, 2026-12-31).
-- Program compares the file with the text that this opening last held. If they differ, it writes nothing, says `GameFileChanged` and closes the game. Opening it again reads the file and takes a new identifier, so
-  an old copy put back under a running server cannot bring an identifier back either.
+- Program compares the file with the text that this opening last held. If they differ, it writes nothing, says `GameFileChanged` and closes the game. Opening it again reads the file.
 - Acts on one game run one after another, by the game's identifier, and so do starting and receiving it.
 - `retrosheetFile` takes the date and the game number from its caller each time. A game does not hold them.
 
@@ -88,6 +88,7 @@ decode, does not fold or has a newer version is listed with the reason and never
 | The Mac is one device, whatever is open on it. A phone and a laptop are views of it | Each phone is a device with its own store |
 | `GameFiles` has a disk and a memory implementation | A store in the browser is a third |
 | `commitAct` refuses a view that is out of date | The act is written with the parents that its device had seen |
+| What a copy lacks is found by the entries' parents, since an identifier names no device | Unchanged |
 | The decide functions write one parent, and `movedBy` finds an act by its counter alone | Both must change, as must the fold's rules in section 6.10 |
 | A file holds every entry with its parents | Unchanged |
 
@@ -111,8 +112,17 @@ fails. A power cut can break this, and so can another program's edit between the
 | Every case within bounds | Any number of saves in a row with up to two troubles in each, over the real steps and a pretend disk. After a clean start the folder is in one of two states, and the search tries everything from both |
 | A proof about a model | None. The owner approved this exception on 2026-12-30 |
 
-So the claim, once the first two pass, is accepted without a proof. Whether a save with more than two troubles could break it is not known, nor whether the real disk does something that the pretend one does not and the kills did not show. R02 brings its own table, for the
-tokens and the identifiers.
+So the claim, once the first two pass, is accepted without a proof. Whether a save with more than two troubles could break it is not known, nor whether the real disk does something that the pretend one does not and the kills did not show. 
+
+R02's claims: a tap is in the file at most once, whatever answer is lost and whenever the process is killed. No identifier names two acts. An act that is reported as saved was in the file.
+
+| Evidence | In R02 |
+| --- | --- |
+| Tests on the real disk | R01's tests, and those of R03, which kill the whole command |
+| Every case within bounds | A search over the real Program, with files in memory that can fail. It compares each write with the model of the proof |
+| A proof about a model | `docs/proofs/Saves.lean` proves the first two claims for any number of events (owner, 2026-12-31) |
+
+What stays unknown: whether Program matches the model beyond the bounds of the search, and what happens when another program writes acts of its own into a file.
 
 ## Provenance
 
@@ -120,9 +130,8 @@ tokens and the identifiers.
 | --- | --- | --- |
 | Temporary file, flush, rename, flush the folder | The usual way to replace a file on POSIX systems | faithful |
 | Create by a link | The same; `link` fails when the name exists | faithful |
-| Refuse a write from an old view | Optimistic concurrency control (Kung and Robinson, 1981) | adapted: the version is the opening and the newest entry |
-| A token for each act | The usual idempotency key of web interfaces | faithful, kept in memory for one opening |
-| A new identifier for each opening | Yjs, whose documentation says that a client identifier "should not be reused across sessions" (docs.yjs.dev/api/y.doc, read on 2026-12-30) | faithful |
+| Refuse a write from an old view | Optimistic concurrency control (Kung and Robinson, 1981) | adapted: the version is the newest entry |
+| A new identifier for each proposed act, which a repeated request brings back | The usual idempotency key of web interfaces | faithful, and kept in the file as part of the entry |
 | The lock | SQLite's file locks | faithful |
 | The file's format, and the merge | Event model, sections 11.3 and 6.10 | unchanged |
 
