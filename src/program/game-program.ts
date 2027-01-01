@@ -1,4 +1,4 @@
-import { Effect, Option, Result, type Ref } from "effect"
+import { Effect, Option, type Ref } from "effect"
 import { GameFiles } from "../domain/game-files.ts"
 import type { GameId, GameSetup } from "../domain/game.ts"
 import type { GameEntry } from "../domain/game-ledger.ts"
@@ -10,12 +10,14 @@ import {
   findSavedGame, listSavedGames, openSavedGame,
 } from "../features/game-catalog.ts"
 import { proposeAct } from "../features/propose-act.ts"
+import { decideReceive } from "../features/receive-game.ts"
 import { actSaved, decideCommit, savedProposal } from "../features/save-act.ts"
 import { decideNewGame, gameStarted } from "../features/save-game.ts"
 import {
   gameSession, type GameSession, type OpenGames,
 } from "./game-session.ts"
 import { checkPublished, publishGame } from "./publish-game.ts"
+import { receiveGame } from "./receive-game.ts"
 
 /**
  * Build one Program for the store over a caller-owned open-game Ref.
@@ -26,33 +28,48 @@ import { checkPublished, publishGame } from "./publish-game.ts"
 export const makeGameProgram = Effect.fnUntraced(function* (
   openGames: Ref.Ref<OpenGames>, propose: typeof proposeAct = proposeAct,
   planCommit: typeof decideCommit = decideCommit,
+  planReceive: typeof decideReceive = decideReceive,
 ) {
   const ids = yield* RandomIds
   const session = yield* gameSession(yield* GameFiles, openGames)
-  return {
-    /** Allocate an ID for a future start, without creating a file. */
-    newGameId: ids.game,
-    /** Report each file in store order, with no rows for an empty store. */
-    listGames: Effect.map(session.observe, listSavedGames),
-    /** Return the held game or read and fold the unique matching file. */
-    openGame: (game: GameId) =>
-      session.withGame(game, Effect.tap(readGame(session, game),
-        session.remember).pipe(Effect.map((opened) => opened.game))),
-    /** Create the named game's setup or confirm the game already on disk. */
-    startGame: (game: GameId, setup: GameSetup) =>
-      session.withGame(game,
-        session.store.withPermit(start(session, ids, game, setup))),
-    /** Propose an intent. Earlier IDs are empty on the tap's first call. */
-    proposeAct: (
-      game: GameId, intent: ScorerIntent, earlier: ReadonlyArray<DeviceId>,
-    ) => session.withGame(game,
-      proposeForGame(session, ids, propose, game, intent, earlier)),
-    /** Confirm or publish the exact proposed entry for this game and intent. */
-    commitAct: (game: GameId, intent: ScorerIntent, entry: GameEntry) =>
-      session.withGame(game,
-        commit(session, propose, planCommit, game, intent, entry)),
-  }
+  return gameCalls(session, ids, propose, planCommit, planReceive)
 })
+
+const gameCalls = (
+  session: GameSession, ids: RandomIdSource, propose: typeof proposeAct,
+  planCommit: typeof decideCommit, planReceive: typeof decideReceive,
+) => ({
+  /** Allocate an ID for a future start, without creating a file. */
+  newGameId: ids.game,
+  /** Report each file in store order, with no rows for an empty store. */
+  listGames: Effect.map(session.observe, listSavedGames),
+  /** Return the held game or read and fold the unique matching file. */
+  openGame: (game: GameId) =>
+    session.withGame(game, Effect.map(open(session, game),
+      (opened) => opened.game)),
+  /** Create the named game's setup or confirm the game already on disk. */
+  startGame: (game: GameId, setup: GameSetup) =>
+    session.withGame(game,
+      session.store.withPermit(start(session, ids, game, setup))),
+  /** Propose an intent. Earlier IDs are empty on the tap's first call. */
+  proposeAct: (
+    game: GameId, intent: ScorerIntent, earlier: ReadonlyArray<DeviceId>,
+  ) => session.withGame(game,
+    proposeForGame(session, ids, propose, game, intent, earlier)),
+  /** Confirm or publish the exact proposed entry for this game and intent. */
+  commitAct: (game: GameId, intent: ScorerIntent, entry: GameEntry) =>
+    session.withGame(game,
+      commit(session, propose, planCommit, game, intent, entry)),
+  /** Join a handoff with its game in the store, creating it if absent. */
+  receiveGame: (text: string) => receiveGame(session, planReceive, text),
+  /** Give the exact checked file text, including its original line ends. */
+  handoffFile: (game: GameId) =>
+    session.withGame(game, Effect.flatMap(open(session, game),
+      (opened) => checkPublished(session, opened, opened.text))),
+})
+
+const open = (session: GameSession, game: GameId) =>
+  Effect.tap(readGame(session, game), session.remember)
 
 const readGame = Effect.fnUntraced(function* (
   session: GameSession, game: GameId,
@@ -93,9 +110,10 @@ const commit = Effect.fnUntraced(function* (
 ) {
   const opened = yield* readGame(session, game)
   yield* session.remember(opened)
-  const plan = planCommit(opened.game, intent, entry, propose)
-  if (Result.isFailure(plan)) return plan.failure
-  return yield* Option.match(plan.success, {
+  const plan = yield* Effect.fromResult(
+    planCommit(opened.game, intent, entry, propose),
+  )
+  return yield* Option.match(plan, {
     onNone: () => checkPublished(session, opened, actSaved(opened.game)),
     onSome: (next) => replace(session, opened, next),
   })
@@ -113,9 +131,8 @@ const start = Effect.fnUntraced(function* (
 ) {
   const held = yield* session.held(game)
   const files = yield* session.observe
-  const found = findSavedGame(files, game, held)
-  if (Result.isFailure(found)) return found.failure
-  return yield* Option.match(found.success, {
+  const found = yield* Effect.fromResult(findSavedGame(files, game, held))
+  return yield* Option.match(found, {
     onNone: () => create(session, ids, game, setup),
     onSome: (opened) => checkStarted(session, opened),
   })
@@ -128,9 +145,9 @@ const create = Effect.fnUntraced(function* (
   session: GameSession, ids: RandomIdSource, game: GameId, setup: GameSetup,
 ) {
   const identifier = yield* ids.act
-  const decided = decideNewGame(game, setup, identifier)
-  if (Result.isFailure(decided)) return decided.failure
-  const { name, game: next } = decided.success
+  const { name, game: next } = yield* Effect.fromResult(
+    decideNewGame(game, setup, identifier),
+  )
   return yield* publishGame(session, name, next,
     (text) => session.files.create(name, text), gameStarted(next))
 })

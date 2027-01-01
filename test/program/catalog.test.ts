@@ -121,8 +121,8 @@ it.effect("opens by setup ID and preserves all opening and listing refusals", ()
     })))
     expect(yield* program.openGame(refusedId)).toEqual(folded(refusedRoot))
     expect(yield* program.openGame(anotherId)).toEqual(folded(anotherRoot))
-    expect(yield* program.startGame(gameId, startSetup)).toEqual(duplicates)
-    expect(yield* program.startGame(brokenId, startSetup)).toEqual(brokenFold)
+    expect(yield* Effect.result(program.startGame(gameId, startSetup))).toEqual(Result.fail(duplicates))
+    expect(yield* Effect.result(program.startGame(brokenId, startSetup))).toEqual(Result.fail(brokenFold))
     expect(saves).toEqual([])
     const failed = new GameFileFailed({ operation: GameFileOperation.enums.List, detail: "listing refused" })
     const blocked = yield* buildProgram({ ...store, list: Effect.fail(failed) })
@@ -139,8 +139,8 @@ it.effect("returns a held game and detects a second file on a repeated start", (
     texts.set(duplicateTwo, initialText)
     expect(yield* program.openGame(gameId)).toEqual(folded(root))
     expect(reads).toEqual([duplicateOne])
-    expect(yield* program.startGame(gameId, startSetup)).toEqual(
-      new GameInSeveralFiles({ names: [duplicateOne, duplicateTwo] }),
+    expect(yield* Effect.result(program.startGame(gameId, startSetup))).toEqual(
+      Result.fail(new GameInSeveralFiles({ names: [duplicateOne, duplicateTwo] })),
     )
     expect(saves).toEqual([])
   }),

@@ -21,7 +21,7 @@ export const checkPublished = Effect.fnUntraced(function* <Answer>(
   const checked = confirmSaved(opened, read, answer)
   if (Result.isFailure(checked)) {
     yield* session.close(opened.game.setup.game)
-    return checked.failure
+    return yield* Effect.fail(checked.failure)
   }
   yield* session.remember(opened)
   return checked.success
@@ -36,7 +36,9 @@ export const publishGame = Effect.fnUntraced(function* <Answer>(
   answer: Answer,
 ) {
   const encoded = encodeLedger(game.entries)
-  if (Result.isFailure(encoded)) return notSaved(encoded.failure)
+  if (Result.isFailure(encoded)) {
+    return yield* Effect.fail(notSaved(encoded.failure))
+  }
   const opened = { name, game, text: encoded.success }
   return yield* Effect.onInterrupt(
     publish(session, opened, write(opened.text), answer),
@@ -62,7 +64,7 @@ const finishFailure = Effect.fnUntraced(function* (
   error: GameFileCreateError | GameFileReplaceError,
 ) {
   const refusal = saveRefusal(error)
-  if (Result.isSuccess(refusal)) return refusal.success
+  if (Result.isSuccess(refusal)) return yield* Effect.fail(refusal.success)
   yield* session.close(game)
-  return refusal.failure
+  return yield* Effect.fail(refusal.failure)
 })

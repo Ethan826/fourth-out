@@ -19,7 +19,7 @@ import { ResultChoice } from "../../src/domain/result-menu.ts"
 import { ExportRecordKind, PitchMarker } from "../../src/domain/export-records.ts"
 import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
 import { GameFileOperation } from "../../src/domain/game-file-errors.ts"
-import { SavedKind } from "../../src/domain/saved-game.ts"
+import { ReceiveAction, SavedKind } from "../../src/domain/saved-game.ts"
 import { HandoffProblem } from "../../src/domain/handoff-problem.ts"
 import { PlayButton } from "../../src/domain/likely-results.ts"
 import { GameEndReason, GameStatusTag } from "../../src/domain/game-status.ts"
@@ -102,6 +102,7 @@ export const vocabularies: Readonly<Record<string, Vocabulary>> = {
   ScorerIntentKind: own(ScorerIntentKind, "src/domain/scorer-intent.ts"),
   GameFileOperation: own(GameFileOperation, "src/domain/game-file-errors.ts"),
   SavedKind: own(SavedKind, "src/domain/saved-game.ts"),
+  ReceiveAction: own(ReceiveAction, "src/domain/saved-game.ts"),
   ClickButtonGroup: own(ClickButtonGroup, "src/domain/click-menu.ts"),
   ClickButtonRefusalKind: own(ClickButtonRefusalKind, "src/domain/click-menu.ts"),
   ClickEntryKind: own(ClickEntryKind, "src/domain/click-play.ts"),
