@@ -57,7 +57,7 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
 - `FolderLock` holds a lock of the operating system for as long as the server runs, through an exclusive transaction on an empty SQLite file. A second server refuses to start. The system frees the lock
   when the process ends, however it ends. In five trials with twelve starts at once, one got the lock and eleven were refused, and in three trials a killed holder left it free.
   Nothing else opens, lists or removes that file, since closing a second handle to it can free the lock. When something else has that name, the start fails and the file is left as it is (owner, 2026-12-30).
-- `RandomIds` makes the identifiers of games and of openings.
+- `RandomIds` makes the identifiers of games and of proposed acts.
 
 **Program** joins these to the core. It decides nothing about baseball.
 
@@ -66,12 +66,12 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
   corrections and inserts go in as events, which the core checks.
 - `proposeAct` answers with a question, a refusal or a proposal: the entry, the replay and the events that `movedBy` lists. Nothing is written.
   A tap that is proposed again comes with the identifiers of its earlier proposals. If the game has one of them, the answer is that the tap is saved.
-- `commitAct` takes the intent and the proposed entry. An entry that the game has is answered with "saved". If the entry's parent is not the newest entry, the answer is `ViewOutOfDate` with the current game: nothing was recorded, and the view proposes the
+- `commitAct` takes the intent and the proposed entry. An entry that the game has is answered with "saved", after Program has compared the file with the game that it holds (2026-12-31). If the entry's parent is not the newest entry, the answer is `ViewOutOfDate` with the current game: nothing was recorded, and the view proposes the
   tap again. So neither of two quick taps is lost. Otherwise Program works the act out again with the entry's own identifier, requires the same entry, writes the file and then answers (owner, 2026-12-31).
 - A view that got no answer, or an unclear one, sends the same request again. That is safe at any time, also after a restart (owner, 2026-12-31).
 - After `GameFileUncertain` Program closes the game and says that the save is unclear. The same request, sent again, opens the game from the file and gets the answer (owner, 2026-12-31).
 - `startGame` takes no token. The view asks for the new game's identifier first and sends it with the setup. If a file holds that game already, the answer is that it is started, also after a restart (owner, 2026-12-31).
-- Program compares the file with the text that this opening last held. If they differ, it writes nothing, says `GameFileChanged` and closes the game. Opening it again reads the file.
+- Program compares the file with the text that this opening last held. If they differ, it writes nothing, closes the game and says that the save is unclear. Opening it again reads the file. Program makes the same comparison before it says that an act is saved.
 - Acts on one game run one after another, by the game's identifier, and so do starting and receiving it.
 - `retrosheetFile` takes the date and the game number from its caller each time. A game does not hold them.
 
@@ -114,7 +114,7 @@ fails. A power cut can break this, and so can another program's edit between the
 
 So the claim, once the first two pass, is accepted without a proof. Whether a save with more than two troubles could break it is not known, nor whether the real disk does something that the pretend one does not and the kills did not show. 
 
-R02's claims: a tap is in the file at most once, whatever answer is lost and whenever the process is killed. No identifier names two acts. An act that is reported as saved was in the file.
+R02's claims: a tap is in the file at most once, whatever answer is lost and whenever the process is killed. No identifier names two acts. An act is in the file at the moment when it is reported as saved. The claims are about views that send back what they were given.
 
 | Evidence | In R02 |
 | --- | --- |
