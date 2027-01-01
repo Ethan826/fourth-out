@@ -18,41 +18,82 @@ One game, two real folders at most, and acts given as events. The disk is that o
 
 All are the coordinator's. None changes the design.
 
-1. **The child.** A small process builds Program on the disk, with the lock, as `withGames` does. It does one job: start a game, play acts one after another, or receive a text. It prints a line before it begins, and a line with the number of acts after each answer of Program. It never prints before the answer.
-2. **Aimed kills.** The child can wrap `nodeFileCalls` and kill its own process with SIGKILL just before or just after one named call of one save: reserve, write, file flush, close, the read before a replacement, link or rename, folder flush, remove. A kill during the write leaves half of the text in the temporary file. Every call is tried before and after, for each of these: a start, an act, a receipt that creates, and a receipt that replaces. A call that the operation does not make is left out by name.
-3. **Random kills.** The parent kills the child from outside, at a random point of a save timed by the child's own saves, as `test/runtime/kill-writer.test.ts` does. The seed is fixed. At least 20 kills each for acts and for receipts.
-4. **After each kill** a new process, or the test itself, opens the folder through Program. These must hold:
-   - The folder can be locked, and there is one game file or, when no start or creation was answered, none.
-   - The game opens, and it has every act that was answered. It can also have the act that was under way, and no other. The acts are the given ones, in order.
-   - For a receipt, the game is either as before the call or as after it.
-   - No temporary file is left after the opening.
-   - The same request is sent again: an act with the identifiers of its earlier proposals, a start with the same game identifier, a receipt with the same text. It is answered as done already, or it is done now. The file has each act once.
-5. **The expected file** of each aimed kill is written in the test as a table: for each call, whether the file is the old one or the new one. The link or the rename is the line between the two.
-6. **The checks can fail.** The same checks run on three wrong children, and each must be reported: one that prints before Program answers, one that writes the game's file in place, and one that leaves the act under way out of its second request's identifiers.
-7. **Troubles without a kill**, each on the real disk through Program:
-   - A file that another program changes while the game is open: `SaveUnclear`, the change is kept, and the next opening reads it.
-   - A file that is removed while the game is open, and an old copy that is put back: the answers of R03a, rulings 2 and 5.
-   - A request whose answer was lost, sent again by a new process.
-   - Two processes that start on one folder at once: one works and one fails with `FolderInUse`. After the first is killed, a third opens the game.
-   - Two folders that send each other the game after each has been killed in a save: both end with the same bytes.
-8. **Time.** An aimed kill needs a process of its own. They run side by side, four at most. A test that needs more than 1,250 ms sets its own limit, with a comment that gives its measured time on GitHub.
+1. **The child.** A small process builds Program on the disk, with the lock, as `withGames` does. It does one job. It starts games, plays acts one after another, or receives texts. Before each request it prints a line that names the request, with the identifiers of its proposals. After each answer of Program it prints the number of requests answered. It never prints an answer before Program gives it. The parent keeps the last request named, so it can send that one again when no answer came.
+2. **The calls of a save.** The test has this table as data of its own. The game file is the old one until the line in bold, and the new one from there on. For a creation, the old one is no file.
+
+   | Moment | Creation (a start, a received new game) | Replacement (an act, a longer copy) |
+   | --- | --- | --- |
+   | before reserve | no temporary file | no temporary file |
+   | after reserve, before write | an empty one | an empty one |
+   | during write | half of the text | half of the text |
+   | after write, and on each side of file flush and close | the whole text | the whole text |
+   | on each side of the read that compares | there is no such call | the whole text |
+   | before link or rename | the whole text | the whole text |
+   | **after link or rename** | the whole text, beside the new file | none, since the rename used it |
+   | on each side of folder flush, and before remove | the whole text | none |
+   | after remove | none | none |
+
+3. **Aimed kills.** The child can wrap `nodeFileCalls` and kill its own process with SIGKILL at one moment of the table, in the save of one named request. Reads and lists that come before the save do not count as its calls. Before it dies it prints the call, the side and the request. Each moment is tried once for each of four operations: a start, an act in a game with at least two acts, a receipt that creates, and a receipt that replaces. The parent checks the printed moment, the signal and the number of cases against the table.
+4. **Random kills.** The parent kills the child from outside. The time comes from the child's own saves, as in `test/runtime/kill-writer.test.ts`: the pace of the saves so far, and a random part of the next. There are three trials, counted apart: starts of new games one after another, acts of one game, and ever longer copies of one game. The new games have identifiers whose first eight characters differ, so their files have different names. Each trial has at least 20 kills, and goes on to 120 at most until 5 have left a temporary file of the request under way. The seed is fixed. It fixes the chosen moments and not where the kill lands.
+5. **Before the folder is opened again** the test reads the raw bytes of the game files and the temporary files. The lock file is never opened by a test.
+6. **After the opening** through Program these hold:
+   - The folder can be locked, and no temporary file is left.
+   - Every answered request is in a file, whole and in order. The request under way is there or is not, and nothing else is.
+   - For an aimed kill, the table says which.
+7. **The same request again.** It goes to a new process after every aimed kill, and after every random one. The exact answer is checked.
+
+   | Request | When it was in the file | When it was not |
+   | --- | --- | --- |
+   | a start, with the same game identifier and setup | `GameStarted`, and no write | `GameStarted`, and the file is made |
+   | an act, by `proposeAct` with the identifiers printed for it | `AlreadySaved` with the first entry, and no write | a new proposal, and `commitAct` gives `ActSaved` |
+   | a receipt, with the same text | `GameReceived` with `added` 0, and no write | `GameReceived` with the number of entries that the file lacked |
+
+   In the end each act is in the file once.
+8. **The checks can fail.** Three wrong children run under the same checks. Each has to be reported by the check named here:
+   - One prints the answer before Program gives it, and is killed before the link or the rename. The check of answered requests reports it.
+   - One writes the game's file in place, and is killed after half of the text. The check that the file is whole reports it.
+   - One is right, and the parent leaves out the identifiers when it sends an act again after the rename. The check that each act is there once reports it.
+9. **Troubles without a kill**, each on the real disk, through one Program that stays open unless it says otherwise:
+   - Another program changes the file while the game is open, before the next save begins. The commit gives `SaveUnclear`, the change is kept byte for byte, and the next call in the same Program reads the changed file.
+   - The file is removed while the game is open. A new proposal still answers. Its commit gives `SaveUnclear`. After that `openGame` gives `GameNotFound`, and a start makes the game again.
+   - An old copy is put back while the game is open. A receipt of a text longer than the old copy gives `SaveUnclear`. The same text again gives `GameReceived`, with `added` counted from the old copy.
+   - A start whose file name is taken by another file gives `GameNameTaken`, and that file keeps its bytes.
+   - A request is answered by Program and the process is killed before it prints the answer. A new process sends it again, as in ruling 7.
+   - Two processes start on one folder. The winner is held until the other has reported `FolderInUse`. Then it is killed, and a third opens the exact game.
+   - Two folders have unequal parts of one history: the first has more acts than the second. The first is killed in an act of its own. The second is killed in the receipt of a longer part of the same history, since an act of its own would be a fork, which Program refuses. Both are opened again, and the first still has more acts. The older copy goes to the longer folder first, which gives `added` 0 and changes no byte. Then the longer one goes to the shorter folder, which gives the exact number. Both folders then have the same bytes, and every act that the test played. Each answer and the bytes after it are checked.
+10. **What is not promised.** A program that changes the file between the comparison and the rename can lose its change. The design says so, and no test here tries it.
+11. **Time and processes.** At most four children run at once over all the new tests. So the tests that start children are in one file, or run in turn. Each child is killed and waited for before its folder is removed, also when the test fails. A test that takes more than 1,250 ms sets its own limit. Its comment gives the measured time on GitHub and says why it needs so many processes. The coordinator gives the times, and the first version may say that they are not measured yet.
 
 ## Tests
 
 | Ruling | Fact | Counterexample that would pass without it |
 | --- | --- | --- |
-| 2, 5 | every line of the table, for the four operations: the file's bytes, the temporary file before the next opening, and the number of acts | a kill that never lands in a save |
-| 2 | the child reports which call it was at, and the test compares it with the one that it asked for. The number of kills for each call is compared with the table | a name that matches no call |
-| 3, 4 | 20 or more random kills for acts and 20 for receipts, each with all the checks of ruling 4. At least 5 of each leave a temporary file, and the trial goes on to 120 kills at most to find them | kills that all fall between saves |
-| 4 | after a kill on each side of the rename: the same request is sent again, and the act is in the file once | a second copy of the act |
-| 6 | each wrong child is reported by the check that is meant for it, by name | checks that accept anything |
-| 7 | each trouble: the whole answer, the bytes of the folder before and after, and what the next opening gives | an answer from memory |
-| 7 | the two folders after kills on both sides: equal bytes, and every act that either had | a lost act that both folders lack |
+| 1 | an answer is printed only after its file is on the disk: a kill before the link or the rename leaves no answer for that request | an early answer |
+| 2, 3 | for each moment and each operation: the raw bytes of the game file, the raw bytes of the temporary file or its absence, and after the opening the exact acts | a file that changes one call early, or the right number with a wrong act |
+| 3 | the printed call, side and request are those of the table, the child died of SIGKILL, and each case ran once | a kill in an earlier read, or a name that matches no call |
+| 4 | three trials, each with at least 20 kills, 5 of them with a temporary file of the request under way | creations counted as replacements, or old leftovers counted |
+| 6 | an opening after each kill: lock, files, acts, and no temporary file | leftovers that stay |
+| 7 | each line of the table, on both sides of the link and the rename, for all four operations: the exact answer and the bytes | a second copy of an act, or a write where none is due |
+| 8 | each wrong child is reported by its own check, and by the expected difference | checks that fail for another reason |
+| 9 | each trouble: the whole answers, the bytes before and after, and that the game was closed in the same Program | an answer from memory |
+| 9 | the loser's whole failure while the winner lives, and the exact game for the third process | a lock that the loser frees |
+| 9 | each receipt between the two folders, with its answer and bytes | a receipt that puts the older copy in place, hidden by the next one |
+| 11 | a test that fails on purpose inside its body leaves neither a child nor a folder | a child that outlives its test |
 
 ## Rules
 
-AGENTS.md and the code skills hold. Change only files in `test/runtime` and `test/program`, and a count or an inventory that a new file there makes wrong. No existing test is removed or made weaker. Every folder is made for the test and removed after it, also when it fails, and no child process outlives its test. Run no checks and no tests: GitHub runs them after the handoff. That does not make the work incomplete. Lint refuses a number in a template, `void` as a type argument, and a bare word of a registered vocabulary. Comments name no ruling and no task. Do not change `docs/`.
+AGENTS.md and the code skills hold. Change only files in `test/runtime` and `test/program`, and a count or an inventory that a new file there makes wrong. No existing test is removed or made weaker. `test/runtime/child.ts` serves older tests too. Add to it and do not change what it does for them. A platform call that is new here is declared in a `.d.ts` beside its use. Run no checks and no tests: GitHub runs them after the handoff. That does not make the work incomplete. Lint refuses a number in a template, `void` as a type argument, and a bare word of a registered vocabulary. Comments name no ruling and no task. Do not change `docs/`.
 
 ## Done when
 
-`verify.yml`, `timing.yml` and `mac.yml` pass for the tree of the handoff, and the new tests pass ten times in a row on a Linux runner and on a Mac runner. The handoff lists, for each row above, the test and the assertion that meets it. The coordinator plants faults in `src` on GitHub, such as a rename before the flush of the file, an answer before the write, and temporary files that are never removed. It also plays real games of Retrosheet act by act on a disk there. It uses a click wherever one gives the same event, and compares each file with the core alone.
+`verify.yml` and `timing.yml` pass for the tree of the handoff. The handoff lists, for each row above, the test and the assertion that meets it, and says that no check was run.
+
+The coordinator does the rest on GitHub, for the same tree:
+
+- It runs the new tests ten times in a row on Linux and on a Mac, and times each test alone. If GitHub has no Mac free, it says so, and the landing does not wait.
+- It plants faults in `src`, each with the check that has to report it: an answer before the write, a write in place, a link or a rename before the whole text is written, temporary files that are never removed, no comparison before a replacement, a game kept open after an unclear save, earlier identifiers ignored, no lock, a receipt that writes the received text alone, and a taken name that is overwritten. A missing flush cannot be seen by a kill, and R01's test of the order of calls covers it.
+- It plays real games of 2010 and 2023 act by act on a disk, with a fixed seed. It uses a click wherever one gives the same event. Each file must equal what the core alone gives. The report has the number of games, acts and clicks, and everything that was skipped or differs, by reason.
+
+## Task review
+
+Review `mydn2ocu-iojaw5` (2027-01-01) had eight major findings, all accepted. F1: ruling 4. F2: rulings 2, 3 and 5. F3: rulings 1 and 7. F4: rulings 9 and 10. F5: ruling 9, the last point. F6: ruling 11 and "Done when". F7: ruling 8 and "Done when". F8: rulings 9 and 11. Nothing in it changes the design or what the owner approved.
