@@ -73,9 +73,13 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
 - `startGame` takes no token. The view asks for the new game's identifier first and sends it with the setup. If a file holds that game already, the answer is that it is started, also after a restart (owner, 2026-12-31).
 - Program compares the file with the text that this opening last held. If they differ, it writes nothing, closes the game and says that the save is unclear. Opening it again reads the file. Program makes the same comparison before it says that an act is saved.
 - Acts on one game run one after another, by the game's identifier, and so do starting and receiving it.
+- A call succeeds with what its caller asked for. Every refusal of Program is a typed failure, in one channel. A question, or a refusal by the rules of baseball, is an answer that the caller asked for (owner, 2026-12-31).
+- `receiveGame` takes a handoff text and checks it alone first. If no file has its game, it creates one. If one has it, the two are joined, and the file is replaced only when the copy has more acts. An older copy changes nothing.
+  A fork is refused, and both copies stay as they are. The answer gives the number of new acts. The same text can be sent again at any time.
+- `handoffFile` gives the text of the game's file, after the comparison that "saved" needs.
 - `retrosheetFile` takes the date and the game number from its caller each time. A game does not hold them.
 
-**The process** in this step is a small command that opens a folder, runs Program and stops. It is what the crash tests start and kill. The HTTP calls come with the screens. It runs on Bun.
+**The process** in this step is a small command that opens a folder, runs Program and stops. The crash tests start and kill a small process of their own on the same wiring, since the command cannot enter an act (owner, 2026-12-31). The HTTP calls come with the screens. It runs on Bun.
 
 **The folder** is `~/fourth-out/games/` unless another is given. It is outside iCloud's usual folders, since a sync could replace a file under the server. A file's name is for people: the teams and eight random
 characters, such as `det-bal-3f9a0c2e.jsonl`. The app reads the game's identifier from the file. If two files hold the same game, the list shows both and neither opens until one is moved. A file that does not
@@ -114,15 +118,15 @@ fails. A power cut can break this, and so can another program's edit between the
 
 So the claim, once the first two pass, is accepted without a proof. Whether a save with more than two troubles could break it is not known, nor whether the real disk does something that the pretend one does not and the kills did not show. 
 
-R02's claims: a tap is in the file at most once, whatever answer is lost and whenever the process is killed. No identifier names two acts. An act is in the file at the moment when it is reported as saved. The claims are about views that send back what they were given.
+R02's claims, which R03 extends to several devices: a tap is in the file at most once, whatever answer is lost and whenever the process is killed. No identifier names two acts. An act is in the file at the moment when it is reported as saved. The claims are about views that send back what they were given, and about copies whose acts were made under these rules. Receiving loses no act that either copy had.
 
-| Evidence | In R02 |
+| Evidence | In R02 and R03 |
 | --- | --- |
 | Tests on the real disk | R01's tests, and those of R03, which kill the whole command |
-| Every case within bounds | A search over the real Program, with files in memory that can fail. It compares each write with the model of the proof |
-| A proof about a model | `docs/proofs/Saves.lean` proves the first two claims for any number of events (owner, 2026-12-31) |
+| Every case within bounds | A search over the real Program, with files in memory that can fail. It compares each write with the model of the proof. From R03a it has two devices that send each other copies |
+| A proof about a model | `docs/proofs/Saves.lean` proves the first two claims for any number of events and devices (owner, 2026-12-31) |
 
-What stays unknown: whether Program matches the model beyond the bounds of the search, and what happens when another program writes acts of its own into a file.
+What stays unknown: whether Program matches the model beyond the bounds of the search, and what happens when a file has acts that were written or changed by hand.
 
 ## Provenance
 
@@ -144,7 +148,7 @@ What stays unknown: whether Program matches the model beyond the bounds of the s
    does not allow, and about a dozen file calls are enough. It extended the recursion audit to the outer layers, and amended section 10 of the event model.
 4. **R02.** Program from the list of games to a saved act, in two tasks (owner, 2026-12-31). **R02a** (done, 2026-12-31) is the pure function from what the scorer did to a proposed act. **R02b** (done, 2026-12-31) opens games and saves the acts. The table of likely results is
    read in the task of the screens, since no act needs it.
-5. **R03.** Receive, the handoff file, the Retrosheet file and the command. Tests on a real disk kill the process at random moments while it creates and replaces files, start servers together, change a file under the
+5. **R03**, in two tasks (owner, 2026-12-31). **R03a** receives games and gives their handoff text, and it makes every refusal a failure. **R03b** writes the Retrosheet file. It also has the command and the tests on a real disk. Those tests kill a small process of their own, since the command cannot enter an act. They kill it at random moments while it creates and replaces files, start servers together, change a file under the
    server, repeat a commit, and put an old copy back. Real games then run act by act and are compared with the core alone.
 
 Tests of Runtime and Program run locally and not in CI, by the owner's rule of 2026-12-03.
