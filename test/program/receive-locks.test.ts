@@ -151,3 +151,55 @@ it.effect("releases both permits when a receipt is killed waiting for the store"
     expect(scans).toBe(2)
   }),
 )
+
+it.effect.each([false, true])("leaves no game open after a killed creation and answers the next receipt, published %s", (published) =>
+  Effect.gen(function* () {
+    const memory = memoryFiles([])
+    const barrier = yield* writeBarrier
+    let attempts = 0
+    const { program, held } = yield* buildProgram({
+      ...memory.store,
+      create: (name, text) => Effect.gen(function* () {
+        attempts += 1
+        const write = memory.store.create(name, text)
+        if (attempts > 1) return yield* write
+        if (published) yield* write
+        yield* barrier.pause
+      }),
+    })
+    const first = yield* Effect.forkChild(program.receiveGame(firstText))
+    yield* barrier.entered
+    yield* Fiber.interrupt(first)
+    expect(yield* Ref.get(held)).toEqual(HashMap.empty())
+    expect(memory.texts).toEqual(new Map(published ? [[receivedName, firstText]] : []))
+    expect(yield* Effect.result(program.receiveGame(firstText))).toEqual(Result.succeed(receipt(published ? 0 : 2, root, firstEntry)))
+    expect(attempts).toBe(published ? 1 : 2)
+    expect(memory.saves).toEqual([{ name: receivedName, before: undefined, after: firstText }])
+    expect(memory.texts).toEqual(new Map([[receivedName, firstText]]))
+  }),
+)
+
+it.effect("holds a commit behind both stages of a handoff", () =>
+  Effect.gen(function* () {
+    const memory = memoryFiles()
+    const barrier = yield* writeBarrier
+    let reads = 0
+    const { program } = yield* buildProgram({
+      ...memory.store,
+      read: (name) => Effect.gen(function* () {
+        reads += 1
+        if (reads === 2) yield* barrier.pause
+        return yield* memory.store.read(name)
+      }),
+    })
+    const handoff = yield* Effect.forkChild(program.handoffFile(gameId))
+    yield* barrier.entered
+    const commit = yield* barrier.wait(program.commitAct(gameId, firstIntent, firstEntry))
+    expect(yield* barrier.finished).toBe(false)
+    expect(memory.saves).toEqual([])
+    yield* barrier.release
+    expect(yield* Effect.result(Fiber.join(handoff))).toEqual(Result.succeed(initialText))
+    expect(yield* Effect.result(Fiber.join(commit))).toEqual(Result.succeed(actAnswer(firstEntry, root)))
+    expect(memory.texts).toEqual(new Map([[initialName, firstText]]))
+  }),
+)
