@@ -1,5 +1,5 @@
 import { Option, Predicate } from "effect"
-import { Base, RunnerOrigin } from "../../src/domain/bases.ts"
+import { Base } from "../../src/domain/bases.ts"
 import type { EventRef } from "../../src/domain/effective.ts"
 import { GameEventKind, type GameEvent } from "../../src/domain/events.ts"
 import type { Count } from "../../src/domain/pitch.ts"
@@ -54,20 +54,17 @@ export const changeStint = (
 /** Runner records by base number, independent of the production state shape. */
 export type OnBases = ReadonlyArray<RunnerOnBase | undefined>
 
-/** Runner records after the plain scorer's resolved moves (section 8.1). */
+/**
+ * Match records to the plain scorer's final occupants. On the third out,
+ * an advancing runner can displace an unstated stayer (section 7.7).
+ */
 export const movedRecords = (
   bases: OnBases,
-  codes: Readonly<Record<string, string>>,
+  occupants: Plain["bases"],
   batter: RunnerOnBase | undefined,
 ): OnBases => {
   const records = [batter, ...bases]
-  const names = [RunnerOrigin.enums.Batter, ...baseKeys]
-  const moved = Array<RunnerOnBase | undefined>(3).fill(undefined)
-  for (const [index, name] of names.entries()) {
-    const to = Number(codes[name])
-    if (to >= 1 && to <= 3) moved[to - 1] = records[index]
-  }
-  return moved
+  return occupants.map((player) => records.find((each) => each?.player === player))
 }
 
 /** Change only the runner's identity when a pinch runner takes over (7.8). */
