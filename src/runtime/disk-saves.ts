@@ -16,10 +16,12 @@ import { hasFileCode, type FileCallFailed } from "./runtime-failure.ts"
  * or a folder flush failure leaves publication uncertain. Cleanup never
  * changes the save answer.
  */
-export const createOnDisk = Effect.fnUntraced(function* <Handle>(
+export const createOnDisk = Effect.fnUntraced(function* <
+  Handle, Name extends string,
+>(
   calls: FileCalls<Handle>,
   bytes: SecureBytes,
-  name: GameFileName,
+  name: Name,
   text: Uint8Array,
 ) {
   yield* save(calls, bytes, name, text, (temporary) =>
@@ -59,19 +61,17 @@ export const cleanTemporaryFiles = Effect.fnUntraced(function* <Handle>(
   )
 }, Effect.ignore({ log: true }))
 
-const save = Effect.fnUntraced(function* <Handle, E>(
+const save = Effect.fnUntraced(function* <Handle, Name extends string, E>(
   calls: FileCalls<Handle>,
   bytes: SecureBytes,
-  name: GameFileName,
+  name: Name,
   text: Uint8Array,
   publish: (temporary: string) => Effect.Effect<void, E>,
 ) {
   const suffix = yield* randomHex(bytes).pipe(
     Effect.mapError(preparationFailed),
   )
-  const temporary = String.ReducerConcat.combineAll([
-    temporaryPrefix, suffix, temporarySuffix,
-  ])
+  const temporary = distinctTemporaryName(name, suffix)
   const handle = yield* calls.reserve(temporary).pipe(
     Effect.mapError(preparationFailed),
   )
@@ -80,11 +80,13 @@ const save = Effect.fnUntraced(function* <Handle, E>(
   )
 })
 
-const prepareAndPublish = Effect.fnUntraced(function* <Handle, E>(
+const prepareAndPublish = Effect.fnUntraced(function* <
+  Handle, Name extends string, E,
+>(
   calls: FileCalls<Handle>,
   handle: Handle,
   temporary: string,
-  name: GameFileName,
+  name: Name,
   text: Uint8Array,
   publish: (temporary: string) => Effect.Effect<void, E>,
 ) {
@@ -103,12 +105,12 @@ const writeAndFlush = Effect.fnUntraced(function* <Handle>(
   yield* calls.flushFile(handle)
 })
 
-const linkPrepared = <Handle>(
-  calls: FileCalls<Handle>, temporary: string, name: GameFileName,
+const linkPrepared = <Handle, Name extends string>(
+  calls: FileCalls<Handle>, temporary: string, name: Name,
 ) =>
   calls.link(temporary, name).pipe(Effect.mapError((failure) =>
     hasFileCode(failure, "EEXIST")
-      ? new GameFileExists({ name })
+      ? new GameFileExists<Name>({ name })
       : uncertain(name)(failure),
   ))
 
@@ -140,8 +142,9 @@ const replacementReadFailed = (name: GameFileName) => (
 const preparationFailed = ({ detail }: { readonly detail: string }) =>
   new GameFileFailed({ operation: GameFileOperation.enums.Prepare, detail })
 
-const uncertain = (name: GameFileName) => ({ detail }: FileCallFailed) =>
-  new GameFileUncertain({ name, detail })
+const uncertain = <Name extends string>(name: Name) =>
+  ({ detail }: FileCallFailed) =>
+    new GameFileUncertain<Name>({ name, detail })
 
 const clean = <Handle>(calls: FileCalls<Handle>, name: string) =>
   calls.remove(name).pipe(
@@ -150,6 +153,18 @@ const clean = <Handle>(calls: FileCalls<Handle>, name: string) =>
     ),
     Effect.ignore({ log: true }),
   )
+
+const distinctTemporaryName = (name: string, suffix: string): string => {
+  const candidate = temporaryName(suffix)
+  return String.toLowerCase(name) === candidate
+    ? temporaryName(otherSuffix(suffix)) : candidate
+}
+
+const otherSuffix = (suffix: string): string =>
+  `${String.startsWith(suffix, "0") ? "1" : "0"}${String.slice(suffix, 1)}`
+
+const temporaryName = (suffix: string): string =>
+  `${temporaryPrefix}${suffix}${temporarySuffix}`
 
 const temporaryPrefix = ".fourth-out-"
 const temporarySuffix = ".tmp"

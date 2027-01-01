@@ -17,6 +17,8 @@ export default buildConfig({
   coreLayers: ["domain", "features", "format"],
   aliases: { Array: ["Arr"], Record: ["Rec"] },
   vocabularies: [
+    { constant: "GamesCommandKind", module: "src/domain/games-command.ts", names: ["GamesList", "GamesReceive", "GamesHandoff", "GamesRetrosheet"] },
+    { constant: "RetrosheetStatus", module: "src/domain/retrosheet-file.ts", names: ["Whole", "Partial"] },
     {
       constant: "ScorerIntentKind", module: "src/domain/scorer-intent.ts",
       names: ["intentPitch", "intentClick", "intentMistypedLastPitch", "intentAtBatWentOn", "intentKeptAtPlate", "intentChangeResult", "intentJoinOnPitch", "intentRecord", "intentCorrect", "intentReplaceAtBatEnd", "intentRetract", "intentUndo"],

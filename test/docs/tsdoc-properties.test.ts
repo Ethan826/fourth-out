@@ -40,7 +40,7 @@ const messagesFor = (text: string): ReadonlyArray<string> =>
  * R01 adds the storage, lock, and identifier service properties.
  * Removing the process-local lock registry removes two folder identity fields.
  */
-const propertyMinimum = 651
+const propertyMinimum = 681
 
 it("documents the checker properties", () => {
   const result = checkSources(sourcesUnder("tools/chadwick"), 0, 123)

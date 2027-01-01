@@ -3,6 +3,12 @@ import type { GameFileName } from "./game-files.ts"
 import type { Game, GameEntry } from "./game-ledger.ts"
 import type { UnreadableGameFile } from "./saved-game.ts"
 
+/** The store did not list a file with this exact spelling and case. */
+export class NoSuchGameFile extends Data.TaggedError("NoSuchGameFile")<{
+  /** The file name exactly as supplied by the caller. */
+  readonly name: string
+}> {}
+
 /** Two or more listed files claim the same game, even if one cannot fold. */
 export class GameInSeveralFiles extends Data.TaggedError(
   "GameInSeveralFiles",

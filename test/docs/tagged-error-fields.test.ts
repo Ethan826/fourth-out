@@ -16,7 +16,7 @@ const reservedFields = Object.keys({
 })
 
 /** The exact number of Data.TaggedError classes in src/. */
-const taggedErrorCount = 117
+const taggedErrorCount = 125
 
 it("checks tagged error payloads throughout tools/chadwick", () => {
   const errors = taggedErrorsIn(sourcesUnder("tools/chadwick"))

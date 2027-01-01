@@ -36,11 +36,11 @@ const publishReceipt = (session: GameSession, { answer, write }: ReceivePlan) =>
   Match.valueTags(write, {
     [ReceiveAction.enums.Create]: ({ name }) =>
       publishGame(session, name, answer.game,
-        (text) => session.files.create(name, text), answer),
+        (text) => session.files.create(name, text), { name, answer }),
     [ReceiveAction.enums.Replace]: ({ opened }) =>
       publishGame(session, opened.name, answer.game,
         (text) => session.files.replace(opened.name, opened.text, text),
-        answer),
+        { name: opened.name, answer }),
     [ReceiveAction.enums.Compare]: ({ opened }) =>
-      checkPublished(session, opened, answer),
+      checkPublished(session, opened, { name: opened.name, answer }),
   })

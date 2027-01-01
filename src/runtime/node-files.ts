@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Result, String } from "effect"
 import {
   closeSync, constants, fstatSync, fsyncSync, linkSync, openSync,
-  readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync,
+  readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync,
 } from "node:fs"
 import type { FileCalls } from "./file-calls.ts"
 import { decodeUtf8 } from "./game-text.ts"
@@ -52,6 +52,15 @@ const readPlain = Effect.fn("readPlain")(function* (path: string) {
   return yield* useHandle(path, readFlags, readOpenedPlain)
 })
 
+/** Follows links and reads only a plain file, even after a lookup race. */
+export const readFollowingLinks = Effect.fn("readTextFile")(function* (
+  path: string,
+) {
+  const stats = yield* fileCall(() => statSync(path))
+  yield* requirePlain(stats.isFile())
+  return yield* useHandle(path, followedReadFlags, readOpenedPlain)
+})
+
 const missingEntry = () => new FileCallFailed({
   code: Option.some("ENOENT"), detail: "The entry is missing",
 })
@@ -87,6 +96,7 @@ const flush = (handle: number) => fileCall(() => { fsyncSync(handle) })
 const close = (handle: number) => fileCall(() => { closeSync(handle) })
 const readFlags =
   constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK
+const followedReadFlags = constants.O_RDONLY | constants.O_NONBLOCK
 const directoryFlags = constants.O_RDONLY | constants.O_DIRECTORY
 const temporaryFlags =
   constants.O_CREAT | constants.O_EXCL |

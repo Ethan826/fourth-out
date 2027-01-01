@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "games": "bun src/facade/games/main.ts",
     "check": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json && bun run lint && bun run recursion && bun run prose && bun run baseline",
     "lint": "eslint --max-warnings 0 .",
     "recursion": "sh tools/recursion/audit.sh",

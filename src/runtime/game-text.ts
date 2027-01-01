@@ -10,7 +10,7 @@ import type { GameFileName } from "../domain/game-files.ts"
 export const checkGameText = (
   name: GameFileName, text: string,
 ): Effect.Effect<void, GameTextNotUnicode> =>
-  loneSurrogate.test(text)
+  !isUnicodeText(text)
     ? Effect.fail(new GameTextNotUnicode({ name }))
     : Effect.void
 
@@ -40,5 +40,9 @@ export const sameBytes = (left: Uint8Array, right: Uint8Array): boolean =>
 
 // Unicode-mode matching sees an intact surrogate pair as one code point.
 const loneSurrogate = /[\uD800-\uDFFF]/u
+/** Whether UTF-8 can represent the string without replacing a surrogate. */
+export const isUnicodeText = (text: string): boolean =>
+  !loneSurrogate.test(text)
+
 const encoder = new TextEncoder()
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })

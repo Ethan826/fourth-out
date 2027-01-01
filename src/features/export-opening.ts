@@ -39,7 +39,10 @@ const dateWidth = 2
 const info = (key: string, value: string): ExportRecord =>
   ({ _tag: kinds.Info, sources: Arr.empty(), key, value })
 
-const dateText = ({ year, month, day }: ExportHeader["date"]): string => {
+/** Format the export date with two digits each for month and day. */
+export const exportDateText = (
+  { year, month, day }: ExportHeader["date"],
+): string => {
   const padded = (value: number) => String.padStart(
     globalThis.String(value), dateWidth, "0",
   )
@@ -57,7 +60,7 @@ export const openingRecords = (
     { _tag: kinds.Version, sources: Arr.empty() },
     info("visteam", setup.teams[Team.enums.VisitingTeam].id),
     info("hometeam", setup.teams[Team.enums.HomeTeam].id),
-    info("date", dateText(header.date)),
+    info("date", exportDateText(header.date)),
     info("number", globalThis.String(header.number)),
     info("usedh", globalThis.String(used)),
   ]

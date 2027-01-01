@@ -16,9 +16,9 @@ export class GameFileFailed extends Data.TaggedError("GameFileFailed")<{
   readonly detail: string
 }> {}
 
-interface NamedFile {
+interface NamedFile<Name extends string = GameFileName> {
   /** The single path component requested by the caller. */
-  readonly name: GameFileName
+  readonly name: Name
 }
 
 /** The requested file was absent when read. */
@@ -37,9 +37,10 @@ export class GameFileNotText extends Data.TaggedError(
 )<NamedFile> {}
 
 /** Creation found an occupied name and left its entry intact. */
-export class GameFileExists extends Data.TaggedError(
+export class GameFileExists<Name extends string = GameFileName>
+  extends Data.TaggedError(
   "GameFileExists",
-)<NamedFile> {}
+)<NamedFile<Name>> {}
 
 /** Replacement found missing or different bytes and left the name intact. */
 export class GameFileChanged extends Data.TaggedError(
@@ -47,9 +48,10 @@ export class GameFileChanged extends Data.TaggedError(
 )<NamedFile> {}
 
 /** Publication may have happened. Read the name before reporting a save. */
-export class GameFileUncertain extends Data.TaggedError(
+export class GameFileUncertain<Name extends string = GameFileName>
+  extends Data.TaggedError(
   "GameFileUncertain",
-)<NamedFile & {
+)<NamedFile<Name> & {
   /** The underlying failure as reported by the platform. */
   readonly detail: string
 }> {}

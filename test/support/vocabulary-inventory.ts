@@ -18,7 +18,9 @@ import { PitchActKind } from "../../src/domain/pitch-act.ts"
 import { ResultChoice } from "../../src/domain/result-menu.ts"
 import { ExportRecordKind, PitchMarker } from "../../src/domain/export-records.ts"
 import { ExportResultKind, LeftOutReason } from "../../src/domain/export.ts"
+import { RetrosheetStatus } from "../../src/domain/retrosheet-file.ts"
 import { GameFileOperation } from "../../src/domain/game-file-errors.ts"
+import { GamesCommandKind } from "../../src/domain/games-command.ts"
 import { ReceiveAction, SavedKind } from "../../src/domain/saved-game.ts"
 import { HandoffProblem } from "../../src/domain/handoff-problem.ts"
 import { PlayButton } from "../../src/domain/likely-results.ts"
@@ -98,6 +100,8 @@ const spreading = (
 
 /** Each vocabulary, from the module the test imported it from. */
 export const vocabularies: Readonly<Record<string, Vocabulary>> = {
+  GamesCommandKind: own(GamesCommandKind, "src/domain/games-command.ts"),
+  RetrosheetStatus: own(RetrosheetStatus, "src/domain/retrosheet-file.ts"),
   ScorerAnswerKind: own(ScorerAnswerKind, "src/domain/scorer-intent.ts"),
   ScorerIntentKind: own(ScorerIntentKind, "src/domain/scorer-intent.ts"),
   GameFileOperation: own(GameFileOperation, "src/domain/game-file-errors.ts"),

@@ -5,14 +5,19 @@ import type { GameEntry } from "../domain/game-ledger.ts"
 import type { DeviceId } from "../domain/ledger.ts"
 import { RandomIds, type RandomIdSource } from "../domain/random-ids.ts"
 import type { OpenGame } from "../domain/saved-game.ts"
+import type {
+  RetrosheetFile, RetrosheetHeader,
+} from "../domain/retrosheet-file.ts"
 import type { ScorerIntent } from "../domain/scorer-intent.ts"
 import {
   findSavedGame, listSavedGames, openSavedGame,
 } from "../features/game-catalog.ts"
 import { proposeAct } from "../features/propose-act.ts"
 import { decideReceive } from "../features/receive-game.ts"
+import { planRetrosheetFile } from "../features/retrosheet-file.ts"
 import { actSaved, decideCommit, savedProposal } from "../features/save-act.ts"
 import { decideNewGame, gameStarted } from "../features/save-game.ts"
+import { encodeEventFile } from "../format/retrosheet/index.ts"
 import {
   gameSession, type GameSession, type OpenGames,
 } from "./game-session.ts"
@@ -29,15 +34,20 @@ export const makeGameProgram = Effect.fnUntraced(function* (
   openGames: Ref.Ref<OpenGames>, propose: typeof proposeAct = proposeAct,
   planCommit: typeof decideCommit = decideCommit,
   planReceive: typeof decideReceive = decideReceive,
+  planExport: typeof planRetrosheetFile = planRetrosheetFile,
 ) {
   const ids = yield* RandomIds
   const session = yield* gameSession(yield* GameFiles, openGames)
-  return gameCalls(session, ids, propose, planCommit, planReceive)
+  return gameCalls(session, ids, propose, planCommit, planReceive, planExport)
 })
+
+/** The saved-game operations sharing one session and its locks. */
+export type GameProgram = Effect.Success<ReturnType<typeof makeGameProgram>>
 
 const gameCalls = (
   session: GameSession, ids: RandomIdSource, propose: typeof proposeAct,
   planCommit: typeof decideCommit, planReceive: typeof decideReceive,
+  planExport: typeof planRetrosheetFile,
 ) => ({
   /** Allocate an ID for a future start, without creating a file. */
   newGameId: ids.game,
@@ -61,11 +71,32 @@ const gameCalls = (
     session.withGame(game,
       commit(session, propose, planCommit, game, intent, entry)),
   /** Join a handoff with its game in the store, creating it if absent. */
-  receiveGame: (text: string) => receiveGame(session, planReceive, text),
+  receiveGame: (text: string) =>
+    Effect.map(receiveGame(session, planReceive, text), ({ answer }) => answer),
+  /** Join a handoff and return the exact filename confirmed by the receipt. */
+  receiveGameWithName: (text: string) =>
+    receiveGame(session, planReceive, text),
   /** Give the exact checked file text, including its original line ends. */
   handoffFile: (game: GameId) =>
-    session.withGame(game, Effect.flatMap(open(session, game),
-      (opened) => checkPublished(session, opened, opened.text))),
+    session.withGame(game, Effect.map(checkedOpen(session, game),
+      (opened) => opened.text)),
+  /** Encode an unchanged saved game and report any omissions. */
+  retrosheetFile: (game: GameId, header: RetrosheetHeader) =>
+    session.withGame(game, Effect.flatMap(checkedOpen(session, game),
+      (opened) => encodeExport(opened.game, header, planExport))),
+})
+
+const checkedOpen = (session: GameSession, game: GameId) =>
+  Effect.flatMap(open(session, game),
+    (opened) => checkPublished(session, opened, opened))
+
+const encodeExport = Effect.fnUntraced(function* (
+  game: OpenGame["game"], header: RetrosheetHeader,
+  plan: typeof planRetrosheetFile,
+) {
+  const { records, ...info } = yield* Effect.fromResult(plan(game, header))
+  const text = yield* Effect.fromResult(encodeEventFile(records))
+  return { ...info, text } satisfies RetrosheetFile
 })
 
 const open = (session: GameSession, game: GameId) =>

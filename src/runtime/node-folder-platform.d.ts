@@ -8,5 +8,13 @@ declare module "node:fs" {
   /** Checks whether the resolved path denotes a directory. */
   export function statSync(path: string): {
     isDirectory(): boolean
+    isFile(): boolean
+  }
+  /** Reads exact device and inode numbers for directory identity. */
+  export function statSync(path: string, options: {
+    readonly bigint: true
+  }): {
+    readonly dev: bigint
+    readonly ino: bigint
   }
 }
