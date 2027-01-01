@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest"
-import { Deferred, Effect, Fiber, HashMap, Option, Ref } from "effect"
+import { Deferred, Effect, Fiber, HashMap, Option, Ref, Result } from "effect"
 import { ViewOutOfDate } from "../../src/domain/game-store-refusals.ts"
 import { GameId } from "../../src/domain/game.ts"
 import { EntryKind, type DeviceId } from "../../src/domain/ledger.ts"
@@ -44,7 +44,7 @@ it.effect("lets another game publish while a same-game commit waits and becomes 
     expect(memory.saves.map(({ name }) => name)).toEqual([otherName])
     yield* Deferred.succeed(release, undefined)
     expect(yield* Fiber.join(first)).toEqual(savedFirst)
-    expect(yield* Fiber.join(second)).toEqual(new ViewOutOfDate({ game: folded(root, firstEntry) }))
+    expect(yield* Effect.result(Fiber.join(second))).toEqual(Result.fail(new ViewOutOfDate({ game: folded(root, firstEntry) })))
     expect(memory.saves.map(({ name }) => name)).toEqual([otherName, initialName])
   }),
 )

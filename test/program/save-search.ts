@@ -185,11 +185,11 @@ const proposeMove = Effect.fnUntraced(function* (
   }
   assert(simulation.publications.length === 0, "proposing must make no write")
   if (Result.isFailure(answer)) {
+    if (Predicate.isTagged(answer.failure, "SaveUnclear")) return { ...next, modelHeld: undefined }
     assert(Predicate.isTagged(answer.failure, "GameNotFound") && state.file === undefined,
       "the pitch must reach an open game whenever its file is present")
     return next
   }
-  if (Predicate.isTagged(answer.success, "SaveUnclear")) return { ...next, modelHeld: undefined }
   if (Predicate.isTagged(answer.success, SavedKind.enums.AlreadySaved)) {
     assertSaved(state, actual.file, tap, answer.success.entry)
     return { ...next, taps: setTap(next, tap, { ...previous, done: true }) }
@@ -236,16 +236,19 @@ const recordCommitAnswer = (
   writes: number, trouble: WriteTrouble | undefined,
 ): State => {
   if (Result.isFailure(answer)) {
+    if (Predicate.isTagged(answer.failure, "SaveUnclear")) return markRetry({ ...state, modelHeld: undefined }, issue)
+    if (Predicate.isTagged(answer.failure, "ViewOutOfDate")) {
+      assert(writes === 0, "an out-of-date view wrote a file")
+      return { ...state, taps: setTap(state, issue.tap, { ...state.taps[issue.tap] ?? waiting, retry: undefined }) }
+    }
+    if (Predicate.isTagged(answer.failure, "IdentifierTaken") ||
+      Predicate.isTagged(answer.failure, "ProposalDiffers") ||
+      Predicate.isTagged(answer.failure, "GameDoesNotFold") ||
+      Predicate.isTagged(answer.failure, "NotSaved")) return markRetry(state, issue)
     assert(Predicate.isTagged(answer.failure, "GameNotFound") && state.file === undefined,
       "a missing file is the only open refusal in this search")
     return markRetry(state, issue)
   }
-  if (Predicate.isTagged(answer.success, "SaveUnclear")) return markRetry({ ...state, modelHeld: undefined }, issue)
-  if (Predicate.isTagged(answer.success, "ViewOutOfDate")) {
-    assert(writes === 0, "an out-of-date view wrote a file")
-    return { ...state, taps: setTap(state, issue.tap, { ...state.taps[issue.tap] ?? waiting, retry: undefined }) }
-  }
-  if (!Predicate.isTagged(answer.success, SavedKind.enums.ActSaved)) return markRetry(state, issue)
   assertSaved(state, state.file, issue.tap, issue.entry)
   if (trouble === "lost answer") return markRetry(state, issue)
   return { ...state, taps: setTap(state, issue.tap, { done: true, retry: undefined }) }

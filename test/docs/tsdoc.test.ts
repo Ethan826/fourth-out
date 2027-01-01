@@ -81,7 +81,7 @@ declare const process: { cwd: () => string }
  * The lock relies on SQLite and no longer exports a folder identity.
  * The shared entry metadata reader adds one export.
  */
-const exportsAddedByT02 = 911
+const exportsAddedByT02 = 916
 
 /** The messages the gate reports for one in-memory file. */
 const messagesFor = (text: string): ReadonlyArray<string> =>

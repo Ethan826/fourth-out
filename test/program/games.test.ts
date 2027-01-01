@@ -62,7 +62,7 @@ it.effect.each([false, true])("retries an uncertain creation with publication %s
         return yield* Effect.fail(uncertain)
       }),
     }, ids)
-    expect(yield* program.startGame(newId, startSetup)).toEqual(new SaveUnclear())
+    expect(yield* Effect.result(program.startGame(newId, startSetup))).toEqual(Result.fail(new SaveUnclear()))
     expect(yield* Ref.get(held)).toEqual(HashMap.empty())
     expect(texts.get(newName)).toBe(published ? textOf(newRoot) : undefined)
     const saved = published ? newRoot : { ...newRoot, id: ref("1@second") }
@@ -79,16 +79,16 @@ it.effect("returns the whole failed creation, illegal lineup and occupied-name a
   Effect.gen(function* () {
     const memory = memoryFiles([])
     const failed = yield* buildProgram({ ...memory.store, create: () => Effect.fail(prepareFailed) })
-    expect(yield* failed.program.startGame(newId, startSetup)).toEqual(new NotSaved({ refusal: prepareFailed }))
+    expect(yield* Effect.result(failed.program.startGame(newId, startSetup))).toEqual(Result.fail(new NotSaved({ refusal: prepareFailed })))
     expect(yield* Ref.get(failed.held)).toEqual(HashMap.empty())
     expect(memory.texts).toEqual(new Map())
-    expect(yield* failed.program.startGame(newId, badSetup)).toEqual(new IllegalLineup({
+    expect(yield* Effect.result(failed.program.startGame(newId, badSetup))).toEqual(Result.fail(new IllegalLineup({
       setup: newRoot.id, version: newRoot.id, team: Team.enums.HomeTeam,
       reason: IllegalLineupReason.enums.DuplicateBatter,
-    }))
+    })))
     const taken = memoryFiles([[newName, initialText]])
     const { program, held } = yield* buildProgram(taken.store)
-    expect(yield* program.startGame(newId, startSetup)).toEqual(new GameNameTaken({ name: newName }))
+    expect(yield* Effect.result(program.startGame(newId, startSetup))).toEqual(Result.fail(new GameNameTaken({ name: newName })))
     expect(yield* Ref.get(held)).toEqual(HashMap.empty())
     expect(taken.texts).toEqual(new Map([[newName, initialText]]))
     expect(taken.saves).toHaveLength(1)
@@ -131,9 +131,9 @@ it.effect.each([false, true])("checks saved-act, earlier-proposal and start answ
       else memory.texts.set(initialName, initialText)
     }
     const earlier = [firstEntry.id.device]
-    expect(yield* committing.program.commitAct(gameId, firstIntent, firstEntry)).toEqual(new SaveUnclear())
-    expect(yield* proposing.program.proposeAct(gameId, firstIntent, earlier)).toEqual(new SaveUnclear())
-    expect(yield* starting.program.startGame(gameId, startSetup)).toEqual(new SaveUnclear())
+    expect(yield* Effect.result(committing.program.commitAct(gameId, firstIntent, firstEntry))).toEqual(Result.fail(new SaveUnclear()))
+    expect(yield* Effect.result(proposing.program.proposeAct(gameId, firstIntent, earlier))).toEqual(Result.fail(new SaveUnclear()))
+    expect(yield* Effect.result(starting.program.startGame(gameId, startSetup))).toEqual(Result.fail(new SaveUnclear()))
     expect(yield* Ref.get(committing.held)).toEqual(HashMap.empty())
     expect(yield* Ref.get(proposing.held)).toEqual(HashMap.empty())
     expect(yield* Ref.get(starting.held)).toEqual(HashMap.empty())
@@ -164,6 +164,6 @@ it.effect("checks a cached open file again before confirming a repeated start", 
     yield* program.openGame(gameId)
     texts.delete(initialName)
     expect(yield* Effect.result(store.read(initialName))).toEqual(Result.fail(new GameFileMissing({ name: initialName })))
-    expect(yield* program.startGame(gameId, startSetup)).toEqual(new SaveUnclear())
+    expect(yield* Effect.result(program.startGame(gameId, startSetup))).toEqual(Result.fail(new SaveUnclear()))
   }),
 )
