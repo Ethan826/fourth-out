@@ -38,7 +38,8 @@ identifiers (R01). One function turns what the scorer did into a question, a ref
 or a proposed act (R02a). Program opens games and saves their acts. A request whose
 answer was lost can be sent again, also after a restart (R02b). Program also receives a copy of a game from
 another device and gives a game's handoff text. Every refusal of a call is a failure. Nothing calls Program yet
-(R03a). The order of the rest is in
+(R03a). A search of two devices that send each other copies tries every order of moves within bounds,
+and in all of them receiving loses no act (R03a2). The order of the rest is in
 `docs/plans/2026-12-15-core-build-plan.md`; `docs/backlog.md` says what
 comes next.
 
