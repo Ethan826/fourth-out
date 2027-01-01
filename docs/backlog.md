@@ -49,8 +49,8 @@ Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-ke
 `b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. U02 (session `myafmkza-ovf4g4`, 2026-12-30, `55be99c`) replaced U01's rule with
 one undo for the whole file. R01, the services on disk and in memory, is done (session `myatj2y6-8d7ffd`, 2026-12-30, `c626478`). R02, Program from the list of games to
 a saved act, is two tasks (owner, 2026-12-31). R02a, from what the scorer did to a proposed act, is done (session `myc285st-1e5i2q`, 2026-12-31, `d34c748`). R02b, which opens games and saves the acts, is done (session `myc9dclz-pj7wds`, 2026-12-31, `f2eedaf`).
-R03 is three tasks (owner, 2026-12-31). R03a, which receives a game and gives its handoff text, is done (session `mych2afv-33yn6l`, 2026-12-31, `cbbb9dd`). R03a2, the search of two devices, is done (session `myck9y4z-s5r4gw`, 2027-01-01, `1f9eec7`). R03b is next, with the Retrosheet file, the command and the tests on a real disk.
-It is drafted outside the repository, and no run is approved. Step 5 has used about 99.1 million Codex tokens. Its former limits came from the coordinator's own estimates, and the owner dropped them on 2027-01-01.
+R03 is three tasks (owner, 2026-12-31). R03a, which receives a game and gives its handoff text, is done (session `mych2afv-33yn6l`, 2026-12-31, `cbbb9dd`). R03a2, the search of two devices, is done (session `myck9y4z-s5r4gw`, 2027-01-01, `1f9eec7`). R03b is next, in two parts (owner, 2027-01-01). The first, the Retrosheet file and the command, is approved through the push (`docs/plans/2027-01-01-R03b-retrosheet-file-task.md`). The second, the tests on a real disk, has no task yet.
+Import from Retrosheet (T08b) has to recognize the comment that ends a partial file of ours. Step 5 has used about 99.1 million Codex tokens. Its former limits came from the coordinator's own estimates, and the owner dropped them on 2027-01-01.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -76,7 +76,7 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S04d | 1, four cases missing from the random histories; 2, expected references taken from the code; 3, a script for the findings files; 4, proposals |
 | Left by U01 | 3, proposals; 4, a gate for line width |
 | Left by U02 | 2, a test near the time limit |
-| Left by R01 | 1, what a save drops from a file; 3, a stronger control for the kill test; 4, proposals; 5, a count in the kill test that depends on the load |
+| Left by R01 | 1, what a save drops from a file; 3, a stronger control for the kill test; 4, proposals |
 | Left by R02a | 1, real games through clicks and the menu; 3, proposals |
 | Left by R02b | 2, the time of a list; 3, proposals |
 | Left by R03a | 2, kills during a receipt; 3, proposals |
