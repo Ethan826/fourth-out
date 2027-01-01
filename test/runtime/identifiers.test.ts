@@ -15,7 +15,7 @@ it.effect("encodes the exact injected bytes and requests sixteen bytes per ident
   return Effect.gen(function* () {
     const ids = yield* RandomIds
     expect(yield* ids.game).toBe("000102030405060708090a0b0c0d0e0f")
-    expect(yield* ids.opening).toBe("fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0")
+    expect(yield* ids.act).toBe("fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0")
     expect(requests).toEqual([16, 16])
   }).pipe(Effect.provide(randomIdsLayer((count) => Effect.sync(() => {
     requests.push(count)
@@ -27,10 +27,10 @@ it.effect("makes independent lowercase hex identifiers with the real byte source
   Effect.gen(function* () {
     const ids = yield* RandomIds
     const game = yield* ids.game
-    const opening = yield* ids.opening
+    const act = yield* ids.act
     expect(game).toMatch(/^[0-9a-f]{32}$/u)
-    expect(opening).toMatch(/^[0-9a-f]{32}$/u)
-    expect(game).not.toBe(opening)
+    expect(act).toMatch(/^[0-9a-f]{32}$/u)
+    expect(game).not.toBe(act)
   }).pipe(Effect.provide(randomIdsLayer())),
 )
 
@@ -44,11 +44,11 @@ it.effect("refuses a source that did not return the requested count", () =>
 it.effect("the fixed test layer consumes separate lists and reports exhaustion", () =>
   Effect.gen(function* () {
     const ids = yield* RandomIds
-    expect(yield* ids.opening).toBe("opening-one")
+    expect(yield* ids.act).toBe("act-one")
     expect(yield* ids.game).toBe("game-one")
     expect(yield* ids.game).toBe("game-two")
     expect(yield* Effect.result(ids.game)).toEqual(
       Result.fail(new RandomIdsUnavailable({ detail: "The fixed identifier list is empty" })),
     )
-  }).pipe(Effect.provide(fixedRandomIds([GameId.make("game-one"), GameId.make("game-two")], [DeviceId.make("opening-one")]))),
+  }).pipe(Effect.provide(fixedRandomIds([GameId.make("game-one"), GameId.make("game-two")], [DeviceId.make("act-one")]))),
 )

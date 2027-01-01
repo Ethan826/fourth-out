@@ -39,32 +39,32 @@ type EndState = Result.Result<
 
 /**
  * Trial a typed pitch at the replayed end (event model §8.16). After the
- * append checks, return its count question or step refusal unchanged, or
- * record the pitch and any automatic result as one act.
+ * append checks, use the act's identifier to record the pitch and any
+ * automatic result together, or return the count question or step refusal.
  */
 export const recordPitch = (
-  entries: ReadonlyArray<GameEntry>, opening: DeviceId, intent: PitchIntent,
+  entries: ReadonlyArray<GameEntry>, identifier: DeviceId, intent: PitchIntent,
 ) => Result.gen(function* () {
-  const { state, identity } = yield* readyEnd(entries, opening)
+  const { state, identity } = yield* readyEnd(entries, identifier)
   const pitch = yield* readyPitch(
     pitchActFor(state, intent.pitch, intent.umpireCount, identity),
   )
-  return yield* recordAtEnd(entries, opening, pitch.events)
+  return yield* recordAtEnd(entries, identifier, pitch.events)
 })
 
 /**
  * Trial a click at the replayed end (event model §8.14). After the append
- * checks, pass through questions and refusals or record the play with any
- * added pitch before it. With an added pitch, the play is item one.
+ * checks, pass through questions and refusals or use the act's identifier
+ * to record the play. With an added pitch, the play is item one.
  */
 export const recordClick = (
-  entries: ReadonlyArray<GameEntry>, opening: DeviceId, intent: ClickIntent,
+  entries: ReadonlyArray<GameEntry>, identifier: DeviceId, intent: ClickIntent,
 ) => Result.gen(function* () {
-  const { state, identity } = yield* readyEnd(entries, opening)
+  const { state, identity } = yield* readyEnd(entries, identifier)
   const click = yield* readyClick(
     actFor(state, intent.click, intent.entry, intent.answers, identity),
   )
-  return yield* recordAtEnd(entries, opening, click.events)
+  return yield* recordAtEnd(entries, identifier, click.events)
 })
 
 const readyPitch = (decision: PitchDecision) =>
@@ -81,10 +81,10 @@ const readyClick = (decision: ClickDecision) =>
  * exhausted counter, refused setup, earlier refused event. The trial starts
  * at item zero of the same successor entry that decideRecord would write.
  */
-const readyEnd = (entries: ReadonlyArray<GameEntry>, opening: DeviceId) =>
+const readyEnd = (entries: ReadonlyArray<GameEntry>, identifier: DeviceId) =>
   Result.gen(function* () {
     const game = yield* Result.mapError(foldLedger(entries), ledgerRefusal)
-    const id = yield* nextId(game.head, opening)
+    const id = yield* nextId(game.head, identifier)
     const state = yield* appendState(replay(game))
     return { state, identity: firstItem(id) }
   })
@@ -117,9 +117,9 @@ const stateAfterLast = (row: Row): EndState =>
   })
 
 const recordAtEnd = (
-  entries: ReadonlyArray<GameEntry>, opening: DeviceId,
+  entries: ReadonlyArray<GameEntry>, identifier: DeviceId,
   events: Arr.NonEmptyReadonlyArray<EffectiveEvent<GameEvent>>,
-) => decideRecord(entries, opening, {
+) => decideRecord(entries, identifier, {
   place: { _tag: RecordPlace.enums.End },
   events: Arr.map(events, ({ event }) => event),
 })

@@ -1111,6 +1111,10 @@ review with only minor findings gets no further round. S03c changed the same fil
 3. **The kill test's control is weak.** It is killed while it waits in the middle of a write. A control that writes in two pieces at full speed, and is killed at random, would show that a random kill finds
    half a file. R01's session record has the counts.
 4. **Proposals, none approved.** They are at the end of R01's session record.
+5. The first full R02b test run observed a second announced create in 23 of
+   30 kill trials. The coverage check requires 25. The file-content checks
+   passed in all 30 trials. The test counts a progress line before the
+   scheduled kill, so the count depends on when the writer gets CPU time.
 
 ## Left by R02a
 

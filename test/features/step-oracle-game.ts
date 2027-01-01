@@ -124,7 +124,7 @@ const recordsAfter = (
   if (plain.play === undefined) return overrideRecords(bases, event)
   const batter = batterRecord(dueBatter(scorer), defense.get(P),
     defense.get(C), ref)
-  return movedRecords(bases, plain.play.codes, batter)
+  return movedRecords(bases, plain.bases, batter)
 }
 
 /** Whether the current appearance ended at the accepted event (section 8.4). */

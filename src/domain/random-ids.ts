@@ -14,11 +14,11 @@ export class RandomIdsUnavailable extends Data.TaggedError(
 export interface RandomIdSource {
   /** Generates the identifier for a new game each time it runs. */
   readonly game: Effect.Effect<GameId, RandomIdsUnavailable>
-  /** Generates a fresh device identifier each time a game is opened. */
-  readonly opening: Effect.Effect<DeviceId, RandomIdsUnavailable>
+  /** Generates a fresh identifier for a proposal or a new game's setup act. */
+  readonly act: Effect.Effect<DeviceId, RandomIdsUnavailable>
 }
 
-/** Capability for new game and opening identifiers from secure random bytes. */
+/** Capability for new game and act identifiers from secure random bytes. */
 export class RandomIds extends Context.Service<RandomIds, RandomIdSource>()(
   "fourth-out/domain/RandomIds",
 ) {}

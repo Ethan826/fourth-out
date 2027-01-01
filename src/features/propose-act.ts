@@ -60,7 +60,7 @@ export type ScorerAnswer =
   } & Decided)
 
 /**
- * Decide one scorer action with the opening as writer, as described in
+ * Decide one scorer action with its fresh act identifier, as described in
  * “The parts” of the keeping-games design. Read the entries once without
  * changing them. Pitch and click alone check whether the game can accept an
  * append before asking for facts. Other intents use their own decision,
@@ -69,44 +69,44 @@ export type ScorerAnswer =
  * (§8.19). A proposal carries the entry, its replay and batter moves (§8.18).
  */
 export const proposeAct = (
-  entries: Iterable<GameEntry>, opening: DeviceId, action: ScorerIntent,
+  entries: Iterable<GameEntry>, identifier: DeviceId, action: ScorerIntent,
 ): ScorerAnswer => {
   const snapshot = [...entries]
-  return Result.match(decide(snapshot, opening, action), {
+  return Result.match(decide(snapshot, identifier, action), {
     onFailure: answerFailure,
     onSuccess: answerProposal(snapshot),
   })
 }
 
 const decide = (
-  entries: ReadonlyArray<GameEntry>, opening: DeviceId, action: ScorerIntent,
+  entries: ReadonlyArray<GameEntry>, identifier: DeviceId, action: ScorerIntent,
 ): Result.Result<Decided, ActFailure> =>
   Match.value(action).pipe(
     Match.tags({
       [intent.MistypedLastPitch]: ({ named }) =>
-        mistypedLastPitch(entries, opening, named),
-      [intent.AtBatWentOn]: ({ named }) => atBatWentOn(entries, opening, named),
+        mistypedLastPitch(entries, identifier, named),
+      [intent.AtBatWentOn]: ({ named }) => atBatWentOn(entries, identifier, named),
       [intent.KeptAtPlate]: ({ named, outcome, umpireCount }) =>
-        keptAtPlate(entries, opening, named, outcome, umpireCount),
+        keptAtPlate(entries, identifier, named, outcome, umpireCount),
       [intent.ChangeResult]: ({ named, button, entry, answers }) => Result.map(
-        changeResult(entries, opening, named, button, entry, answers),
+        changeResult(entries, identifier, named, button, entry, answers),
         decisionOf,
       ),
       [intent.JoinOnPitch]: ({ named, button, entry, answers }) => Result.map(
-        joinOnPitch(entries, opening, named, button, entry, answers),
+        joinOnPitch(entries, identifier, named, button, entry, answers),
         decisionOf,
       ),
     }),
     Match.tags({
-      [intent.Pitch]: (typed) => recordPitch(entries, opening, typed),
-      [intent.Click]: (clicked) => recordClick(entries, opening, clicked),
-      [intent.Record]: ({ record }) => decideRecord(entries, opening, record),
+      [intent.Pitch]: (typed) => recordPitch(entries, identifier, typed),
+      [intent.Click]: (clicked) => recordClick(entries, identifier, clicked),
+      [intent.Record]: ({ record }) => decideRecord(entries, identifier, record),
       [intent.Correct]: ({ named, replacement }) =>
-        decideCorrect(entries, opening, named, replacement),
+        decideCorrect(entries, identifier, named, replacement),
       [intent.ReplaceAtBatEnd]: ({ named, events }) =>
-        replaceAtBatEnd(entries, opening, named, events),
-      [intent.Retract]: ({ named }) => decideRetract(entries, opening, named),
-      [intent.Undo]: () => decideUndo(entries, opening),
+        replaceAtBatEnd(entries, identifier, named, events),
+      [intent.Retract]: ({ named }) => decideRetract(entries, identifier, named),
+      [intent.Undo]: () => decideUndo(entries, identifier),
     }),
     Match.exhaustive,
   )

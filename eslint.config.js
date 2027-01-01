@@ -26,6 +26,7 @@ export default buildConfig({
       names: ["scorerQuestion", "scorerRefusal", "scorerProposal"],
     },
     { constant: "GameFileOperation", module: "src/domain/game-file-errors.ts", names: ["listGameFiles", "readGameFile", "prepareGameFile"] },
+    { constant: "SavedKind", module: "src/domain/saved-game.ts", names: ["AlreadySaved", "ActSaved", "GameStarted"] },
     { constant: "ClickButtonGroup", module: "src/domain/click-menu.ts", names: ["ballInPlayButtons", "runnerButtons", "otherButtons"] },
     { constant: "ClickButtonRefusalKind", module: "src/domain/click-menu.ts", names: ["NobodyOnBase"] },
     { constant: "ClickEntryKind", module: "src/domain/click-play.ts", names: ["clickTableEntry", "clickHandSetEntry"] },

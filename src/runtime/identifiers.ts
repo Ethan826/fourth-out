@@ -31,7 +31,7 @@ export const randomHex = Effect.fn("randomHex")(function* (bytes: SecureBytes) {
 export const randomIdsLayer = (bytes: SecureBytes = systemBytes) =>
   Layer.succeed(RandomIds, RandomIds.of({
     game: identifier(bytes, decodeGameId),
-    opening: identifier(bytes, decodeDeviceId),
+    act: identifier(bytes, decodeDeviceId),
   }))
 
 const identifier = Effect.fnUntraced(function* <A>(
