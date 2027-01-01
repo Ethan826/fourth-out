@@ -241,7 +241,7 @@ That lint shipped in v5.0.0, and V02 vendored it and fixed the reports in `src`.
     `mapfile`. Read a list of paths with `while IFS= read -r` into a bash array.
   4. Record the results with `ruling add`, then review. Check each finding before
      it is passed on.
-  - Run `bun run verify` yourself after every correction, and never take a
+  - Get a green run of `verify.yml` after every correction, and never take a
     handoff's word that it passed: T07b's second correction reported 1,284
     passing tests while one failed in every run.
   - Under Bun an Error hides these fields from `toEqual`: line, column,
@@ -1115,10 +1115,11 @@ review with only minor findings gets no further round. S03c changed the same fil
 3. **The kill test's control is weak.** It is killed while it waits in the middle of a write. A control that writes in two pieces at full speed, and is killed at random, would show that a random kill finds
    half a file. R01's session record has the counts.
 4. **Proposals, none approved.** They are at the end of R01's session record.
-5. **A count in the kill test depends on the load.** In Codex's first full test run of R02b, 23 of 30 trials saw a second announced create, and the test requires 25. The checks of the files passed in all 30. The test
+5. Closed by the move to GitHub, 2027-01-01. **A count in the kill test depends on the load.** In Codex's first full test run of R02b, 23 of 30 trials saw a second announced create, and the test requires 25. The checks of the files passed in all 30. The test
    counts a progress line before the scheduled kill, so the count depends on when the writer gets the processor. The later full runs passed.
    On 2026-12-31 both trials of 30 kills also took longer than their limit of 15 s and failed, in a full run with the Mac's load between 15 and 19. Alone at that load they took 9.2 s and 7.7 s. In one of Codex's runs of R03a, 21 of 30 replacing trials saw a second save, and 25 are required.
-   In Codex's runs of R03a2 on 2027-01-01 the two kill tests failed several times. They missed the count above, with 24 and 20 of 30. They also missed a second count, of trials that leave a reserved temporary file: 3 and 4 in earlier runs, then 0 when creating and 1 when replacing, and 5 are required. Three more times a test passed its time limit. The cause of the second count is not checked. The same tests passed in each full run of the coordinator, with the Mac's load between 14 and 21, so load alone may not explain it. Codex runs them in a sandbox. R03b finds the cause and corrects the test.
+   In Codex's runs of R03a2 on 2027-01-01 the two kill tests failed several times. They missed the count above, with 24 and 20 of 30. They also missed a second count, of trials that leave a reserved temporary file: 3 and 4 in earlier runs, then 0 when creating and 1 when replacing, and 5 are required. Three more times a test passed its time limit. The same tests passed in each full run of the coordinator, with the Mac's load between 14 and 21, so load alone may not explain it. Codex runs them in a sandbox.
+   The test killed the writer after a fixed delay of 12 to 28 ms, whatever the speed of the machine. A slow writer had not saved twice by then. Now each kill waits for the writer's own saves and comes at a random point of the next one. A trial goes on past 30 kills, to 120 at most, until 5 have left a temporary file. The new test waits for the second save, so it no longer counts it. In 20 trials of 30 kills on Linux and 20 on a Mac, the kills left a temporary file in 14 to 25 kills on Linux and 5 to 24 on the Mac. That the delay caused the counts of 0 and 1 in Codex's sandbox is inferred; nobody has run the new test there.
 
 ## Left by R02a
 
@@ -1187,8 +1188,8 @@ follow-up: `bun run engine` and its ESLint call pass test paths without a final
 `/`, and Vitest matches them as substrings, so a directory such as
 `test/domainx/` would run in CI unasked. None exists today.
 
-The job in `engine.yml` has a limit of 15 minutes, as `timing.yml` has (owner,
-2026-12-25). Without one, a run that hangs lasts until GitHub's own limit of six
+The job in `engine.yml`, which `verify.yml` replaced on 2027-01-01, had a limit of 15
+minutes, as `timing.yml` has (owner, 2026-12-25). Without one, a run that hangs lasts until GitHub's own limit of six
 hours, and takes one of the 20 jobs all the owner's projects share.
 
 ## Found by T09d
