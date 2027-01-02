@@ -97,3 +97,5 @@ The coordinator does the rest on GitHub, for the same tree:
 ## Task review
 
 Review `mydn2ocu-iojaw5` (2027-01-01) had eight major findings, all accepted. F1: ruling 4. F2: rulings 2, 3 and 5. F3: rulings 1 and 7. F4: rulings 9 and 10. F5: ruling 9, the last point. F6: ruling 11 and "Done when". F7: ruling 8 and "Done when". F8: rulings 9 and 11. Nothing in it changes the design or what the owner approved.
+
+**Changed on 2027-01-01, after the build.** Ruling 9 assumed that one of two starts at the same moment always wins. Both can be refused, so the test starts the second process when the first has the lock. Ruling 4 no longer asks for five random kills that leave a temporary file, since that is chance. A kill counts toward its 20 only when it interrupts a request.

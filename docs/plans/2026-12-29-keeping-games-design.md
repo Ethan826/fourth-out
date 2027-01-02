@@ -56,6 +56,7 @@ Two copies that went different ways are always a `Fork`. Today `receive` refuses
   (owner, 2026-12-30). A file that is not strict UTF-8 is `GameFileNotText`. Each temporary file has a fresh name and is never listed. Those left by a crash are removed at the start, after the lock is held.
 - `FolderLock` holds a lock of the operating system for as long as the server runs, through an exclusive transaction on an empty SQLite file. A second server refuses to start. The system frees the lock
   when the process ends, however it ends. In five trials with twelve starts at once, one got the lock and eleven were refused, and in three trials a killed holder left it free.
+  Two starts at the same instant can both be refused: 12 of 400 pairs that were timed to collide (2027-01-01). In no pair did both get it, and a second try works.
   Nothing else opens, lists or removes that file, since closing a second handle to it can free the lock. When something else has that name, the start fails and the file is left as it is (owner, 2026-12-30).
 - `RandomIds` makes the identifiers of games and of proposed acts.
 
@@ -149,7 +150,7 @@ No theorem covers the last sentence of the claims, that receiving loses no act. 
    does not allow, and about a dozen file calls are enough. It extended the recursion audit to the outer layers, and amended section 10 of the event model.
 4. **R02.** Program from the list of games to a saved act, in two tasks (owner, 2026-12-31). **R02a** (done, 2026-12-31) is the pure function from what the scorer did to a proposed act. **R02b** (done, 2026-12-31) opens games and saves the acts. The table of likely results is
    read in the task of the screens, since no act needs it.
-5. **R03**, in three tasks (owner, 2026-12-31). **R03a** (done, 2026-12-31) receives games and gives their handoff text, and it makes every refusal a failure. **R03a2** (done, 2027-01-01) is the search of two devices. **R03b** is in two parts (owner, 2027-01-01). The first (R03b1, done, 2027-01-01) writes the Retrosheet file and has the command. The second has the tests on a real disk. Those tests kill a small process of their own, since the command cannot enter an act. They kill it at random moments while it creates and replaces files, start servers together, change a file under the
+5. **R03**, in three tasks (owner, 2026-12-31). **R03a** (done, 2026-12-31) receives games and gives their handoff text, and it makes every refusal a failure. **R03a2** (done, 2027-01-01) is the search of two devices. **R03b** is in two parts (owner, 2027-01-01). The first (R03b1, done, 2027-01-01) writes the Retrosheet file and has the command. The second (R03b2, done, 2027-01-01) has the tests on a real disk. Those tests kill a small process of their own, since the command cannot enter an act. They kill it at random moments while it creates and replaces files, start servers together, change a file under the
    server, repeat a commit, and put an old copy back. Real games then run act by act and are compared with the core alone.
 
 Since 2027-01-01 the tests of Runtime and Program run on GitHub with all the others, and none of them runs on the owner's Mac (owner).

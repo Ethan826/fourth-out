@@ -49,8 +49,8 @@ Step 5, keeping games on disk, has an approved design (`docs/plans/2026-12-29-ke
 `b27c9a4`) and undo across restarts (U01, session `my9lj342-nnctr3`, 2026-12-29, `6d8d4a2`) are done. U02 (session `myafmkza-ovf4g4`, 2026-12-30, `55be99c`) replaced U01's rule with
 one undo for the whole file. R01, the services on disk and in memory, is done (session `myatj2y6-8d7ffd`, 2026-12-30, `c626478`). R02, Program from the list of games to
 a saved act, is two tasks (owner, 2026-12-31). R02a, from what the scorer did to a proposed act, is done (session `myc285st-1e5i2q`, 2026-12-31, `d34c748`). R02b, which opens games and saves the acts, is done (session `myc9dclz-pj7wds`, 2026-12-31, `f2eedaf`).
-R03 is three tasks (owner, 2026-12-31). R03a, which receives a game and gives its handoff text, is done (session `mych2afv-33yn6l`, 2026-12-31, `cbbb9dd`). R03a2, the search of two devices, is done (session `myck9y4z-s5r4gw`, 2027-01-01, `1f9eec7`). R03b is in two parts (owner, 2027-01-01). The first, R03b1, the Retrosheet file and the command, is done (session `mydi3lmj-tyvno5`, 2027-01-01, `f50b445`). The second, R03b2, the tests on a real disk, is approved through the push (owner, 2027-01-01, `docs/plans/2027-01-01-R03b2-crash-tests-task.md`).
-Import from Retrosheet (T08b) has to recognize the comment that ends a partial file of ours. Step 5 has used about 109.2 million Codex tokens. Its former limits came from the coordinator's own estimates, and the owner dropped them on 2027-01-01.
+R03 is three tasks (owner, 2026-12-31). R03a, which receives a game and gives its handoff text, is done (session `mych2afv-33yn6l`, 2026-12-31, `cbbb9dd`). R03a2, the search of two devices, is done (session `myck9y4z-s5r4gw`, 2027-01-01, `1f9eec7`). R03b is in two parts (owner, 2027-01-01). The first, R03b1, the Retrosheet file and the command, is done (session `mydi3lmj-tyvno5`, 2027-01-01, `f50b445`). The second, R03b2, the crash tests on a real disk, is done (session `mydn7p1c-46alyh`, 2027-01-01, `8d11f84`). That ends step 5 of the first release. Step 6, the screens, is next and has no design yet.
+Import from Retrosheet (T08b) has to recognize the comment that ends a partial file of ours. Step 5 has used about 113.4 million Codex tokens. Its former limits came from the coordinator's own estimates, and the owner dropped them on 2027-01-01.
 
 Open items under "Left by" and "Found by" below, listed so that none goes unseen (S01,
 2026-12-27). Read the item before filing a new one like it:
@@ -76,12 +76,13 @@ Open items under "Left by" and "Found by" below, listed so that none goes unseen
 | Left by S04d | 1, four cases missing from the random histories; 2, expected references taken from the code; 3, a script for the findings files; 4, proposals |
 | Left by U01 | 3, proposals; 4, a gate for line width |
 | Left by U02 | 2, a test near the time limit |
-| Left by R01 | 1, what a save drops from a file; 3, a stronger control for the kill test; 4, proposals |
-| Left by R02a | 1, real games through clicks and the menu; 3, proposals |
+| Left by R01 | 1, what a save drops from a file; 4, proposals |
+| Left by R02a | 3, proposals |
 | Left by R02b | 2, the time of a list; 3, proposals |
-| Left by R03a | 2, kills during a receipt; 3, proposals |
+| Left by R03a | 3, proposals |
 | Left by R03a2 | 1, the older search times out under load; 2, one condition of the cache; 3, proposals |
 | Left by R03b1 | 1, real games that cannot be exported; 2, a test near the time limit; 3, no real called game; 4, proposals |
+| Left by R03b2 | 1, two starts at the same moment; 2, an older test with the same belief; 3, proposals |
 | Found by the skills v7.0.0 update | 1, a script that refreshes the vendored copies; 2, a gate for checks run before the last correction |
 | Found by T09e | 1, a test for the listed order |
 | Found by T09f | 3, six games that still differ |
@@ -1113,7 +1114,7 @@ review with only minor findings gets no further round. S03c changed the same fil
    user's own account can read the new file. Nobody has tried it.
 2. Closed by R02b, with a proof and a search. **The evidence for tokens and identifiers.** R02 claims that a repeated save records nothing twice and that no identifier is used twice. It brings the owner its own table of evidence, with a proof or a
    request for an exception. The exception of 2026-12-30 covers R01 only.
-3. **The kill test's control is weak.** It is killed while it waits in the middle of a write. A control that writes in two pieces at full speed, and is killed at random, would show that a random kill finds
+3. Closed by R03b2, whose aimed kills show each step of a save. **The kill test's control is weak.** It is killed while it waits in the middle of a write. A control that writes in two pieces at full speed, and is killed at random, would show that a random kill finds
    half a file. R01's session record has the counts.
 4. **Proposals, none approved.** They are at the end of R01's session record.
 5. Closed by the move to GitHub, 2027-01-01. **A count in the kill test depends on the load.** In Codex's first full test run of R02b, 23 of 30 trials saw a second announced create, and the test requires 25. The checks of the files passed in all 30. The test
@@ -1124,7 +1125,7 @@ review with only minor findings gets no further round. S03c changed the same fil
 
 ## Left by R02a
 
-1. **No real game has gone through a click or the menu in `proposeAct`.** The coordinator's real games typed each pitch, recorded everything else as events, and took acts back with undo. Clicks, the choices of
+1. Closed for clicks by R03b2, with 1,321 plays of 24 real games. No real game uses the menu, so only written tests cover it there. **No real game has gone through a click or the menu in `proposeAct`.** The coordinator's real games typed each pitch, recorded everything else as events, and took acts back with undo. Clicks, the choices of
    the menu, corrections and retractions have only written and generated tests there. The functions behind the clicks and the menu had real-game checks of their own in S03 and S04. A check through `proposeAct` fits R03, whose real games run act by act.
 2. Closed by R02b. **What R02b's search has to show.** The first model of saving passed a variant that never compared the file, because the model had no rule that this could break. R02b's task should ask for a broken variant of every rule, each caught by the search, and for
    wider bounds after the last change to the rules.
@@ -1140,7 +1141,7 @@ review with only minor findings gets no further round. S03c changed the same fil
 ## Left by R03a
 
 1. Closed by R03a2. **The search of two devices.** The owner approved landing R03a before this search exists (2026-12-31). The proof covers copies between devices for two claims: no act is recorded twice, and no identifier is used twice. No theorem says that receiving loses no act. Until the search exists, that rests on the tests, real games, and random walks that the coordinator ran outside the repository. The draft of R03a2 has findings F3 to F5 of R03a's task review.
-2. **No process was killed while it received a game on a real disk.** R03b's tests do that.
+2. Closed by R03b2. **No process was killed while it received a game on a real disk.**
 3. **Proposals, none approved.** They are at the end of R03a's session record.
 
 ## Left by R03a2
@@ -1155,6 +1156,12 @@ review with only minor findings gets no further round. S03c changed the same fil
 2. **One test is near the time limit.** The test that starts the real command six times takes 1,048 ms alone on GitHub, and the limit is 1,250 ms.
 3. **No real game was called early in the check.** Written tests cover a called game. Retrosheet's files have no record for the call, so the checker cannot make one from them.
 4. **Proposals, none approved.** They are at the end of R03b1's session record.
+
+## Left by R03b2
+
+1. **Two starts at the same moment can both be refused.** The lock takes three steps in SQLite, and each process can stop the other halfway. It happened in 12 of 400 pairs that were timed to collide. No game is touched, and a second try works. The owner decides: leave it, or try again a few times after a short random wait before refusing.
+2. **An older test believes that one always wins.** `folder-lock.test.ts` starts twelve processes at once and expects one holder. It can fail by chance for the reason above. It has not been seen to.
+3. **Proposals, none approved.** They are at the end of R03b2's session record.
 
 ## Found by the skills v7.0.0 update
 
