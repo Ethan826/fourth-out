@@ -55,6 +55,7 @@ const observe = (arguments_: ReadonlyArray<string>) => {
     lines,
     kill,
     finished,
+    closed: () => closed,
     line: (index: number) => wait(() => {
       const answer = lines[index]
       if (answer !== undefined) return Effect.succeed(answer)
@@ -68,6 +69,7 @@ const observe = (arguments_: ReadonlyArray<string>) => {
 }
 
 const scriptFor = (mode: string | undefined) => {
+  if (mode === "program" || mode === "program-edit") return "test/program/crash-child.ts"
   if (mode === "race") return "test/runtime/lock-race.ts"
   if (mode === "lock") return "test/runtime/lock-child.ts"
   return "test/runtime/file-writer.ts"
